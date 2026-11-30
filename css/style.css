@@ -942,9 +942,15 @@ button:disabled {
   .area-objective { font-size: 14px; }
   .area-progress { font-size: 13px; }
   .map-btn { font-size: 14px; padding: 4px 12px; }
-  .map-frame { grid-column: 1; grid-row: 2 / 4; justify-content: center; min-height: 0; padding: 10px; }
-  .map-grid { flex: 1; min-height: 0; width: auto; max-width: 100%; aspect-ratio: 9 / 7; grid-template-rows: repeat(7, 1fr); gap: 4px; padding: 6px; }
-  .map-grid .tile { aspect-ratio: auto; font-size: 24px; border-radius: 7px; }
+  /* 枠の空いている幅・高さから、正方形のマスが 9×7 個入る最大の大きさを求める（すき間4px×8・余白6px×2・線1px×2） */
+  .map-frame { grid-column: 1; grid-row: 2 / 4; justify-content: center; min-height: 0; padding: 10px; container-type: size; }
+  .map-grid {
+    --tile: min((100cqw - 46px) / 9, (100cqh - 38px) / 7);
+    flex: none; width: auto; max-width: none;
+    grid-template-columns: repeat(9, var(--tile)); grid-template-rows: repeat(7, var(--tile));
+    gap: 4px; padding: 6px;
+  }
+  .map-grid .tile { width: var(--tile); height: var(--tile); aspect-ratio: auto; font-size: calc(var(--tile) * 0.4); border-radius: 7px; }
   #explore-party { grid-column: 2; grid-row: 2; gap: 8px; }
   #explore-log { grid-column: 2; grid-row: 3; font-size: 14px; padding: 10px 14px; }
   .explore-controls { display: contents; }
