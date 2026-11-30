@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '0.9';
+  const APP_VERSION = '0.10';
   const SAVE_KEY = 'breakforge_rpg_save';
   const SAVE_VERSION = 2;
 
@@ -1523,11 +1523,13 @@
   }
 
   // ---------- Modals ----------
-  function openModal(title, html) {
+  // opts.fixedSize: タブで中身を切り替えるダイアログ。高さを固定し、切り替えても大きさが変わらない（ガタつかない）ようにする
+  function openModal(title, html, opts = {}) {
     $('modal-title').textContent = title;
     $('modal-body').innerHTML = html;
     hydrateIcons($('modal-body'));
     const dlg = $('modal-dialog');
+    dlg.classList.toggle('fixed-size', !!opts.fixedSize);
     if (!dlg.open) {
       if (dlg.showModal) dlg.showModal();
       else dlg.setAttribute('open', '');
@@ -1735,7 +1737,7 @@
       : '';
 
     const html = `
-      <div class="tab-row">${tabs}</div>
+      <div class="tab-row sticky-tabs">${tabs}</div>
       <div class="card">
         <div class="card-row">
           <strong>${esc(cdef.name)} <span class="pill">${esc(cdef.role)}</span></strong>
@@ -1765,9 +1767,12 @@
       ${skillsHtml}
       ${traitsHtml ? `<strong>覚えた特性</strong>${traitsHtml}` : ''}
     `;
-    openModal('仲間', html);
+    openModal('仲間', html, { fixedSize: true });
     $('modal-body').querySelectorAll('[data-ptab]').forEach((btn) => {
-      btn.onclick = () => openPartyModal(btn.dataset.ptab);
+      btn.onclick = () => {
+        openPartyModal(btn.dataset.ptab);
+        $('modal-body').scrollTop = 0;
+      };
     });
   }
 
@@ -1827,14 +1832,14 @@
       }
 
       openModal('共有バッグ', `
-        <div class="tab-row">
+        <div class="tab-row sticky-tabs">
           <button type="button" class="tab-btn ${tab === 'weapons' ? 'active' : ''}" id="btab-w">武器 (${game.bag.weapons.length})</button>
           <button type="button" class="tab-btn ${tab === 'items' ? 'active' : ''}" id="btab-i">道具</button>
         </div>
         ${content}
-      `);
-      $('btab-w').onclick = () => openBagModal('weapons');
-      $('btab-i').onclick = () => openBagModal('items');
+      `, { fixedSize: true });
+      $('btab-w').onclick = () => { openBagModal('weapons'); $('modal-body').scrollTop = 0; };
+      $('btab-i').onclick = () => { openBagModal('items'); $('modal-body').scrollTop = 0; };
       $('modal-body').querySelectorAll('[data-eq-uid]').forEach((btn) => {
         btn.onclick = () => {
           const uid = Number(btn.dataset.eqUid);
@@ -1867,7 +1872,7 @@
 
   // 図鑑（中身は js/codex.js）。タブを切り替えても、同じダイアログの中で描き直す
   function openCodexModal(tab = 'weapons') {
-    openModal(`図鑑（壊した武器 ${game.codex.brokenTotal} 本）`, window.Codex.render(tab, game));
+    openModal(`図鑑（壊した武器 ${game.codex.brokenTotal} 本）`, window.Codex.render(tab, game), { fixedSize: true });
     $('modal-body').scrollTop = 0;
     $('modal-body').querySelectorAll('[data-cx-tab]').forEach((btn) => {
       btn.onclick = () => openCodexModal(btn.dataset.cxTab);

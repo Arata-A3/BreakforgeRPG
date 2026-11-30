@@ -1242,3 +1242,13 @@ button:disabled {
   #battle-view.sub-open .battle-commands { display: block; }
   #battle-view.sub-open .sub-panel { max-height: min(320px, 42dvh); }
 }
+
+/* タブで中身を切り替えるダイアログ（図鑑・仲間・バッグ）: 高さを固定して、切り替えても大きさが変わらないようにする。
+   スクロールの棒の幅もあらかじめ空けておき、出たり消えたりしても横幅が変わらないようにする */
+.dialog-body { scrollbar-gutter: stable; }
+.app-dialog.fixed-size { height: 84dvh; }
+.app-dialog.fixed-size[open] { display: flex; flex-direction: column; }
+.app-dialog.fixed-size .dialog-head { flex-shrink: 0; }
+.app-dialog.fixed-size .dialog-body { flex: 1 1 auto; min-height: 0; max-height: none; }
+/* タブの列は、下まで動かしても上に残す */
+.sticky-tabs { position: sticky; top: -12px; z-index: 1; margin: -12px -14px 0; padding: 12px 14px 8px; background: var(--panel-hi); border-bottom: 2px solid var(--line); }

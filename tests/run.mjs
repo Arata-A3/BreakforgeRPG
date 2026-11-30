@@ -658,7 +658,43 @@ async function runE2E() {
     }
     console.log('[PASS] Bag shows favorites & break gains, party screen bars, battle bag fits');
 
-    // 14. Responsive viewports check (360x640, 844x390, 1366x768)
+    // 14. タブを切り替えても、ダイアログの位置と大きさが変わらない（図鑑・仲間・バッグ）
+    for (const [w, h, mobile] of [[390, 844, true], [360, 640, true], [1366, 650, false]]) {
+      await cdp.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile });
+      await loadSave(cdp, {
+        pos: { mapId: 'village', x: 6, y: 5 },
+        party: ['hero', 'gard', 'lila'].map((id) => ({ id, lv: 3, exp: 0, hp: 30, mp: 5, weaponUid: null })),
+        bag: { nextUid: 2, weapons: [{ uid: 1, defId: 'iron_sword', dur: 10 }], items: { potion: 1 } },
+        flags: { chests: {}, recruited: { hero: true, gard: true, lila: true }, bosses: {} }
+      });
+      const jitter = await cdp.eval(`
+        const wait = (ms) => new Promise(r => setTimeout(r, ms));
+        const rect = () => { const r = document.getElementById('modal-dialog').getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(v => Math.round(v * 10) / 10).join(','); };
+        const close = () => document.getElementById('modal-close').click();
+        const out = {};
+        const run = async (name, open, sel) => {
+          open(); await wait(40);
+          const rects = new Set([rect()]);
+          for (const b of [...document.querySelectorAll(sel)]) {
+            const id = b.id || b.dataset.cxTab || b.dataset.ptab;
+            const fresh = id ? (document.getElementById(id) || document.querySelector('[data-cx-tab="' + id + '"], [data-ptab="' + id + '"]')) : b;
+            fresh.click(); await wait(30); rects.add(rect());
+          }
+          out[name] = [...rects];
+          close(); await wait(30);
+        };
+        await run('codex', () => document.getElementById('btn-menu-codex').click(), '[data-cx-tab]');
+        await run('party', () => document.getElementById('btn-menu-party').click(), '[data-ptab]');
+        await run('bag', () => document.getElementById('btn-menu-bag').click(), '#btab-w, #btab-i');
+        return out;
+      `);
+      for (const [name, rects] of Object.entries(jitter)) {
+        assert.equal(rects.length, 1, `${name} dialog changed size/position when switching tabs on ${w}x${h}: ${rects.join(' | ')}`);
+      }
+    }
+    console.log('[PASS] Tabbed dialogs keep their size when switching tabs');
+
+    // 15. Responsive viewports check (360x640, 844x390, 1366x768)
     for (const [w, h, mobile, name] of [
       [360, 640, true, '360x640'],
       [844, 390, true, '844x390'],
