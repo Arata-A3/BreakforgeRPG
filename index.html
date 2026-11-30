@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#14171d">
+  <title>BreakforgeRPG</title>
+  <meta name="description" content="スマホで遊べる、想像の余地を残した王道ファンタジーRPG。武器が壊れるたびに強くなる。">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <script>
+    try {
+      var saved = JSON.parse(localStorage.getItem('breakforge_rpg_save') || '{}');
+      var th = saved && saved.settings && saved.settings.theme;
+      if (th === 'light' || th === 'dark') document.documentElement.dataset.theme = th;
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="css/style.css?v=0.1">
+</head>
+<body>
+  <div id="app">
+    <header class="app-header">
+      <div class="header-left">
+        <span class="brand-icon" data-icon="anvil"></span>
+        <h1>BreakforgeRPG</h1>
+      </div>
+      <div class="header-right">
+        <span class="gold-badge" aria-label="所持ゴールド">
+          <span data-icon="coin"></span>
+          <span id="ui-gold">0</span> G
+        </span>
+        <button type="button" id="btn-version" class="version-btn">v0.1</button>
+        <button type="button" id="btn-settings" class="icon-btn" aria-label="設定">
+          <span data-icon="sliders"></span>
+        </button>
+      </div>
+    </header>
+
+    <main id="main-area">
+      <!-- 探索画面 -->
+      <section id="explore-view" class="view active" aria-label="探索画面">
+        <div class="area-bar">
+          <div class="area-title-wrap">
+            <span class="area-badge" id="ui-area-type">村</span>
+            <strong id="ui-area-name">はじまりの村 エルダ</strong>
+          </div>
+          <span class="area-progress" id="ui-area-progress">踏破 0%</span>
+        </div>
+
+        <div class="map-frame">
+          <div id="map-grid" class="map-grid" role="grid" aria-label="探索マップ"></div>
+          <div id="map-legend" class="map-legend">
+            <span><i class="dot dot-hero"></i>一行</span>
+            <span><i class="dot dot-npc"></i>人・施設</span>
+            <span><i class="dot dot-enemy"></i>魔物</span>
+            <span><i class="dot dot-chest"></i>宝・祠</span>
+          </div>
+        </div>
+
+        <div id="explore-party" class="party-strip" aria-label="パーティー状況"></div>
+
+        <div id="explore-log" class="log-box" aria-live="polite"></div>
+
+        <div class="explore-controls">
+          <div class="dpad" aria-label="移動パッド">
+            <button type="button" class="dpad-btn dpad-up" data-dir="0,-1" aria-label="北へ移動">↑</button>
+            <button type="button" class="dpad-btn dpad-left" data-dir="-1,0" aria-label="西へ移動">←</button>
+            <button type="button" class="dpad-btn dpad-act" id="btn-inspect" aria-label="足元や目の前を調べる">調べる</button>
+            <button type="button" class="dpad-btn dpad-right" data-dir="1,0" aria-label="東へ移動">→</button>
+            <button type="button" class="dpad-btn dpad-down" data-dir="0,1" aria-label="南へ移動">↓</button>
+          </div>
+          <div class="menu-stack">
+            <button type="button" class="menu-btn" id="btn-menu-party">
+              <span data-icon="users"></span>
+              <span>仲間・育成</span>
+            </button>
+            <button type="button" class="menu-btn" id="btn-menu-bag">
+              <span data-icon="bag"></span>
+              <span>バッグ</span>
+            </button>
+            <button type="button" class="menu-btn" id="btn-menu-codex">
+              <span data-icon="book"></span>
+              <span>記憶帳</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- バトル画面 -->
+      <section id="battle-view" class="view" aria-label="戦闘画面" hidden>
+        <div class="battle-stage">
+          <div class="battle-turn-banner" id="battle-turn-banner">戦闘開始</div>
+          <div id="battle-enemies" class="enemies-row"></div>
+        </div>
+
+        <div id="battle-party" class="party-strip battle-party" aria-label="戦闘パーティー"></div>
+
+        <div id="battle-log" class="log-box battle-log" aria-live="polite"></div>
+
+        <div id="battle-commands" class="battle-commands">
+          <div id="battle-main-cmds" class="cmd-grid">
+            <button type="button" class="cmd-btn cmd-attack" id="cmd-attack">
+              <span data-icon="sword"></span>
+              <span>こうげき</span>
+            </button>
+            <button type="button" class="cmd-btn cmd-skill" id="cmd-skill">
+              <span data-icon="spark"></span>
+              <span>わざ</span>
+            </button>
+            <button type="button" class="cmd-btn cmd-bag" id="cmd-bag">
+              <span data-icon="bag"></span>
+              <span>バッグ</span>
+            </button>
+            <button type="button" class="cmd-btn cmd-flee" id="cmd-flee">
+              <span data-icon="wind"></span>
+              <span>にげる</span>
+            </button>
+          </div>
+          <div id="battle-sub-panel" class="sub-panel" hidden></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 汎用モーダル -->
+  <dialog id="modal-dialog" class="app-dialog">
+    <div class="dialog-head">
+      <h2 id="modal-title">メニュー</h2>
+      <button type="button" id="modal-close" class="icon-btn" aria-label="閉じる">
+        <span data-icon="close"></span>
+      </button>
+    </div>
+    <div id="modal-body" class="dialog-body"></div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="js/version-history.js?v=0.1"></script>
+  <script src="js/icons.js?v=0.1"></script>
+  <script src="js/data.js?v=0.1"></script>
+  <script src="js/app.js?v=0.1"></script>
+</body>
+</html>

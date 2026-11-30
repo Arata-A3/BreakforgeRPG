@@ -1,0 +1,63 @@
+(function () {
+  'use strict';
+
+  const ICON_PATHS = {
+    anvil: '<path d="M4 10h16l-2 4H6z"/><path d="M8 14v4h8v-4"/><path d="M5 19h14"/><path d="M12 4v3m-3-2l1.5 2M15 5l-1.5 2"/>',
+    coin: '<circle cx="12" cy="12" r="8"/><path d="M12 8v8M9.5 10.5c0-1 1.1-1.5 2.5-1.5s2.5.5 2.5 1.5-1.1 1.5-2.5 1.5-2.5.5-2.5 1.5 1.1 1.5 2.5 1.5 2.5-.5 2.5-1.5"/>',
+    sliders: '<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.2"/><circle cx="15" cy="17" r="2.2"/>',
+    users: '<circle cx="9" cy="8" r="3"/><path d="M3.5 18.5c0-2.5 2.5-4 5.5-4s5.5 1.5 5.5 4"/><circle cx="16.5" cy="9" r="2.3"/><path d="M15.5 14.8c2.2.3 4 1.6 4 3.7"/>',
+    bag: '<path d="M6 9h12l1 11H5z"/><path d="M9 9V7a3 3 0 0 1 6 0v2"/>',
+    book: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M8 4v16"/>',
+    sword: '<path d="M19 5l-9 9M14 5h5v5"/><path d="M8 12l4 4M5 19l4-4"/>',
+    spark: '<path d="M12 3l2.2 6.3L20.5 12l-6.3 2.2L12 20.5l-2.2-6.3L3.5 12l6.3-2.2z"/>',
+    wind: '<path d="M3 8h11a2.5 2.5 0 1 0-2.5-2.5"/><path d="M3 12h15a2.5 2.5 0 1 1-2.5 2.5"/><path d="M3 16h8"/>',
+    close: '<path d="M6 6l12 12M18 6L6 18"/>',
+    shield: '<path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/>',
+    axe: '<path d="M6 19L16 9"/><path d="M13 6c3-1 6 1 6 5-2 1-4 1-6-1z"/>',
+    spear: '<path d="M5 19L18 6"/><path d="M14 5l5 1-1 5z"/>',
+    staff: '<path d="M6 19L17 8"/><circle cx="18" cy="7" r="2.3"/>',
+    dagger: '<path d="M7 17l9-9"/><path d="M11 6l3 3M5 19l2-2"/>',
+    bow: '<path d="M7 4c6 4 6 12 0 16"/><path d="M7 4v16"/><path d="M5 12h13m-2-2l2 2-2 2"/>',
+    hero: '<circle cx="12" cy="7" r="3"/><path d="M6 20v-4c0-2.5 2.7-4 6-4s6 1.5 6 4v4"/>',
+    npc: '<circle cx="12" cy="7" r="2.8"/><path d="M7 19v-3c0-2 2.2-3.5 5-3.5s5 1.5 5 3.5v3"/>',
+    chest: '<rect x="4" y="8" width="16" height="11" rx="2"/><path d="M4 13h16M12 11v4"/>',
+    flame: '<path d="M12 3c3 3.5 5 6.3 5 9.5a5 5 0 1 1-10 0c0-2.5 1.5-4.5 3-6.5.5 1.5 1.5 2 2 2z"/>',
+    door: '<path d="M6 20V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v14"/><path d="M4 20h16"/><circle cx="15" cy="12" r="1"/>',
+    tree: '<path d="M12 4l-6 8h4l-3 5h10l-3-5h4z"/><path d="M12 17v3"/>',
+    mountain: '<path d="M3 19l6-11 4 6 3-4 5 9z"/>',
+    wave: '<path d="M3 10c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/><path d="M3 15c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/>',
+    skull: '<circle cx="12" cy="10" r="6"/><path d="M9 16v3h6v-3"/><circle cx="10" cy="10" r="1"/><circle cx="14" cy="10" r="1"/>',
+    crown: '<path d="M4 17l2-9 6 4 6-4 2 9z"/><path d="M4 19h16"/>',
+    inn: '<path d="M3 11l9-7 9 7"/><path d="M6 10v9h12v-9"/><path d="M10 19v-5h4v5"/>'
+  };
+
+  const ENEMY_ART = {
+    slime: '<path d="M10 38c0-14 6-24 14-24s14 10 14 24c0 4-4 6-14 6s-14-2-14-6z"/><circle cx="19" cy="27" r="2"/><circle cx="29" cy="27" r="2"/>',
+    goblin: '<path d="M14 18l-6-4 4 9"/><path d="M34 18l6-4-4 9"/><circle cx="24" cy="20" r="8"/><path d="M16 40c0-6 3.5-10 8-10s8 4 8 10"/><path d="M20 19h2M26 19h2M21 24h6"/>',
+    wolf: '<path d="M12 36l4-16 4 5h8l4-5 4 16"/><path d="M16 26l-2 14M32 26l2 14"/><circle cx="20" cy="22" r="1.5"/><circle cx="28" cy="22" r="1.5"/><path d="M22 27h4l-2 3z"/>',
+    wisp: '<path d="M24 6c8 8 12 15 12 22a12 12 0 1 1-24 0c0-6 3-11 7-16 1 3 3 5 5 5z"/><circle cx="20" cy="28" r="1.8"/><circle cx="28" cy="28" r="1.8"/>',
+    golem: '<path d="M14 12h20l4 10-3 18H13L10 22z"/><path d="M18 20h12"/><path d="M17 30h14"/><path d="M8 22l-3 12M40 22l3 12"/>'
+  };
+
+  function iconSvg(name, cls = '') {
+    const paths = ICON_PATHS[name] || ICON_PATHS.spark;
+    return `<span class="svg-icon ${cls}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths}</svg></span>`;
+  }
+
+  function enemySvg(artKey) {
+    const body = ENEMY_ART[artKey] || ENEMY_ART.slime;
+    return `<svg class="enemy-art" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+  }
+
+  function hydrateIcons(root = document) {
+    root.querySelectorAll('[data-icon]').forEach((el) => {
+      const name = el.getAttribute('data-icon');
+      const paths = ICON_PATHS[name] || ICON_PATHS.spark;
+      el.classList.add('svg-icon');
+      el.setAttribute('aria-hidden', 'true');
+      el.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
+    });
+  }
+
+  window.Icons = { iconSvg, enemySvg, hydrateIcons };
+})();
