@@ -844,7 +844,7 @@ button:disabled {
   .map-grid { max-width: 240px; gap: 2px; }
   .map-legend { display: none; }
   #explore-party { grid-column: 2; grid-row: 2; }
-  #explore-log { grid-column: 2; grid-row: 3; min-height: 36px; }
+  #explore-log { grid-column: 2; grid-row: 3; min-height: 30px; }
   .explore-controls { grid-column: 2; grid-row: 4; }
   .dpad { grid-template-columns: repeat(3, 38px); grid-template-rows: repeat(3, 28px); }
 
@@ -891,3 +891,13 @@ button:disabled {
 .member-hp .stat-hp small { font-size: 9px; font-weight: 600; color: var(--muted); }
 .member-card.dead .hp-label, .member-card.dead .stat-hp { color: var(--danger); }
 @media (prefers-reduced-motion: reduce) { .hp-fill { transition: none; } }
+
+/* 背の低い縦向きの画面（360×640 など）: 移動ボタンまで1画面に収める */
+@media (max-height: 700px) and (orientation: portrait) {
+  .map-frame { padding: 6px; gap: 4px; }
+  .map-grid { max-width: 264px; gap: 2px; padding: 3px; }
+  .map-legend { gap: 8px; font-size: 10px; }
+  .log-box { min-height: 46px; padding: 5px 9px; }
+  .dpad { grid-template-rows: repeat(3, 34px); }
+}
+.dpad-act { padding: 0; white-space: nowrap; letter-spacing: -0.02em; }
