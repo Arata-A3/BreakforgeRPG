@@ -1,6 +1,6 @@
 # BreakforgeRPG
 
-スマホで遊べる、想像の余地を残した王道ファンタジー RPG（現在 v0.3 プロトタイプ）。
+スマホで遊べる、想像の余地を残した王道ファンタジー RPG（現在 v0.4 プロトタイプ）。
 武器の耐久値が尽きて壊れるたびに、壊したキャラクター自身が永続的な強化と新たな「わざ（スキル）」を獲得するシステムを核とする。
 
 ## 主な特徴
@@ -17,6 +17,10 @@
 - **図鑑**: 武器・道具・魔物・技・上位の記憶・場所・仲間・戦いの仕組みを調べられる。出会ったものは能力や落とす物の確率まで全部、まだのものは名前を伏せて出会える場所・手に入れ方だけを見せる。
 - **ターン制コマンドバトル**: 素早さ順に1人ずつ入力。基本コマンドは「こうげき / わざ / バッグ / にげる」。バッグからの武器持ち替えはターン消費なし。戦闘中にページを読み込み直しても、戦闘の続きから再開する。
 
+## 遊ぶ
+
+https://arata-a3.github.io/BreakforgeRPG/ （スマホはホーム画面に追加すると、アプリのように遊べる。一度開いたあとはオフラインでも遊べる）
+
 ## ファイル構成
 
 - [index.html](index.html) — メイン画面
@@ -25,6 +29,7 @@
 - [js/icons.js](js/icons.js) — 細線 SVG アイコン・敵シルエット
 - [js/codex.js](js/codex.js) — 図鑑（data.js から逆引きして表示）
 - [js/app.js](js/app.js) — 探索・バトル・武器破壊成長・自動セーブ
+- [manifest.webmanifest](manifest.webmanifest) / [sw.js](sw.js) — ホーム画面に追加・オフライン用（保存の名前は breakforgerpg- で始め、自分の分だけ消す）
 - [version.json](version.json) / [js/version-history.js](js/version-history.js) — バージョン管理・更新履歴表示
 - [docs/DESIGN.md](docs/DESIGN.md) — ゲーム設計書
 - [tests/run.mjs](tests/run.mjs) — 静的チェック＋ヘッドレス Chrome E2E テスト
