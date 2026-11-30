@@ -502,7 +502,89 @@ async function runE2E() {
     }
     console.log('[PASS] Explore view fits (360x640, 390x844, 844x390, 667x375)');
 
-    // 11. Responsive viewports check (360x640, 844x390, 1366x768)
+    // 11. 次の目的・全体地図・長押しで歩く（オン／オフ）
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+    await loadSave(cdp, { pos: { mapId: 'village', x: 6, y: 5 } });
+    const uxTest = await cdp.eval(`
+      const q = (s) => document.querySelector(s);
+      const wait = (ms) => new Promise(r => setTimeout(r, ms));
+      const objective1 = q('#ui-objective').textContent;
+      q('#btn-map').click();
+      await wait(50);
+      const mapTitle = q('#modal-title').textContent;
+      const mapTiles = document.querySelectorAll('#modal-body .full-map .tile').length;
+      q('#modal-close').click();
+      // 長押し（オン）: 西へ押し続けると、壁の手前まで歩いて止まる
+      const left = q('.dpad-btn[data-dir="-1,0"]');
+      const save = () => JSON.parse(localStorage.getItem('breakforge_rpg_save'));
+      left.dispatchEvent(new PointerEvent('pointerdown', { button: 0, bubbles: true, pointerType: 'touch' }));
+      await wait(1600);
+      window.dispatchEvent(new PointerEvent('pointerup', { button: 0, bubbles: true, pointerType: 'touch' }));
+      left.click();  // 指を離した直後の click では進まない
+      await wait(50);
+      const xAfterHold = save().pos.x;
+      // 押してすぐ離す（オン）: 1歩だけ
+      const right = q('.dpad-btn[data-dir="1,0"]');
+      right.dispatchEvent(new PointerEvent('pointerdown', { button: 0, bubbles: true, pointerType: 'mouse' }));
+      window.dispatchEvent(new PointerEvent('pointerup', { button: 0, bubbles: true, pointerType: 'mouse' }));
+      right.click();
+      await wait(50);
+      const xAfterTap = save().pos.x;
+      // 設定でオフにすると、押し続けても歩かず、click で1歩
+      q('#btn-settings').click();
+      await wait(50);
+      q('[data-set-hold="off"]').click();
+      q('#modal-close').click();
+      await wait(450);
+      right.dispatchEvent(new PointerEvent('pointerdown', { button: 0, bubbles: true, pointerType: 'touch' }));
+      await wait(800);
+      window.dispatchEvent(new PointerEvent('pointerup', { button: 0, bubbles: true, pointerType: 'touch' }));
+      const xHoldOff = save().pos.x;
+      right.click();
+      await wait(50);
+      return { objective1, mapTitle, mapTiles, xAfterHold, xAfterTap, xHoldOff, xClickOff: save().pos.x, holdSetting: save().settings.holdWalk };
+    `);
+    assert.equal(uxTest.objective1, '村の東の出口から、草原へ出よう');
+    assert.ok(uxTest.mapTitle.includes('地図'), 'Map modal title: ' + uxTest.mapTitle);
+    assert.equal(uxTest.mapTiles, 13 * 11, 'Full map should draw every tile');
+    assert.equal(uxTest.xAfterHold, 1, 'Hold should walk west until the wall');
+    assert.equal(uxTest.xAfterTap, 2, 'A quick press should move exactly one step');
+    assert.equal(uxTest.xHoldOff, 2, 'With hold-walk off, pressing should not move');
+    assert.equal(uxTest.xClickOff, 3, 'With hold-walk off, a click should move one step');
+    assert.equal(uxTest.holdSetting, false, 'Hold-walk setting should be saved');
+    await loadSave(cdp, {
+      pos: { mapId: 'forest', x: 1, y: 6 },
+      revealed: { village: ['6,5'], meadow: ['1,5'], forest: ['1,6'] }
+    });
+    const objective2 = await cdp.eval(`return document.getElementById('ui-objective').textContent;`);
+    assert.equal(objective2, '霧の深森の北にある古祠を目指そう');
+    console.log('[PASS] Objective, full map, hold-to-walk on/off');
+
+    // 12. PC: 2列（左にマップと移動ボタン、右に仲間・ログ・メニュー）で、移動ボタンが画面内・文字が大きい
+    for (const [w, h] of [[1366, 650], [1280, 720], [1920, 960]]) {
+      await cdp.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
+      await loadSave(cdp, {
+        pos: { mapId: 'village', x: 6, y: 5 },
+        party: ['hero', 'gard', 'lila', 'seth'].map((id) => ({ id, lv: 5, exp: 0, hp: 20, mp: 5, weaponUid: null })),
+        flags: { chests: {}, recruited: { hero: true, gard: true, lila: true, seth: true }, bosses: {} }
+      });
+      const pc = await cdp.eval(`
+        const r = (s) => document.querySelector(s).getBoundingClientRect();
+        return {
+          mapRight: r('.map-frame').right, partyLeft: r('#explore-party').left,
+          dpadBottom: r('.dpad').bottom, dpadTop: r('.dpad').top, mapBottom: r('.map-frame').bottom,
+          h: innerHeight, scrollH: document.documentElement.scrollHeight,
+          logFont: parseFloat(getComputedStyle(document.getElementById('explore-log')).fontSize)
+        };
+      `);
+      assert.ok(pc.mapRight <= pc.partyLeft, `Map should be left of the party on ${w}x${h}`);
+      assert.ok(pc.dpadTop >= pc.mapBottom - 1, `D-pad should sit under the map on ${w}x${h}`);
+      assert.ok(pc.dpadBottom <= pc.h + 1 && pc.scrollH <= pc.h + 1, `PC layout overflows on ${w}x${h}: ${JSON.stringify(pc)}`);
+      assert.ok(pc.logFont >= 14, 'PC text should be larger');
+    }
+    console.log('[PASS] PC two-column layout (1366x650, 1280x720, 1920x960)');
+
+    // 13. Responsive viewports check (360x640, 844x390, 1366x768)
     for (const [w, h, mobile, name] of [
       [360, 640, true, '360x640'],
       [844, 390, true, '844x390'],

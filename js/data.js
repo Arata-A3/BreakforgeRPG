@@ -771,8 +771,23 @@
     takenDefFactor: 0.55    // 敵の攻撃で、こちらの守りが効く割合
   };
 
+  // 次の目的: 上から順に見て、まだ満たしていない最初のものを出す
+  // visit: その場所に入ったことがあるか / boss: その印のボスを倒したか
+  const OBJECTIVES = [
+    { visit: 'meadow', text: '村の東の出口から、草原へ出よう' },
+    { visit: 'forest', text: '草原を東へ抜けて、霧の深森へ' },
+    { visit: 'shrine', text: '霧の深森の北にある古祠を目指そう' },
+    { boss: 's_boss', text: '古祠の奥にいる巨像を倒そう' },
+    { visit: 'mine_town', text: '祭壇の奥の扉から、北の町へ' },
+    { visit: 'mine_b1', text: '町の北にある古坑道へ入ろう' },
+    { visit: 'mine_b2', text: '古坑道の奥へ進もう' },
+    { boss: 'b2_boss', text: '最深部にいる黒鉄の大蛇を倒そう' },
+    { text: '武器を壊して、上位の記憶を集めよう' }
+  ];
+
   window.GameData = {
     RULES,
+    OBJECTIVES,
     KIND_LABELS,
     WEAPONS,
     ITEMS,

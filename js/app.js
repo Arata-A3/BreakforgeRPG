@@ -1,12 +1,12 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '0.5';
+  const APP_VERSION = '0.6';
   const SAVE_KEY = 'breakforge_rpg_save';
   const SAVE_VERSION = 2;
 
   const {
-    RULES, KIND_LABELS, WEAPONS, ITEMS, SKILLS, COMBOS, CHARACTER_DEFS,
+    RULES, OBJECTIVES, KIND_LABELS, WEAPONS, ITEMS, SKILLS, COMBOS, CHARACTER_DEFS,
     ENEMIES, ENCOUNTER_GROUPS, MAPS
   } = window.GameData;
   const { iconSvg, enemySvg, hydrateIcons } = window.Icons;
@@ -18,6 +18,11 @@
   let battle = null;
   let resetting = false;
   let toastTimer = null;
+  // 長押しで歩き続ける: 押している向きとタイマー
+  let holdWalk = null;
+  let suppressStepClickUntil = 0;
+  const HOLD_FIRST_DELAY = 320;  // 押してから歩き続け始めるまで（ミリ秒）
+  const HOLD_STEP_INTERVAL = 170; // 歩き続けるときの1歩の間隔（ミリ秒）
 
   const $ = (id) => document.getElementById(id);
 
@@ -49,7 +54,7 @@
     hero.weaponUid = 1;
     const g = {
       saveVersion: SAVE_VERSION,
-      settings: { theme: 'auto' },
+      settings: { theme: 'auto', holdWalk: true },
       pos: { mapId: 'village', x: 6, y: 5 },
       respawn: { mapId: 'village', x: 3, y: 3, label: 'エルダ村・炉端亭' },
       gold: 50,
@@ -106,6 +111,7 @@
     const def = makeDefaultGame();
     if (!game.settings || typeof game.settings !== 'object') game.settings = def.settings;
     if (!['auto', 'light', 'dark'].includes(game.settings.theme)) game.settings.theme = 'auto';
+    if (typeof game.settings.holdWalk !== 'boolean') game.settings.holdWalk = true;
     if (!game.pos || !MAPS[game.pos.mapId]) game.pos = def.pos;
     if (!game.respawn || !MAPS[game.respawn.mapId]) game.respawn = def.respawn;
     if (!Number.isFinite(game.gold) || game.gold < 0) game.gold = 0;
@@ -587,6 +593,79 @@
     else showToast('焚き火で体力を回復しました');
     saveGame();
     renderExplore();
+  }
+
+  // ---------- 長押しで歩く ----------
+  // 1歩進めて、そのまま歩き続けてよいかを返す（人・宝箱・魔物・出口などに出会ったら止まる）
+  function holdStep(dx, dy) {
+    const before = { mapId: game.pos.mapId, x: game.pos.x, y: game.pos.y, lastLog: game.exploreLogs[game.exploreLogs.length - 1] };
+    movePlayer(dx, dy);
+    const moved = game.pos.x !== before.x || game.pos.y !== before.y;
+    const quiet = game.exploreLogs[game.exploreLogs.length - 1] === before.lastLog;
+    return moved && quiet && game.pos.mapId === before.mapId && !battle && !$('modal-dialog').open;
+  }
+
+  function startHoldWalk(dx, dy) {
+    stopHoldWalk();
+    // このあとに来る click では、もう1歩進めない
+    suppressStepClickUntil = Infinity;
+    if (!holdStep(dx, dy)) return;
+    holdWalk = { dx, dy, timer: setTimeout(holdTick, HOLD_FIRST_DELAY) };
+  }
+
+  function holdTick() {
+    if (!holdWalk) return;
+    if (!holdStep(holdWalk.dx, holdWalk.dy)) {
+      stopHoldWalk();
+      return;
+    }
+    holdWalk.timer = setTimeout(holdTick, HOLD_STEP_INTERVAL);
+  }
+
+  function stopHoldWalk() {
+    if (holdWalk) clearTimeout(holdWalk.timer);
+    holdWalk = null;
+    // 指を離した直後に来る click を捨てる（押した瞬間に1歩目を出しているため）
+    if (suppressStepClickUntil === Infinity) suppressStepClickUntil = Date.now() + 400;
+  }
+
+  // ---------- 次の目的 ----------
+  function currentObjective() {
+    const visited = (mapId) => (game.revealed[mapId] || []).length > 0;
+    const next = OBJECTIVES.find((o) => {
+      if (o.visit) return !visited(o.visit);
+      if (o.boss) return !game.flags.bosses[o.boss];
+      return true;
+    });
+    return next ? next.text : '';
+  }
+
+  // ---------- 全体地図 ----------
+  function openMapModal() {
+    if (battle) return;
+    stopHoldWalk();
+    const map = MAPS[game.pos.mapId];
+    const revealedSet = new Set(game.revealed[map.id] || []);
+    let cells = '';
+    for (let y = 0; y < map.height; y++) {
+      for (let x = 0; x < map.width; x++) {
+        if (!revealedSet.has(`${x},${y}`)) {
+          cells += '<div class="tile fog"></div>';
+          continue;
+        }
+        const { tileCls, terrainIcon, entHtml, isHero } = tileParts(map, x, y);
+        cells += `<div class="tile ${tileCls}${isHero ? ' hero-tile' : ''}">${entHtml || terrainIcon}</div>`;
+      }
+    }
+    const legend = [
+      ['hero', '', '一行'], ['npc', 'ent-npc', '人・施設'], ['door', 'ent-portal', '出口'], ['chest', 'ent-chest', '宝箱'],
+      ['flame', 'ent-camp', '焚き火'], ['skull', 'ent-enemy', '魔物'], ['horns', 'ent-strong', '強敵'], ['crown', 'ent-boss', 'ボス']
+    ].map(([icon, cls, label]) => `<span class="${cls}">${iconSvg(icon)}<span class="map-legend-label">${label}</span></span>`).join('');
+    openModal(`${map.name} の地図`, `
+      <div class="full-map" style="grid-template-columns: repeat(${map.width}, 1fr)">${cells}</div>
+      <div class="map-legend full-map-legend">${legend}</div>
+      <div class="card"><div class="card-row"><strong>次の目的</strong></div><div>${esc(currentObjective())}</div></div>
+    `);
   }
 
   // ---------- Battle System ----------
@@ -1160,6 +1239,41 @@
     container.innerHTML = html;
   }
 
+  // 1マス分の見た目（地形・人や物の印）。探索のマップと全体地図で使う
+  function tileParts(map, mx, my) {
+    const ch = map.rows[my][mx];
+    let tileCls = 'floor';
+    let terrainIcon = '';
+    if (ch === '#') { tileCls = 'wall'; terrainIcon = iconSvg('mountain'); }
+    else if (ch === 'T') { tileCls = 'tree'; terrainIcon = iconSvg('tree'); }
+    else if (ch === '~') { tileCls = 'water'; terrainIcon = iconSvg('wave'); }
+    else if (ch === '=') { tileCls = 'road'; }
+
+    const isHero = mx === game.pos.x && my === game.pos.y;
+    const ent = findEntityAt(map, mx, my);
+    let entHtml = '';
+    if (isHero) {
+      entHtml = `<span class="tile-entity">${iconSvg('hero')}</span>`;
+    } else if (ent) {
+      let eCls = 'ent-npc';
+      let eIcon = 'npc';
+      if (ent.kind === 'portal') {
+        const open = isPortalOpen(ent.data);
+        eCls = open ? 'ent-portal' : 'ent-portal locked';
+        eIcon = open ? 'door' : 'lock';
+      }
+      else if (ent.kind === 'chest') { eCls = 'ent-chest'; eIcon = 'chest'; }
+      else if (ent.kind === 'camp') { eCls = 'ent-camp'; eIcon = 'flame'; }
+      else if (ent.kind === 'npc') { eCls = 'ent-npc'; eIcon = ent.data.icon || 'npc'; }
+      else if (ent.kind === 'enemy') {
+        eCls = ent.data.isBoss ? 'ent-boss' : ent.data.strong ? 'ent-strong' : 'ent-enemy';
+        eIcon = ent.data.isBoss ? 'crown' : ent.data.strong ? 'horns' : 'skull';
+      }
+      entHtml = `<span class="tile-entity ${eCls}">${iconSvg(eIcon)}</span>`;
+    }
+    return { tileCls, terrainIcon, entHtml, isHero };
+  }
+
   function renderExplore() {
     renderHeader();
     const map = MAPS[game.pos.mapId];
@@ -1174,6 +1288,7 @@
     }).length;
     const pct = walkableTotal > 0 ? Math.min(100, Math.round((revealedWalkable / walkableTotal) * 100)) : 100;
     $('ui-area-progress').textContent = `踏破 ${pct}%`;
+    $('ui-objective').textContent = currentObjective();
 
     // 9x7 viewport centered on player
     const vw = 9, vh = 7;
@@ -1196,38 +1311,10 @@
           continue;
         }
         const ch = map.rows[my][mx];
-        let tileCls = 'floor';
-        let terrainIcon = '';
-        if (ch === '#') { tileCls = 'wall'; terrainIcon = iconSvg('mountain'); }
-        else if (ch === 'T') { tileCls = 'tree'; terrainIcon = iconSvg('tree'); }
-        else if (ch === '~') { tileCls = 'water'; terrainIcon = iconSvg('wave'); }
-        else if (ch === '=') { tileCls = 'road'; }
-
+        const { tileCls, terrainIcon, entHtml } = tileParts(map, mx, my);
         const isHero = mx === game.pos.x && my === game.pos.y;
         const dist = Math.abs(mx - game.pos.x) + Math.abs(my - game.pos.y);
         const isAdj = dist === 1 && isWalkableTile(ch);
-        const ent = findEntityAt(map, mx, my);
-
-        let entHtml = '';
-        if (isHero) {
-          entHtml = `<span class="tile-entity">${iconSvg('hero')}</span>`;
-        } else if (ent) {
-          let eCls = 'ent-npc';
-          let eIcon = 'npc';
-          if (ent.kind === 'portal') {
-            const open = isPortalOpen(ent.data);
-            eCls = open ? 'ent-portal' : 'ent-portal locked';
-            eIcon = open ? 'door' : 'lock';
-          }
-          else if (ent.kind === 'chest') { eCls = 'ent-chest'; eIcon = 'chest'; }
-          else if (ent.kind === 'camp') { eCls = 'ent-camp'; eIcon = 'flame'; }
-          else if (ent.kind === 'npc') { eCls = 'ent-npc'; eIcon = ent.data.icon || 'npc'; }
-          else if (ent.kind === 'enemy') {
-            eCls = ent.data.isBoss ? 'ent-boss' : ent.data.strong ? 'ent-strong' : 'ent-enemy';
-            eIcon = ent.data.isBoss ? 'crown' : ent.data.strong ? 'horns' : 'skull';
-          }
-          entHtml = `<span class="tile-entity ${eCls}">${iconSvg(eIcon)}</span>`;
-        }
 
         const classes = ['tile', tileCls, isHero ? 'hero-tile' : '', isAdj ? 'adj' : ''].filter(Boolean).join(' ');
         if (isAdj) {
@@ -1677,6 +1764,14 @@
         </div>
       </div>
       <div class="card">
+        <strong>移動ボタンやマスの長押しで歩き続ける</strong>
+        <div class="tab-row">
+          <button type="button" class="tab-btn ${game.settings.holdWalk ? 'active' : ''}" data-set-hold="on">オン</button>
+          <button type="button" class="tab-btn ${game.settings.holdWalk ? '' : 'active'}" data-set-hold="off">オフ</button>
+        </div>
+        <div class="list-btn-sub">押している間は歩き続け、人・宝箱・魔物・出口などに出会ったら止まる。</div>
+      </div>
+      <div class="card">
         <strong>データ管理</strong>
         <div class="card-row">
           <button type="button" class="btn-sm primary" id="m-save-now">今すぐセーブ</button>
@@ -1693,6 +1788,13 @@
         openSettingsModal();
       };
     });
+    $('modal-body').querySelectorAll('[data-set-hold]').forEach((btn) => {
+      btn.onclick = () => {
+        game.settings.holdWalk = btn.dataset.setHold === 'on';
+        saveGame();
+        openSettingsModal();
+      };
+    });
     $('m-save-now').onclick = () => saveGame(true);
     $('m-reset-all').onclick = () => {
       if (!confirm('冒険の記録をすべて削除して最初から始めますか？')) return;
@@ -1704,19 +1806,36 @@
 
   // ---------- Event Binding ----------
   function bindEvents() {
+    // 移動: クリックで1歩。長押しで歩き続ける設定のときは、押した瞬間に1歩目を出し、押している間は歩き続ける
+    const dirOf = (el) => (el.dataset.dir || el.dataset.step).split(',').map(Number);
+    const onStepClick = (el) => {
+      if (Date.now() < suppressStepClickUntil) return;
+      const [dx, dy] = dirOf(el);
+      movePlayer(dx, dy);
+    };
+    const onStepPointerDown = (e, el) => {
+      if (!game.settings.holdWalk || e.button !== 0) return;
+      const [dx, dy] = dirOf(el);
+      startHoldWalk(dx, dy);
+    };
     document.querySelectorAll('.dpad-btn[data-dir]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const [dx, dy] = btn.dataset.dir.split(',').map(Number);
-        movePlayer(dx, dy);
-      });
+      btn.addEventListener('click', () => onStepClick(btn));
+      btn.addEventListener('pointerdown', (e) => onStepPointerDown(e, btn));
     });
-
     $('map-grid').addEventListener('click', (e) => {
       const btn = e.target.closest('[data-step]');
-      if (!btn) return;
-      const [dx, dy] = btn.dataset.step.split(',').map(Number);
-      movePlayer(dx, dy);
+      if (btn) onStepClick(btn);
     });
+    $('map-grid').addEventListener('pointerdown', (e) => {
+      const btn = e.target.closest('[data-step]');
+      if (btn) onStepPointerDown(e, btn);
+    });
+    ['pointerup', 'pointercancel', 'blur'].forEach((type) => window.addEventListener(type, stopHoldWalk));
+    document.addEventListener('visibilitychange', stopHoldWalk);
+    // 長押しで出るメニュー（文字の選択・右クリックメニュー）を出さない
+    [document.querySelector('.dpad'), $('map-grid')].forEach((el) => el.addEventListener('contextmenu', (e) => e.preventDefault()));
+
+    $('btn-map').addEventListener('click', openMapModal);
 
     $('btn-inspect').addEventListener('click', inspectCurrentOrAdjacent);
     $('btn-menu-party').addEventListener('click', () => openPartyModal());
@@ -1820,6 +1939,7 @@
       else if (e.key === 'ArrowLeft' || e.key === 'a') { e.preventDefault(); movePlayer(-1, 0); }
       else if (e.key === 'ArrowRight' || e.key === 'd') { e.preventDefault(); movePlayer(1, 0); }
       else if (e.key === 'Enter') { e.preventDefault(); inspectCurrentOrAdjacent(); }
+      else if (e.key === 'm' || e.key === 'M') { e.preventDefault(); openMapModal(); }
     });
     window.addEventListener('keyup', (e) => { if (e.code === 'Space') e.preventDefault(); });
 
