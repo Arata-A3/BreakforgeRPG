@@ -486,7 +486,23 @@ async function runE2E() {
     assert.ok(codexTest.combos.includes('進み具合'), 'Combo progress missing');
     console.log('[PASS] Codex tabs, hidden entries, drop rates & sources');
 
-    // 10. Responsive viewports check (360x640, 844x390, 1366x768)
+    // 10. 探索画面: 4人そろっても、移動ボタンとメニューが1画面に収まる
+    for (const [w, h] of [[360, 640], [390, 844], [844, 390], [667, 375]]) {
+      await cdp.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: true });
+      await loadSave(cdp, {
+        pos: { mapId: 'village', x: 6, y: 5 },
+        party: ['hero', 'gard', 'lila', 'seth'].map((id) => ({ id, lv: 5, exp: 0, hp: 20, mp: 5, weaponUid: null })),
+        flags: { chests: {}, recruited: { hero: true, gard: true, lila: true, seth: true }, bosses: {} }
+      });
+      const fit = await cdp.eval(`
+        const bottom = (s) => document.querySelector(s).getBoundingClientRect().bottom;
+        return { dpad: bottom('.dpad'), menu: bottom('.menu-stack'), h: innerHeight, scrollH: document.documentElement.scrollHeight };
+      `);
+      assert.ok(fit.dpad <= fit.h + 1 && fit.menu <= fit.h + 1 && fit.scrollH <= fit.h + 1, `Explore controls overflow on ${w}x${h}: ${JSON.stringify(fit)}`);
+    }
+    console.log('[PASS] Explore view fits (360x640, 390x844, 844x390, 667x375)');
+
+    // 11. Responsive viewports check (360x640, 844x390, 1366x768)
     for (const [w, h, mobile, name] of [
       [360, 640, true, '360x640'],
       [844, 390, true, '844x390'],
