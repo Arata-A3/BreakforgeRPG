@@ -1159,3 +1159,86 @@ button:disabled {
   .map-grid { max-width: 226px; }
   .log-box { min-height: 40px; }
 }
+
+/* 得意武器の札・壊すと上がる量の札・覚えるもの */
+.fav-tag { display: inline-block; margin-left: 5px; padding: 0 5px; border-radius: 4px; background: var(--accent); color: #2a1a08; font-size: 10px; font-weight: 800; vertical-align: 1px; }
+.gain-row { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 4px; font-size: 11px; }
+.gain-label { color: var(--muted); font-size: 10px; margin-right: 1px; }
+.gain-chip { padding: 0 5px; border-radius: 4px; border: 1px solid; font-weight: 800; font-variant-numeric: tabular-nums; background: rgba(255, 255, 255, 0.04); }
+.gain-atk { color: var(--coral); border-color: rgba(255, 143, 112, 0.5); }
+.gain-matk { color: var(--violet); border-color: rgba(195, 166, 255, 0.5); }
+.gain-def { color: var(--t-wall-c); border-color: rgba(185, 201, 204, 0.5); }
+.gain-spd { color: var(--t-water-c); border-color: rgba(140, 196, 255, 0.5); }
+.gain-maxHp { color: var(--hp); border-color: rgba(107, 224, 168, 0.5); }
+.gain-maxMp { color: var(--mp); border-color: rgba(130, 180, 255, 0.5); }
+.learn-note { padding: 0 5px; border-radius: 4px; background: rgba(255, 224, 138, 0.14); color: var(--gold); font-weight: 700; }
+.learn-note.done { background: transparent; color: var(--muted); font-weight: 600; }
+.learn-note.combo { background: rgba(195, 166, 255, 0.16); color: var(--violet); }
+
+/* バッグ: 武器ごとの仲間の行 */
+.wep-card { gap: 6px; }
+.wep-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; font-size: 12px; }
+.wep-stat { color: var(--text); font-weight: 700; font-size: 12px; }
+.fav-line { color: var(--accent); font-size: 11px; font-weight: 700; }
+.member-eq-list { display: flex; flex-direction: column; gap: 5px; }
+.member-eq-row {
+  display: grid; grid-template-columns: minmax(5.5em, auto) 1fr auto; align-items: center; gap: 6px; text-align: left;
+  padding: 6px 8px; border-radius: 6px; border: 2px solid var(--line); background: var(--panel-hi); color: var(--text);
+}
+.member-eq-row:hover { background: var(--surface-hover); }
+.member-eq-row.current { border-color: var(--accent); background: var(--accent-soft); }
+.eq-name { font-weight: 800; font-size: 13px; white-space: nowrap; }
+.eq-state { font-size: 11px; font-weight: 800; color: var(--muted); white-space: nowrap; }
+.member-eq-row.current .eq-state { color: var(--accent); }
+.wep-btn { text-align: left; }
+.wep-btn-main { display: flex; flex-direction: column; gap: 4px; width: 100%; }
+.wep-btn-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.wep-btn-head .dur-num { margin-left: auto; }
+
+/* 仲間: 経験値・能力の棒・壊した武器 */
+.lv-big { font-size: 16px; font-weight: 800; color: var(--gold); }
+.exp-label { width: 1.6em; font-size: 9px; font-weight: 800; color: var(--gold); }
+.exp-fill { background: var(--gold); }
+.exp-bar::after { display: none; }
+.exp-num { min-width: 3.6em; text-align: right; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.stat-legend { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 10px; color: var(--muted); }
+.stat-legend span { display: inline-flex; align-items: center; gap: 3px; }
+.stat-legend i { display: inline-block; width: 10px; height: 8px; border-radius: 2px; }
+.seg-grow { background: #5b8fa3; }
+.seg-mem { background: var(--gold); }
+.seg-equip { background: var(--accent); }
+.stat-row { display: grid; grid-template-columns: 4.2em 1fr 2.6em; grid-template-areas: "name bar val" ". detail detail"; align-items: center; gap: 0 8px; }
+.stat-name { grid-area: name; font-size: 12px; font-weight: 700; }
+.stat-bar { grid-area: bar; display: flex; height: 10px; border-radius: 2px; background: var(--track); border: 1px solid #0a1318; overflow: hidden; }
+.stat-bar i { display: block; height: 100%; }
+.stat-val { grid-area: val; text-align: right; font-weight: 800; font-size: 14px; font-variant-numeric: tabular-nums; }
+.stat-detail { grid-area: detail; font-size: 10px; color: var(--muted); margin-bottom: 3px; }
+.broken-row { display: grid; grid-template-columns: minmax(0, 9em) 1fr 3em; align-items: center; gap: 8px; font-size: 12px; }
+.broken-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.broken-bar { height: 8px; border-radius: 2px; background: var(--track); overflow: hidden; }
+.broken-bar i { display: block; height: 100%; background: var(--gold); }
+.broken-count { text-align: right; font-weight: 800; color: var(--gold); font-variant-numeric: tabular-nums; }
+@media (min-width: 900px) and (min-height: 560px) {
+  .gain-row { font-size: 13px; } .gain-label { font-size: 12px; }
+  .fav-tag { font-size: 12px; }
+  .eq-name { font-size: 15px; } .eq-state { font-size: 13px; }
+  .wep-stat, .wep-meta { font-size: 14px; }
+  .stat-name { font-size: 14px; } .stat-val { font-size: 16px; } .stat-detail { font-size: 12px; } .stat-bar { height: 12px; }
+  .exp-label { font-size: 11px; } .exp-num { font-size: 13px; }
+  .broken-row { font-size: 14px; }
+  .stat-legend { font-size: 12px; }
+}
+
+/* 戦闘中のバッグ・技の一覧を開いている間は、ログを直近の数行に縮めて、残りの高さを一覧に回す */
+#battle-view.sub-open .battle-log { flex: 0 0 auto; min-height: 0; max-height: 3.4em; }
+#battle-view.sub-open .battle-commands { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+#battle-view.sub-open .sub-panel { flex: 1 1 auto; min-height: 0; max-height: none; }
+@media (max-height: 520px) and (orientation: landscape) {
+  #battle-view.sub-open .battle-log { display: none; }
+  #battle-view.sub-open .battle-commands { grid-row: 2 / 4; }
+}
+@media (min-width: 900px) and (min-height: 560px) {
+  #battle-view.sub-open .battle-log { max-height: none; }
+  #battle-view.sub-open .battle-commands { display: block; }
+  #battle-view.sub-open .sub-panel { max-height: min(320px, 42dvh); }
+}

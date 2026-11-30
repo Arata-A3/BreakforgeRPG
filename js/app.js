@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '0.8';
+  const APP_VERSION = '0.9';
   const SAVE_KEY = 'breakforge_rpg_save';
   const SAVE_VERSION = 2;
 
@@ -287,18 +287,12 @@
     game.bag.weapons = game.bag.weapons.filter((w) => w.uid !== wInst.uid);
     member.weaponUid = null;
 
-    const favMult = isFavWeapon(member, wDef) ? RULES.favMult : 1.0;
-    const hasSmith = hasTrait(member, 'trait_smith');
-    const smithAdd = hasSmith ? 1 : 0;
-
-    const statNames = { maxHp: '最大HP', maxMp: '最大MP', atk: '力', matk: '魔力', def: '守り', spd: '素早さ' };
     const gainedParts = [];
-    Object.entries(wDef.breakBonus).forEach(([k, val]) => {
-      const inc = Math.max(1, Math.ceil(val * favMult)) + smithAdd;
+    breakGains(member, wDef).forEach(({ k, inc }) => {
       member.bonus[k] = (member.bonus[k] || 0) + inc;
       if (k === 'maxHp') member.hp = Math.min(getMemberStats(member).maxHp, member.hp + inc);
       if (k === 'maxMp') member.mp = Math.min(getMemberStats(member).maxMp, member.mp + inc);
-      gainedParts.push(`${statNames[k]}+${inc}`);
+      gainedParts.push(`${STAT_NAMES[k]}+${inc}`);
     });
 
     member.brokenCounts[wDef.id] = (member.brokenCounts[wDef.id] || 0) + 1;
@@ -323,6 +317,51 @@
       member.hp = Math.min(maxHp, member.hp + heal);
       logs.push({ text: `残光が ${cdef.name} を包み、HPが ${heal} 回復した。`, cls: 'heal' });
     }
+  }
+
+  const STAT_NAMES = { maxHp: '最大HP', maxMp: '最大MP', atk: '力', matk: '魔力', def: '守り', spd: '素早さ' };
+
+  // この仲間がこの武器を壊したときに上がる量（得意武器の倍率・鍛冶の魂を含む）
+  function breakGains(member, wDef) {
+    const favMult = isFavWeapon(member, wDef) ? RULES.favMult : 1.0;
+    const smithAdd = hasTrait(member, 'trait_smith') ? 1 : 0;
+    return Object.entries(wDef.breakBonus).map(([k, val]) => ({ k, inc: Math.max(1, Math.ceil(val * favMult)) + smithAdd }));
+  }
+
+  // 上がる量を小さな札で並べる
+  function gainChips(member, wDef) {
+    return breakGains(member, wDef).map(({ k, inc }) => `<span class="gain-chip gain-${k}">${STAT_NAMES[k]}+${inc}</span>`).join('');
+  }
+
+  // 初めて壊すと覚える技・特性と、そろう上位の記憶（覚え済みかどうかも）
+  function learnNotes(member, wDef) {
+    const notes = [];
+    if (wDef.learnSkill) {
+      const done = member.skills.includes(wDef.learnSkill);
+      notes.push(`<span class="learn-note ${done ? 'done' : ''}">技「${esc(SKILLS[wDef.learnSkill].name)}」${done ? '覚え済み' : 'を覚える'}</span>`);
+    }
+    if (wDef.learnTrait) {
+      const done = hasTrait(member, wDef.learnTrait.id);
+      notes.push(`<span class="learn-note ${done ? 'done' : ''}">特性「${esc(wDef.learnTrait.name)}」${done ? '覚え済み' : 'を覚える'}</span>`);
+    }
+    COMBOS.forEach((c) => {
+      if (!c.weapons.includes(wDef.id) || isComboMet(member, c)) return;
+      const others = c.weapons.filter((w) => w !== wDef.id);
+      if (others.every((w) => (member.brokenCounts[w] || 0) > 0)) {
+        notes.push('<span class="learn-note combo">上位の記憶がそろう</span>');
+      }
+    });
+    return notes.join('');
+  }
+
+  function favMembers(wDef) {
+    return game.party.filter((m) => isFavWeapon(m, wDef));
+  }
+
+  // 耐久の目盛り（区切りの数 = 最大耐久）
+  function durGaugeHtml(dur, maxDur) {
+    const lastHit = dur === 1;
+    return `<span class="dur-gauge ${lastHit ? 'last-hit' : durLevel(dur, maxDur)}" style="--segs:${maxDur}" role="meter" aria-label="耐久" aria-valuemin="0" aria-valuemax="${maxDur}" aria-valuenow="${dur}"><span class="dur-fill" style="width:${(dur / maxDur) * 100}%"></span></span>`;
   }
 
   function hasTrait(member, traitId) {
@@ -1377,6 +1416,8 @@
     const subPanel = $('battle-sub-panel');
     const canAct = !battle.busy && !!battle.activeActor;
 
+    const subOpen = !!(canAct && battle.subMode);
+    $('battle-view').classList.toggle('sub-open', subOpen);
     if (!canAct || !battle.subMode) {
       mainCmds.hidden = false;
       subPanel.hidden = true;
@@ -1445,12 +1486,15 @@
         const owner = getWeaponOwner(w.uid);
         const isSelf = owner && owner.id === actor.id;
         const busyOther = owner && !isSelf;
-        const fav = isFavWeapon(actor, wDef) ? ' [得意]' : '';
+        const fav = isFavWeapon(actor, wDef) ? ' <span class="fav-tag">得意</span>' : '';
+        const state = isSelf ? '装備中' : busyOther ? `${CHARACTER_DEFS[owner.id].name}が装備中` : '持ち替えは手番を使わない';
         return `
-          <button type="button" class="list-btn" data-equip-uid="${w.uid}" ${busyOther || isSelf ? 'disabled' : ''}>
-            <div>
-              <div><strong>${esc(wDef.name)}</strong> <span class="pill">耐 ${w.dur}/${wDef.maxDur}</span>${fav}</div>
-              <div class="list-btn-sub">${isSelf ? '装備中' : busyOther ? `${CHARACTER_DEFS[owner.id].name}が装備中` : `攻+${wDef.atk} 魔+${wDef.matk}（持ち替え消費なし）`}</div>
+          <button type="button" class="list-btn wep-btn" data-equip-uid="${w.uid}" ${busyOther || isSelf ? 'disabled' : ''}>
+            <div class="wep-btn-main">
+              <div class="wep-btn-head"><strong>${esc(wDef.name)}</strong>${fav}<span class="wep-stat">攻+${wDef.atk}${wDef.matk ? ` 魔+${wDef.matk}` : ''}</span><span class="dur-num">耐久 ${w.dur}<small>/${wDef.maxDur}</small></span></div>
+              ${durGaugeHtml(w.dur, wDef.maxDur)}
+              <div class="gain-row"><span class="gain-label">壊すと</span>${gainChips(actor, wDef)}${learnNotes(actor, wDef)}</div>
+              <div class="list-btn-sub">${state}</div>
             </div>
           </button>
         `;
@@ -1614,6 +1658,28 @@
     renderShop();
   }
 
+  // 能力の内訳: レベルで伸びた分・武器を壊して得た分・装備の分
+  function statParts(member, key) {
+    const cdef = CHARACTER_DEFS[member.id];
+    const lvUp = Math.max(0, member.lv - 1);
+    const st = getMemberStats(member);
+    const grow = cdef.base[key] + cdef.growth[key] * lvUp;
+    const mem = (member.bonus && member.bonus[key]) || 0;
+    const total = st[key];
+    let equip = 0;
+    let factor = 1;
+    if (key === 'atk' || key === 'matk') {
+      equip = total - (grow + mem);
+      // 素手の攻撃は力の一定割合なので、内訳もその割合で縮める
+      if (equip < 0) { factor = total / Math.max(1, grow + mem); equip = 0; }
+    }
+    return { grow: grow * factor, mem: mem * factor, equip, total, unarmed: factor < 1 };
+  }
+
+  const STAT_ROWS = [
+    ['atk', '攻撃'], ['matk', '魔力'], ['def', '守り'], ['spd', '素早さ'], ['maxHp', '最大HP'], ['maxMp', '最大MP']
+  ];
+
   function openPartyModal(selectedId = game.party[0].id) {
     const tabs = game.party.map((m) =>
       `<button type="button" class="tab-btn ${m.id === selectedId ? 'active' : ''}" data-ptab="${m.id}">${esc(CHARACTER_DEFS[m.id].name)}</button>`
@@ -1621,19 +1687,49 @@
     const m = game.party.find((p) => p.id === selectedId) || game.party[0];
     const cdef = CHARACTER_DEFS[m.id];
     const st = getMemberStats(m);
-    const nextExp = Math.max(0, nextLevelExp(m.lv) - m.exp);
+    const need = nextLevelExp(m.lv);
+    const expPct = Math.max(0, Math.min(100, Math.round((m.exp / need) * 100)));
 
-    const b = m.bonus || {};
-    const bonusStr = [
-      b.maxHp ? `HP+${b.maxHp}` : '', b.maxMp ? `MP+${b.maxMp}` : '',
-      b.atk ? `力+${b.atk}` : '', b.matk ? `魔+${b.matk}` : '',
-      b.def ? `守+${b.def}` : '', b.spd ? `速+${b.spd}` : ''
-    ].filter(Boolean).join(' / ') || 'なし';
+    // 能力の棒: 長さは仲間どうしで比べられるよう、同じ能力の中で一番高い仲間に合わせる
+    const statBars = STAT_ROWS.map(([key, label]) => {
+      const p = statParts(m, key);
+      const scale = Math.max(1, ...game.party.map((o) => statParts(o, key).total)) * 1.08;
+      const w = (v) => `${(v / scale) * 100}%`;
+      const detail = [`成長 ${Math.round(p.grow)}`, p.mem ? `記憶 +${Math.round(p.mem)}` : '', p.equip ? `装備 +${p.equip}` : '', p.unarmed ? '素手' : '']
+        .filter(Boolean).join(' / ');
+      return `
+        <div class="stat-row">
+          <span class="stat-name">${label}</span>
+          <span class="stat-bar" role="meter" aria-label="${label}" aria-valuenow="${p.total}">
+            <i class="seg-grow" style="width:${w(p.grow)}"></i><i class="seg-mem" style="width:${w(p.mem)}"></i><i class="seg-equip" style="width:${w(p.equip)}"></i>
+          </span>
+          <span class="stat-val">${p.total}</span>
+          <span class="stat-detail">${esc(detail)}</span>
+        </div>`;
+    }).join('');
+
+    // 壊した武器の記録（多い順）
+    const broken = Object.entries(m.brokenCounts).filter(([, c]) => c > 0).sort((x, y) => y[1] - x[1]);
+    const maxBroken = Math.max(1, ...broken.map(([, c]) => c));
+    const brokenHtml = broken.length
+      ? broken.map(([id, c]) => `
+          <div class="broken-row">
+            <span class="broken-name">${esc(WEAPONS[id].name)}${isFavWeapon(m, WEAPONS[id]) ? '<span class="fav-tag">得意</span>' : ''}</span>
+            <span class="broken-bar"><i style="width:${(c / maxBroken) * 100}%"></i></span>
+            <span class="broken-count">${c}回</span>
+          </div>`).join('')
+      : '<div class="list-btn-sub">まだ武器を壊していない。使い切って壊すと、壊した本人の能力が上がる。</div>';
+    const comboDone = COMBOS.filter((c) => isComboMet(m, c)).length;
+
+    const weaponHtml = st.wDef
+      ? `<div class="card-row"><strong>${iconSvg(st.wDef.icon)} ${esc(st.wDef.name)}${isFavWeapon(m, st.wDef) ? '<span class="fav-tag">得意</span>' : ''}</strong><span class="dur-num">耐久 ${st.wInst.dur}<small>/${st.wDef.maxDur}</small></span></div>
+         ${durGaugeHtml(st.wInst.dur, st.wDef.maxDur)}
+         <div class="gain-row"><span class="gain-label">壊すと</span>${gainChips(m, st.wDef)}${learnNotes(m, st.wDef)}</div>`
+      : `<div class="list-btn-sub">素手（攻撃は力の${Math.round(RULES.unarmedRate * 100)}%。耐久を使わない）。バッグから武器を持たせられる。</div>`;
 
     const skillsHtml = m.skills.length
       ? m.skills.map((sid) => `<div class="card"><strong>${esc(SKILLS[sid].name)} <span class="pill">MP ${SKILLS[sid].mp}</span>${comboTag(sid)}</strong><div class="list-btn-sub">${esc(SKILLS[sid].desc)}</div></div>`).join('')
-      : '<div class="card list-btn-sub">まだ技を習得していません。固有スキル付きの武器を使い切って壊すと習得できます。</div>';
-
+      : '<div class="card list-btn-sub">まだ技を覚えていない。技を持つ武器を使い切って壊すと覚える。</div>';
     const traitsHtml = m.traits.length
       ? m.traits.map((t) => `<div class="card"><strong>${esc(t.name)}</strong><div class="list-btn-sub">${esc(t.desc)}</div></div>`).join('')
       : '';
@@ -1643,20 +1739,33 @@
       <div class="card">
         <div class="card-row">
           <strong>${esc(cdef.name)} <span class="pill">${esc(cdef.role)}</span></strong>
-          <span>Lv.${m.lv}（次まで ${nextExp} EXP）</span>
+          <span class="lv-big">Lv.${m.lv}</span>
         </div>
         <div class="list-btn-sub">${esc(cdef.joinText)}</div>
-        <div class="list-btn-sub">得意武器: ${esc(cdef.favDesc)}（どの武器でも装備可）</div>
-        <div>HP ${m.hp}/${st.maxHp} ｜ MP ${m.mp}/${st.maxMp}</div>
-        <div>攻撃 ${st.atk} ｜ 魔力 ${st.matk} ｜ 守り ${st.def} ｜ 素早さ ${st.spd}</div>
-        <div class="list-btn-sub">武器破壊の永続強化: ${esc(bonusStr)}</div>
-        <div>装備中: <strong>${st.wDef ? `${esc(st.wDef.name)}（耐 ${st.wInst.dur}/${st.wDef.maxDur}）` : '素手'}</strong></div>
+        <div class="gauge-row exp-row"><span class="exp-label">EXP</span><span class="hp-bar exp-bar"><span class="hp-fill exp-fill" style="width:${expPct}%"></span></span><span class="exp-num">あと ${Math.max(0, need - m.exp)}</span></div>
+        <div class="gauge-row member-hp ${hpLevel(m.hp, st.maxHp)}"><span class="hp-label">HP</span><span class="hp-bar"><span class="hp-fill" style="width:${hpPct(m.hp, st.maxHp)}%"></span></span><span class="stat-hp">${m.hp}<small>/${st.maxHp}</small></span></div>
+        <div class="gauge-row member-mp"><span class="mp-label">MP</span><span class="hp-bar mp-bar"><span class="hp-fill mp-fill" style="width:${hpPct(m.mp, st.maxMp)}%"></span></span><span class="stat-mp">${m.mp}<small>/${st.maxMp}</small></span></div>
       </div>
-      <strong>習得した技</strong>
+      <div class="card">
+        <div class="card-row"><strong>能力</strong>
+          <span class="stat-legend"><span><i class="seg-grow"></i>レベルで成長</span><span><i class="seg-mem"></i>武器の記憶</span><span><i class="seg-equip"></i>装備</span></span>
+        </div>
+        ${statBars}
+        <div class="list-btn-sub">棒の長さは、仲間の中で一番高い人を基準にしている。</div>
+      </div>
+      <div class="card">
+        <div class="card-row"><strong>装備</strong><span class="list-btn-sub">得意: ${esc(cdef.favDesc)}</span></div>
+        ${weaponHtml}
+      </div>
+      <div class="card">
+        <div class="card-row"><strong>武器の記憶</strong><span class="list-btn-sub">壊した数 ${broken.reduce((t, [, c]) => t + c, 0)} 本 / 上位の記憶 ${comboDone}/${COMBOS.length}</span></div>
+        ${brokenHtml}
+      </div>
+      <strong>覚えた技</strong>
       ${skillsHtml}
-      ${traitsHtml ? `<strong>習得した特性</strong>${traitsHtml}` : ''}
+      ${traitsHtml ? `<strong>覚えた特性</strong>${traitsHtml}` : ''}
     `;
-    openModal('仲間・育成状況', html);
+    openModal('仲間', html);
     $('modal-body').querySelectorAll('[data-ptab]').forEach((btn) => {
       btn.onclick = () => openPartyModal(btn.dataset.ptab);
     });
@@ -1672,18 +1781,26 @@
           content = game.bag.weapons.map((w) => {
             const wDef = WEAPONS[w.defId];
             const owner = getWeaponOwner(w.uid);
-            const equipBtns = game.party.map((m) => {
+            const favs = favMembers(wDef).map((m) => CHARACTER_DEFS[m.id].name);
+            const rows = game.party.map((m) => {
               const isCur = m.weaponUid === w.uid;
-              return `<button type="button" class="btn-sm ${isCur ? 'primary' : ''}" data-eq-char="${m.id}" data-eq-uid="${w.uid}">${esc(CHARACTER_DEFS[m.id].name)}${isCur ? ' [装備]' : ''}</button>`;
+              const fav = isFavWeapon(m, wDef);
+              return `
+                <button type="button" class="member-eq-row ${isCur ? 'current' : ''}" data-eq-char="${m.id}" data-eq-uid="${w.uid}" aria-pressed="${isCur}">
+                  <span class="eq-name">${esc(CHARACTER_DEFS[m.id].name)}${fav ? '<span class="fav-tag">得意</span>' : ''}</span>
+                  <span class="gain-row"><span class="gain-label">壊すと</span>${gainChips(m, wDef)}${learnNotes(m, wDef)}</span>
+                  <span class="eq-state">${isCur ? '装備中' : '装備する'}</span>
+                </button>`;
             }).join('');
             return `
-              <div class="card">
+              <div class="card wep-card">
                 <div class="card-row">
-                  <strong>${iconSvg(wDef.icon)} ${esc(wDef.name)} <span class="pill">耐 ${w.dur}/${wDef.maxDur}</span></strong>
+                  <strong>${iconSvg(wDef.icon)} ${esc(wDef.name)} <span class="pill">${KIND_LABELS[wDef.kind]}</span></strong>
                   <span class="list-btn-sub">${owner ? `${CHARACTER_DEFS[owner.id].name}が装備` : '未装備'}</span>
                 </div>
-                <div class="list-btn-sub">攻+${wDef.atk}${wDef.matk ? ` 魔+${wDef.matk}` : ''}${wDef.learnSkill ? ` ｜ 初回破壊: ${SKILLS[wDef.learnSkill].name}` : ''}</div>
-                <div class="tab-row">${equipBtns}</div>
+                <div class="wep-meta"><span class="wep-stat">攻+${wDef.atk}${wDef.matk ? ` 魔+${wDef.matk}` : ''}</span><span class="dur-num">耐久 ${w.dur}<small>/${wDef.maxDur}</small></span><span class="fav-line">得意: ${favs.length ? esc(favs.join('・')) : '仲間の中にいない'}</span></div>
+                ${durGaugeHtml(w.dur, wDef.maxDur)}
+                <div class="member-eq-list">${rows}</div>
               </div>
             `;
           }).join('');
