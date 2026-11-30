@@ -29,6 +29,7 @@
     skull: '<circle cx="12" cy="10" r="6"/><path d="M9 16v3h6v-3"/><circle cx="10" cy="10" r="1"/><circle cx="14" cy="10" r="1"/>',
     crown: '<path d="M4 17l2-9 6 4 6-4 2 9z"/><path d="M4 19h16"/>',
     inn: '<path d="M3 11l9-7 9 7"/><path d="M6 10v9h12v-9"/><path d="M10 19v-5h4v5"/>',
+    brokenSword: '<path d="M4.5 19.5l3-3"/><path d="M5.5 14l4.5 4.5"/><path d="M8 16l5.5-5.5 1.5 1.5"/><path d="M16.5 8.5l3.5-3.5-.5 3-2 2"/><path d="M15 6.5l.8-1.8M18.5 11l1.8-.6"/>',
     pick: '<path d="M4 9c4-4.5 12-4.5 16 0"/><path d="M12 6.5V21"/>',
     horns: '<path d="M7 10c-2-1-3-3.5-2.5-6 1.5 1.5 3 2.5 4.5 3"/><path d="M17 10c2-1 3-3.5 2.5-6-1.5 1.5-3 2.5-4.5 3"/><circle cx="12" cy="13" r="5.5"/><circle cx="10" cy="12.5" r=".8"/><circle cx="14" cy="12.5" r=".8"/><path d="M10 16.5h4"/>',
     lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
