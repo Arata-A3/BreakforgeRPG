@@ -1,0 +1,1633 @@
+(function () {
+  'use strict';
+
+  const APP_VERSION = '0.1';
+  const SAVE_KEY = 'breakforge_rpg_save';
+  const SAVE_VERSION = 1;
+
+  const {
+    KIND_LABELS, WEAPONS, ITEMS, SKILLS, CHARACTER_DEFS,
+    ENEMIES, ENCOUNTER_GROUPS, MAPS
+  } = window.GameData;
+  const { iconSvg, enemySvg, hydrateIcons } = window.Icons;
+
+  let game = null;
+  let battle = null;
+  let resetting = false;
+  let toastTimer = null;
+
+  const $ = (id) => document.getElementById(id);
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+  }
+
+  function makeMember(charId) {
+    const def = CHARACTER_DEFS[charId];
+    return {
+      id: charId,
+      lv: 1,
+      exp: 0,
+      hp: def.base.maxHp,
+      mp: def.base.maxMp,
+      weaponUid: null,
+      bonus: { maxHp: 0, maxMp: 0, atk: 0, matk: 0, def: 0, spd: 0 },
+      skills: [],
+      traits: [],
+      brokenCounts: {}
+    };
+  }
+
+  function makeDefaultGame() {
+    const hero = makeMember('hero');
+    const startWep = CHARACTER_DEFS.hero.startWeapon;
+    hero.weaponUid = 1;
+    const g = {
+      saveVersion: SAVE_VERSION,
+      settings: { theme: 'auto' },
+      pos: { mapId: 'village', x: 6, y: 5 },
+      respawn: { mapId: 'village', x: 3, y: 3, label: 'エルダ村・炉端亭' },
+      gold: 50,
+      stepCount: 0,
+      party: [hero],
+      bag: {
+        nextUid: 2,
+        weapons: [{ uid: 1, defId: startWep, dur: WEAPONS[startWep].maxDur }],
+        items: { potion: 2 }
+      },
+      flags: { chests: {}, recruited: { hero: true }, bosses: {}, clearedArea1: false },
+      revealed: {},
+      defeatedEnemies: {},
+      codex: { seenWeapons: [startWep], brokenTotal: 0 },
+      exploreLogs: [
+        { text: '鍛冶の印を胸に、アレンの旅が始まった。', cls: 'accent' },
+        { text: '村で話を聞いたり仲間を探したりしてから、東の草原へ向かおう。', cls: 'muted' }
+      ]
+    };
+    return g;
+  }
+
+  // ---------- Save & Load ----------
+  function saveGame(showNotify = false) {
+    if (resetting || !game) return;
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(game));
+      if (showNotify) showToast('セーブしました');
+    } catch (err) {
+      console.error(err);
+      if (showNotify) showToast('セーブに失敗しました');
+    }
+  }
+
+  function sanitizeState() {
+    const def = makeDefaultGame();
+    if (!game.settings || typeof game.settings !== 'object') game.settings = def.settings;
+    if (!['auto', 'light', 'dark'].includes(game.settings.theme)) game.settings.theme = 'auto';
+    if (!game.pos || !MAPS[game.pos.mapId]) game.pos = def.pos;
+    if (!game.respawn || !MAPS[game.respawn.mapId]) game.respawn = def.respawn;
+    if (!Number.isFinite(game.gold) || game.gold < 0) game.gold = 0;
+    if (!Array.isArray(game.party) || game.party.length === 0) game.party = def.party;
+    if (!game.bag || typeof game.bag !== 'object') game.bag = def.bag;
+    if (!Array.isArray(game.bag.weapons)) game.bag.weapons = [];
+    if (!game.bag.items || typeof game.bag.items !== 'object') game.bag.items = {};
+    if (!Number.isFinite(game.bag.nextUid)) game.bag.nextUid = 10;
+    if (!game.flags) game.flags = def.flags;
+    if (!game.flags.chests) game.flags.chests = {};
+    if (!game.flags.recruited) game.flags.recruited = { hero: true };
+    if (!game.flags.bosses) game.flags.bosses = {};
+    if (!game.revealed) game.revealed = {};
+    if (!game.defeatedEnemies) game.defeatedEnemies = {};
+    if (!game.codex) game.codex = def.codex;
+    if (!Array.isArray(game.codex.seenWeapons)) game.codex.seenWeapons = [];
+    if (!Array.isArray(game.exploreLogs)) game.exploreLogs = def.exploreLogs;
+
+    game.party.forEach((m) => {
+      const cdef = CHARACTER_DEFS[m.id];
+      if (!cdef) return;
+      m.bonus = { maxHp: 0, maxMp: 0, atk: 0, matk: 0, def: 0, spd: 0, ...(m.bonus || {}) };
+      if (!Array.isArray(m.skills)) m.skills = [];
+      if (!Array.isArray(m.traits)) m.traits = [];
+      if (!m.brokenCounts) m.brokenCounts = {};
+      if (m.weaponUid && !game.bag.weapons.some((w) => w.uid === m.weaponUid)) {
+        m.weaponUid = null;
+      }
+      const st = getMemberStats(m);
+      m.hp = Math.max(0, Math.min(st.maxHp, Number(m.hp) || 0));
+      m.mp = Math.max(0, Math.min(st.maxMp, Number(m.mp) || 0));
+    });
+    game.saveVersion = SAVE_VERSION;
+  }
+
+  function loadGame() {
+    let raw = null;
+    try { raw = localStorage.getItem(SAVE_KEY); } catch (e) { console.error(e); }
+    game = makeDefaultGame();
+    if (!raw) {
+      revealAround(game.pos.mapId, game.pos.x, game.pos.y);
+      return;
+    }
+    try {
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') throw new Error('Invalid save');
+      const def = makeDefaultGame();
+      Object.keys(def).forEach((k) => {
+        if (parsed[k] !== undefined) game[k] = parsed[k];
+      });
+      sanitizeState();
+    } catch (err) {
+      try { localStorage.setItem(SAVE_KEY + '_corrupted', raw); } catch (e) {}
+      game = makeDefaultGame();
+      setTimeout(() => showToast('セーブデータが破損していたため初期化しました'), 50);
+    }
+    revealAround(game.pos.mapId, game.pos.x, game.pos.y);
+  }
+
+  // ---------- Theme & Toast ----------
+  function applyTheme() {
+    const t = game.settings.theme;
+    if (t === 'light' || t === 'dark') {
+      document.documentElement.dataset.theme = t;
+    } else {
+      delete document.documentElement.dataset.theme;
+    }
+    const bg = getComputedStyle(document.body).getPropertyValue('--bg').trim() || '#12151b';
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', bg);
+  }
+
+  function showToast(msg) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.hidden = true; }, 2200);
+  }
+
+  // ---------- Stats & Weapons ----------
+  function getEquippedWeapon(member) {
+    if (!member.weaponUid) return null;
+    return game.bag.weapons.find((w) => w.uid === member.weaponUid) || null;
+  }
+
+  function getWeaponOwner(uid) {
+    return game.party.find((m) => m.weaponUid === uid) || null;
+  }
+
+  function isFavWeapon(member, wDef) {
+    if (!wDef) return false;
+    return CHARACTER_DEFS[member.id].favKinds.includes(wDef.kind);
+  }
+
+  function getMemberStats(member) {
+    const cdef = CHARACTER_DEFS[member.id];
+    const lvUp = Math.max(0, member.lv - 1);
+    const b = member.bonus || {};
+    const maxHp = cdef.base.maxHp + cdef.growth.maxHp * lvUp + (b.maxHp || 0);
+    const maxMp = cdef.base.maxMp + cdef.growth.maxMp * lvUp + (b.maxMp || 0);
+    const baseAtk = cdef.base.atk + cdef.growth.atk * lvUp + (b.atk || 0);
+    const baseMatk = cdef.base.matk + cdef.growth.matk * lvUp + (b.matk || 0);
+    const def = cdef.base.def + cdef.growth.def * lvUp + (b.def || 0);
+    const spd = cdef.base.spd + cdef.growth.spd * lvUp + (b.spd || 0);
+
+    const wInst = getEquippedWeapon(member);
+    const wDef = wInst ? WEAPONS[wInst.defId] : null;
+    const favMult = wDef && isFavWeapon(member, wDef) ? 1.25 : 1.0;
+
+    // Unarmed falls back to 80% of baseAtk (never helpless)
+    const totalAtk = wDef
+      ? baseAtk + Math.ceil(wDef.atk * favMult)
+      : Math.max(2, Math.floor(baseAtk * 0.8));
+    const totalMatk = wDef
+      ? baseMatk + Math.ceil(wDef.matk * favMult)
+      : baseMatk;
+
+    return { maxHp, maxMp, baseAtk, baseMatk, atk: totalAtk, matk: totalMatk, def, spd, wInst, wDef, favMult };
+  }
+
+  function addWeaponToBag(defId) {
+    const wDef = WEAPONS[defId];
+    if (!wDef) return null;
+    const inst = { uid: game.bag.nextUid++, defId, dur: wDef.maxDur };
+    game.bag.weapons.push(inst);
+    if (!game.codex.seenWeapons.includes(defId)) {
+      game.codex.seenWeapons.push(defId);
+    }
+    return inst;
+  }
+
+  function addItemToBag(itemId, qty = 1) {
+    if (!ITEMS[itemId]) return;
+    game.bag.items[itemId] = (game.bag.items[itemId] || 0) + qty;
+  }
+
+  function nextLevelExp(lv) {
+    return lv * lv * 14 + lv * 10;
+  }
+
+  function gainExpAndLevel(member, amount, logs) {
+    member.exp += amount;
+    let leveled = 0;
+    while (member.exp >= nextLevelExp(member.lv)) {
+      member.exp -= nextLevelExp(member.lv);
+      member.lv += 1;
+      leveled += 1;
+    }
+    if (leveled > 0) {
+      const st = getMemberStats(member);
+      member.hp = st.maxHp;
+      member.mp = st.maxMp;
+      logs.push({ text: `${CHARACTER_DEFS[member.id].name} は Lv.${member.lv} に上がった！`, cls: 'accent' });
+    }
+  }
+
+  function breakEquippedWeapon(member, logs) {
+    const wInst = getEquippedWeapon(member);
+    if (!wInst) return;
+    const wDef = WEAPONS[wInst.defId];
+    const cdef = CHARACTER_DEFS[member.id];
+
+    // Remove from bag & unequip
+    game.bag.weapons = game.bag.weapons.filter((w) => w.uid !== wInst.uid);
+    member.weaponUid = null;
+
+    const favMult = isFavWeapon(member, wDef) ? 1.25 : 1.0;
+    const hasSmith = member.traits.some((t) => t.id === 'trait_smith');
+    const smithAdd = hasSmith ? 1 : 0;
+
+    const statNames = { maxHp: '最大HP', maxMp: '最大MP', atk: '力', matk: '魔力', def: '守り', spd: '素早さ' };
+    const gainedParts = [];
+    Object.entries(wDef.breakBonus).forEach(([k, val]) => {
+      const inc = Math.max(1, Math.ceil(val * favMult)) + smithAdd;
+      member.bonus[k] = (member.bonus[k] || 0) + inc;
+      if (k === 'maxHp') member.hp = Math.min(getMemberStats(member).maxHp, member.hp + inc);
+      if (k === 'maxMp') member.mp = Math.min(getMemberStats(member).maxMp, member.mp + inc);
+      gainedParts.push(`${statNames[k]}+${inc}`);
+    });
+
+    member.brokenCounts[wDef.id] = (member.brokenCounts[wDef.id] || 0) + 1;
+    game.codex.brokenTotal += 1;
+
+    logs.push({ text: `${wDef.name} が砕け散った！`, cls: 'danger' });
+    logs.push({ text: `${cdef.name} に記憶が宿る（${gainedParts.join(' / ')}）`, cls: 'accent' });
+
+    if (wDef.learnSkill && !member.skills.includes(wDef.learnSkill)) {
+      member.skills.push(wDef.learnSkill);
+      logs.push({ text: `${cdef.name} は 技「${SKILLS[wDef.learnSkill].name}」を習得した！`, cls: 'accent' });
+    }
+    if (wDef.learnTrait && !member.traits.some((t) => t.id === wDef.learnTrait.id)) {
+      member.traits.push(wDef.learnTrait);
+      logs.push({ text: `${cdef.name} は 特性「${wDef.learnTrait.name}」を習得した！`, cls: 'accent' });
+    }
+  }
+
+  // ---------- Map & Exploration ----------
+  function addExploreLog(text, cls = '') {
+    game.exploreLogs.push({ text, cls });
+    if (game.exploreLogs.length > 30) game.exploreLogs.shift();
+  }
+
+  function isWalkableTile(ch) {
+    return ch === '.' || ch === '=';
+  }
+
+  function revealAround(mapId, cx, cy) {
+    const map = MAPS[mapId];
+    if (!map) return;
+    if (!game.revealed[mapId]) game.revealed[mapId] = [];
+    const set = new Set(game.revealed[mapId]);
+    for (let dy = -2; dy <= 2; dy++) {
+      for (let dx = -2; dx <= 2; dx++) {
+        if (Math.abs(dx) + Math.abs(dy) > 3) continue;
+        const nx = cx + dx;
+        const ny = cy + dy;
+        if (nx >= 0 && nx < map.width && ny >= 0 && ny < map.height) {
+          set.add(`${nx},${ny}`);
+        }
+      }
+    }
+    game.revealed[mapId] = [...set];
+  }
+
+  function isEnemyAlive(mapId, enemySym) {
+    if (enemySym.isBoss && game.flags.bosses[enemySym.id]) return false;
+    const defMap = game.defeatedEnemies[mapId];
+    return !(defMap && defMap[enemySym.id]);
+  }
+
+  function getEnemyPos(enemySym) {
+    // Dynamic roaming position stored in runtime state (reset on map change / reload)
+    return enemySym._pos || { x: enemySym.x, y: enemySym.y };
+  }
+
+  function findEntityAt(map, x, y) {
+    const portal = map.portals.find((p) => p.x === x && p.y === y);
+    if (portal) return { kind: 'portal', data: portal };
+    const npc = map.npcs.find((n) => n.x === x && n.y === y && !(n.kind === 'recruit' && game.flags.recruited[n.charId]));
+    if (npc) return { kind: 'npc', data: npc };
+    const chest = map.chests.find((c) => c.x === x && c.y === y && !game.flags.chests[c.id]);
+    if (chest) return { kind: 'chest', data: chest };
+    const camp = map.camps.find((c) => c.x === x && c.y === y);
+    if (camp) return { kind: 'camp', data: camp };
+    const enemy = map.enemies.find((e) => {
+      if (!isEnemyAlive(map.id, e)) return false;
+      const p = getEnemyPos(e);
+      return p.x === x && p.y === y;
+    });
+    if (enemy) return { kind: 'enemy', data: enemy };
+    return null;
+  }
+
+  function movePlayer(dx, dy) {
+    if (battle || $('modal-dialog').open) return;
+    const map = MAPS[game.pos.mapId];
+    const nx = game.pos.x + dx;
+    const ny = game.pos.y + dy;
+    if (nx < 0 || nx >= map.width || ny < 0 || ny >= map.height) return;
+
+    const tileCh = map.rows[ny][nx];
+    if (!isWalkableTile(tileCh)) {
+      addExploreLog('その先は進めそうにない。', 'muted');
+      renderExplore();
+      return;
+    }
+
+    // Check blocking NPC or active chest/enemy on target
+    const targetEnt = findEntityAt(map, nx, ny);
+    if (targetEnt && targetEnt.kind === 'npc') {
+      interactEntity(targetEnt);
+      return;
+    }
+    if (targetEnt && targetEnt.kind === 'enemy') {
+      game.pos.x = nx;
+      game.pos.y = ny;
+      revealAround(map.id, nx, ny);
+      startBattle(targetEnt.data);
+      return;
+    }
+
+    game.pos.x = nx;
+    game.pos.y = ny;
+    game.stepCount += 1;
+    revealAround(map.id, nx, ny);
+
+    if (targetEnt) {
+      interactEntity(targetEnt);
+      if (battle) return;
+    } else if (game.stepCount % 2 === 0) {
+      stepRoamingEnemies(map);
+    }
+
+    saveGame();
+    renderExplore();
+  }
+
+  function stepRoamingEnemies(map) {
+    const dirs = [[0, -1], [0, 1], [-1, 0], [1, 0]];
+    for (const e of map.enemies) {
+      if (!e.roam || !isEnemyAlive(map.id, e)) continue;
+      const cur = getEnemyPos(e);
+      // Do not move if already adjacent to player? Actually chasing or random roam: random walk
+      const shuffled = dirs.slice().sort(() => Math.random() - 0.5);
+      for (const [dx, dy] of shuffled) {
+        const tx = cur.x + dx;
+        const ty = cur.y + dy;
+        if (tx <= 0 || tx >= map.width - 1 || ty <= 0 || ty >= map.height - 1) continue;
+        if (!isWalkableTile(map.rows[ty][tx])) continue;
+        if (map.portals.some((p) => p.x === tx && p.y === ty)) continue;
+        if (map.npcs.some((n) => n.x === tx && n.y === ty)) continue;
+        if (map.camps.some((c) => c.x === tx && c.y === ty)) continue;
+        if (map.chests.some((c) => c.x === tx && c.y === ty)) continue;
+        const occupied = map.enemies.some((o) => o !== e && isEnemyAlive(map.id, o) && getEnemyPos(o).x === tx && getEnemyPos(o).y === ty);
+        if (occupied) continue;
+
+        e._pos = { x: tx, y: ty };
+        if (tx === game.pos.x && ty === game.pos.y) {
+          startBattle(e);
+          return;
+        }
+        break;
+      }
+    }
+  }
+
+  function inspectCurrentOrAdjacent() {
+    if (battle || $('modal-dialog').open) return;
+    const map = MAPS[game.pos.mapId];
+    const offsets = [[0, 0], [0, -1], [1, 0], [0, 1], [-1, 0]];
+    for (const [dx, dy] of offsets) {
+      const ent = findEntityAt(map, game.pos.x + dx, game.pos.y + dy);
+      if (ent) {
+        interactEntity(ent);
+        return;
+      }
+    }
+    addExploreLog('周囲には特に変わったものは見当たらない。', 'muted');
+    renderExplore();
+  }
+
+  function interactEntity(ent) {
+    if (ent.kind === 'portal') {
+      const p = ent.data;
+      game.pos = { mapId: p.toMap, x: p.toX, y: p.toY };
+      // Reset roam positions on map entry
+      MAPS[p.toMap].enemies.forEach((e) => { delete e._pos; });
+      revealAround(p.toMap, p.toX, p.toY);
+      addExploreLog(`${MAPS[p.toMap].name} に入った。`, 'accent');
+      saveGame();
+      renderExplore();
+      return;
+    }
+
+    if (ent.kind === 'chest') {
+      const c = ent.data;
+      game.flags.chests[c.id] = true;
+      if (c.rewardType === 'weapon') {
+        addWeaponToBag(c.rewardId);
+      } else if (c.rewardType === 'item') {
+        addItemToBag(c.rewardId, c.qty || 1);
+      } else if (c.rewardType === 'gold') {
+        game.gold += c.amount;
+      }
+      addExploreLog(`宝箱を開けた！ ${c.label} を手に入れた！`, 'accent');
+      showToast(`${c.label} を入手！`);
+      saveGame();
+      renderExplore();
+      return;
+    }
+
+    if (ent.kind === 'camp') {
+      const camp = ent.data;
+      restParty(camp.name, true);
+      return;
+    }
+
+    if (ent.kind === 'npc') {
+      const npc = ent.data;
+      if (npc.kind === 'talk') {
+        addExploreLog(`${npc.name}: ${npc.text}`);
+        openInfoModal(npc.name, `<p>${esc(npc.text)}</p>`);
+      } else if (npc.kind === 'recruit') {
+        openRecruitModal(npc);
+      } else if (npc.kind === 'inn') {
+        openInnModal(npc);
+      } else if (npc.kind === 'shop') {
+        openShopModal(npc);
+      }
+      renderExplore();
+      return;
+    }
+
+    if (ent.kind === 'enemy') {
+      startBattle(ent.data);
+    }
+  }
+
+  function restParty(placeName, free = false) {
+    game.party.forEach((m) => {
+      const st = getMemberStats(m);
+      m.hp = st.maxHp;
+      m.mp = st.maxMp;
+    });
+    game.respawn = { mapId: game.pos.mapId, x: game.pos.x, y: game.pos.y, label: placeName };
+    // Respawn non-boss enemies so players can always farm weapon breaks
+    game.defeatedEnemies = {};
+    Object.values(MAPS).forEach((m) => m.enemies.forEach((e) => { delete e._pos; }));
+    addExploreLog(`${placeName} で体を休めた。HPとMPが全回復した！`, 'heal');
+    if (!free) showToast('全回復し、帰還拠点を記録しました');
+    else showToast('焚き火で体力を回復しました');
+    saveGame();
+    renderExplore();
+  }
+
+  // ---------- Battle System ----------
+  function startBattle(enemySym) {
+    const groupIds = ENCOUNTER_GROUPS[enemySym.group] || ['slime'];
+    const foes = groupIds.map((id, idx) => {
+      const edef = ENEMIES[id];
+      const suffix = groupIds.filter((x) => x === id).length > 1 ? String.fromCharCode(65 + idx) : '';
+      return {
+        uid: idx,
+        defId: id,
+        name: edef.name + suffix,
+        art: edef.art,
+        isBoss: !!edef.isBoss,
+        hp: edef.maxHp,
+        maxHp: edef.maxHp,
+        atk: edef.atk,
+        def: edef.def,
+        spd: edef.spd,
+        exp: edef.exp,
+        gold: edef.gold,
+        dropWeapon: edef.dropWeapon,
+        dropRate: edef.dropRate,
+        dropItem: edef.dropItem
+      };
+    });
+
+    battle = {
+      sourceMapId: game.pos.mapId,
+      sourceSymbol: enemySym,
+      foes,
+      selectedFoeIdx: 0,
+      turnQueue: [],
+      activeActor: null,
+      guardState: {},      // memberId -> mult
+      partyGuardMult: 1.0,
+      subMode: null,       // null | 'skill' | 'skill_ally' | 'bag' | 'item_ally'
+      pendingSkill: null,
+      pendingItem: null,
+      logs: [{ text: `${enemySym.label} が現れた！`, cls: 'danger' }],
+      busy: false
+    };
+
+    $('explore-view').hidden = true;
+    $('battle-view').hidden = false;
+    nextBattleStep();
+  }
+
+  function addBattleLog(text, cls = '') {
+    if (!battle) return;
+    battle.logs.push({ text, cls });
+    if (battle.logs.length > 40) battle.logs.shift();
+  }
+
+  function aliveFoes() {
+    return battle.foes.filter((f) => f.hp > 0);
+  }
+
+  function aliveMembers() {
+    return game.party.filter((m) => m.hp > 0);
+  }
+
+  function buildRoundQueue() {
+    battle.partyGuardMult = 1.0;
+    const actors = [];
+    aliveMembers().forEach((m) => {
+      const st = getMemberStats(m);
+      actors.push({ side: 'ally', id: m.id, spd: st.spd + Math.random() * 2 });
+    });
+    aliveFoes().forEach((f) => {
+      actors.push({ side: 'foe', uid: f.uid, spd: f.spd + Math.random() * 2 });
+    });
+    actors.sort((a, b) => b.spd - a.spd);
+    battle.turnQueue = actors;
+  }
+
+  function ensureValidSelectedFoe() {
+    const current = battle.foes[battle.selectedFoeIdx];
+    if (!current || current.hp <= 0) {
+      const firstAlive = battle.foes.find((f) => f.hp > 0);
+      battle.selectedFoeIdx = firstAlive ? firstAlive.uid : 0;
+    }
+  }
+
+  function nextBattleStep() {
+    if (!battle) return;
+    if (aliveFoes().length === 0) {
+      handleBattleVictory();
+      return;
+    }
+    if (aliveMembers().length === 0) {
+      handleBattleDefeat();
+      return;
+    }
+
+    ensureValidSelectedFoe();
+    if (battle.turnQueue.length === 0) {
+      buildRoundQueue();
+    }
+
+    const next = battle.turnQueue.shift();
+    if (next.side === 'ally') {
+      const m = game.party.find((p) => p.id === next.id);
+      if (!m || m.hp <= 0) {
+        nextBattleStep();
+        return;
+      }
+      // Clear individual guard when their new turn arrives
+      delete battle.guardState[m.id];
+      battle.activeActor = m;
+      battle.subMode = null;
+      battle.busy = false;
+      renderBattle();
+    } else {
+      const foe = battle.foes.find((f) => f.uid === next.uid);
+      if (!foe || foe.hp <= 0) {
+        nextBattleStep();
+        return;
+      }
+      battle.activeActor = null;
+      battle.busy = true;
+      renderBattle();
+      setTimeout(() => executeFoeTurn(foe), 220);
+    }
+  }
+
+  function executeFoeTurn(foe) {
+    if (!battle) return;
+    const targets = aliveMembers();
+    if (targets.length === 0) {
+      handleBattleDefeat();
+      return;
+    }
+    const target = targets[Math.floor(Math.random() * targets.length)];
+    const st = getMemberStats(target);
+    let dmg = Math.max(1, foe.atk - Math.floor(st.def * 0.55) + Math.floor(Math.random() * 3) - 1);
+
+    // Passive guard trait
+    if (target.traits.some((t) => t.id === 'trait_guard_aura')) {
+      dmg = Math.max(1, dmg - 1);
+    }
+    const gMult = battle.guardState[target.id] || 1.0;
+    dmg = Math.max(1, Math.round(dmg * gMult * battle.partyGuardMult));
+
+    target.hp = Math.max(0, target.hp - dmg);
+    const cname = CHARACTER_DEFS[target.id].name;
+    addBattleLog(`${foe.name} の攻撃！ ${cname} に ${dmg} のダメージ！`);
+    if (target.hp === 0) {
+      addBattleLog(`${cname} は力尽きた…！`, 'danger');
+    }
+    nextBattleStep();
+  }
+
+  function calcPhysicalDamage(attacker, foe, mult = 1.0, opts = {}) {
+    const st = getMemberStats(attacker);
+    const wInst = st.wInst;
+    const wDef = st.wDef;
+    const isShatter = !!(wInst && wInst.dur === 1 && (opts.usesDurability !== false));
+
+    const defFactor = opts.pierce ? 0.15 : 0.45;
+    let raw = st.atk * mult - foe.def * defFactor + Math.floor(Math.random() * 3);
+
+    const critChance = 0.08 + (opts.critBonus || 0);
+    const isCrit = Math.random() < critChance;
+    if (isCrit) raw *= 1.5;
+
+    if (isShatter) {
+      let sMult = wDef.shatterMult || 1.7;
+      if (attacker.traits.some((t) => t.id === 'trait_shatter')) {
+        sMult *= 1.25;
+      }
+      raw *= sMult;
+    }
+
+    return {
+      dmg: Math.max(1, Math.round(raw)),
+      isCrit,
+      isShatter
+    };
+  }
+
+  function triggerShatterVisual() {
+    const stage = document.querySelector('.battle-stage');
+    if (!stage) return;
+    stage.classList.remove('shatter-fx');
+    void stage.offsetWidth;
+    stage.classList.add('shatter-fx');
+  }
+
+  function consumeWeaponDurability(attacker) {
+    const wInst = getEquippedWeapon(attacker);
+    if (!wInst) return;
+    wInst.dur -= 1;
+    if (wInst.dur <= 0) {
+      triggerShatterVisual();
+      breakEquippedWeapon(attacker, battle.logs);
+    }
+  }
+
+  function applyDamageToFoe(foe, dmg, label) {
+    foe.hp = Math.max(0, foe.hp - dmg);
+    addBattleLog(`${label}${foe.name} に ${dmg} のダメージ！`, label.includes('砕撃') ? 'accent' : '');
+    if (foe.hp === 0) {
+      addBattleLog(`${foe.name} を倒した！`, 'heal');
+    }
+  }
+
+  function cmdAttack() {
+    if (!battle || battle.busy || !battle.activeActor) return;
+    ensureValidSelectedFoe();
+    const foe = battle.foes[battle.selectedFoeIdx];
+    const actor = battle.activeActor;
+    const st = getMemberStats(actor);
+    const wLabel = st.wDef ? st.wDef.name : '素手';
+
+    const res = calcPhysicalDamage(actor, foe, 1.0, { usesDurability: true });
+    const prefix = res.isShatter
+      ? `${CHARACTER_DEFS[actor.id].name} の砕撃（${wLabel}）！ `
+      : `${CHARACTER_DEFS[actor.id].name} の攻撃（${wLabel}）！ ` + (res.isCrit ? '会心！ ' : '');
+
+    applyDamageToFoe(foe, res.dmg, prefix);
+    if (st.wInst) consumeWeaponDurability(actor);
+    nextBattleStep();
+  }
+
+  function executeSkill(skillId, allyTargetId = null) {
+    if (!battle || !battle.activeActor) return;
+    const actor = battle.activeActor;
+    const sk = SKILLS[skillId];
+    if (!sk || actor.mp < sk.mp) return;
+    actor.mp -= sk.mp;
+
+    const actorName = CHARACTER_DEFS[actor.id].name;
+    const st = getMemberStats(actor);
+
+    if (sk.type === 'guard') {
+      battle.guardState[actor.id] = sk.guardMult;
+      addBattleLog(`${actorName} は ${sk.name} を発動し身を固めた！`, 'accent');
+    } else if (sk.type === 'party_guard') {
+      battle.partyGuardMult = Math.min(battle.partyGuardMult, sk.guardMult);
+      addBattleLog(`${actorName} は ${sk.name} で仲間全体を護った！`, 'accent');
+    } else if (sk.type === 'heal') {
+      const target = game.party.find((p) => p.id === allyTargetId) || actor;
+      const tSt = getMemberStats(target);
+      const healVal = Math.round(st.matk * sk.power + sk.flat);
+      target.hp = Math.min(tSt.maxHp, target.hp + healVal);
+      addBattleLog(`${actorName} の ${sk.name}！ ${CHARACTER_DEFS[target.id].name} のHPが ${healVal} 回復！`, 'heal');
+    } else if (sk.type === 'magic') {
+      const targets = sk.target === 'all_enemies' ? aliveFoes() : [battle.foes[battle.selectedFoeIdx]];
+      addBattleLog(`${actorName} は ${sk.name} を唱えた！`, 'accent');
+      targets.forEach((foe) => {
+        if (!foe || foe.hp <= 0) return;
+        const dmg = Math.max(1, Math.round(st.matk * sk.power + (sk.flat || 0) - foe.def * 0.25 + Math.random() * 3));
+        applyDamageToFoe(foe, dmg, '');
+      });
+    } else {
+      // Physical skills
+      const targets = sk.target === 'all_enemies' ? aliveFoes() : [battle.foes[battle.selectedFoeIdx]];
+      const hits = sk.hits || 1;
+      const pierce = sk.type === 'phys_pierce';
+      const critBonus = sk.critBonus || 0;
+      const willShatter = !!(sk.usesDurability && st.wInst && st.wInst.dur === 1);
+      addBattleLog(`${actorName} の ${sk.name}${willShatter ? '【砕撃】' : ''}！`, willShatter ? 'accent' : '');
+      targets.forEach((foe) => {
+        if (!foe || foe.hp <= 0) return;
+        for (let h = 0; h < hits; h++) {
+          if (foe.hp <= 0) break;
+          const res = calcPhysicalDamage(actor, foe, sk.power, {
+            usesDurability: sk.usesDurability,
+            pierce,
+            critBonus
+          });
+          applyDamageToFoe(foe, res.dmg, res.isCrit ? '会心！ ' : '');
+        }
+      });
+      if (sk.usesDurability && st.wInst) consumeWeaponDurability(actor);
+    }
+
+    nextBattleStep();
+  }
+
+  function useBagItem(itemId, allyTargetId) {
+    const it = ITEMS[itemId];
+    const target = game.party.find((p) => p.id === allyTargetId);
+    if (!it || !target || (game.bag.items[itemId] || 0) <= 0) return false;
+
+    const st = getMemberStats(target);
+    const tName = CHARACTER_DEFS[target.id].name;
+
+    if (it.kind === 'revive') {
+      if (target.hp > 0) { showToast('戦闘不能の仲間にのみ使えます'); return false; }
+      game.bag.items[itemId] -= 1;
+      target.hp = Math.min(st.maxHp, it.power);
+      const msg = `${it.name} で ${tName} が蘇生した！`;
+      if (battle) addBattleLog(msg, 'heal'); else addExploreLog(msg, 'heal');
+    } else if (it.kind === 'heal_hp') {
+      if (target.hp <= 0) { showToast('倒れた仲間には効きません'); return false; }
+      if (target.hp >= st.maxHp) { showToast('HPはすでに満タンです'); return false; }
+      game.bag.items[itemId] -= 1;
+      target.hp = Math.min(st.maxHp, target.hp + it.power);
+      const msg = `${it.name} を使い ${tName} のHPが回復した！`;
+      if (battle) addBattleLog(msg, 'heal'); else addExploreLog(msg, 'heal');
+    } else if (it.kind === 'heal_mp') {
+      if (target.hp <= 0) { showToast('倒れた仲間には効きません'); return false; }
+      if (target.mp >= st.maxMp) { showToast('MPはすでに満タンです'); return false; }
+      game.bag.items[itemId] -= 1;
+      target.mp = Math.min(st.maxMp, target.mp + it.power);
+      const msg = `${it.name} を使い ${tName} のMPが回復した！`;
+      if (battle) addBattleLog(msg, 'heal'); else addExploreLog(msg, 'heal');
+    }
+
+    if (game.bag.items[itemId] <= 0) delete game.bag.items[itemId];
+    return true;
+  }
+
+  function cmdFlee() {
+    if (!battle || battle.busy) return;
+    if (battle.sourceSymbol.isBoss) {
+      addBattleLog('強大な敵の気配に阻まれ、逃げられない！', 'danger');
+      renderBattle();
+      return;
+    }
+    if (Math.random() < 0.65) {
+      addExploreLog(`${battle.sourceSymbol.label} からうまく逃げ切った。`, 'muted');
+      endBattle();
+    } else {
+      addBattleLog('回り込まれて逃げられなかった！', 'danger');
+      nextBattleStep();
+    }
+  }
+
+  function handleBattleVictory() {
+    const totalExp = battle.foes.reduce((s, f) => s + f.exp, 0);
+    const totalGold = battle.foes.reduce((s, f) => s + f.gold, 0);
+    game.gold += totalGold;
+
+    const rewardLogs = [`戦闘に勝利！ ${totalExp} EXP と ${totalGold} G を獲得。`];
+    const lvLogs = [];
+    game.party.forEach((m) => {
+      if (m.hp > 0) gainExpAndLevel(m, totalExp, lvLogs);
+    });
+    lvLogs.forEach((l) => rewardLogs.push(l.text));
+
+    // Drops
+    battle.foes.forEach((f) => {
+      if (f.dropWeapon && Math.random() < f.dropRate) {
+        addWeaponToBag(f.dropWeapon);
+        rewardLogs.push(`${WEAPONS[f.dropWeapon].name} を拾った！`);
+      } else if (f.dropItem && Math.random() < 0.28) {
+        addItemToBag(f.dropItem, 1);
+        rewardLogs.push(`${ITEMS[f.dropItem].name} を拾った！`);
+      }
+    });
+
+    // Mark enemy symbol defeated
+    const mapId = battle.sourceMapId;
+    const sym = battle.sourceSymbol;
+    if (!game.defeatedEnemies[mapId]) game.defeatedEnemies[mapId] = {};
+    game.defeatedEnemies[mapId][sym.id] = true;
+
+    if (sym.isBoss) {
+      game.flags.bosses[sym.id] = true;
+      game.flags.clearedArea1 = true;
+      rewardLogs.push('古祠の封印が解かれた！ ここから先の世界も、鍛え抜いた武器の記憶とともに歩み続けよう。');
+    }
+
+    rewardLogs.forEach((t, i) => addExploreLog(t, i === 0 ? 'heal' : 'accent'));
+    showToast(`${totalGold} G / ${totalExp} EXP 獲得！`);
+    endBattle();
+  }
+
+  function handleBattleDefeat() {
+    const lost = Math.floor(game.gold / 2);
+    game.gold -= lost;
+    game.pos = { mapId: game.respawn.mapId, x: game.respawn.x, y: game.respawn.y };
+    game.party.forEach((m) => {
+      const st = getMemberStats(m);
+      m.hp = st.maxHp;
+      m.mp = st.maxMp;
+    });
+    game.defeatedEnemies = {};
+    Object.values(MAPS).forEach((m) => m.enemies.forEach((e) => { delete e._pos; }));
+    revealAround(game.pos.mapId, game.pos.x, game.pos.y);
+
+    addExploreLog(`全滅してしまった…。${game.respawn.label} に運ばれた（${lost} G 失った）。`, 'danger');
+    addExploreLog('武器を壊して刻んだ記憶とレベル、バッグの中身はすべて残っている。', 'accent');
+    showToast('最後の拠点へ帰還しました');
+    endBattle();
+  }
+
+  function endBattle() {
+    battle = null;
+    $('battle-view').hidden = true;
+    $('explore-view').hidden = false;
+    saveGame();
+    renderExplore();
+  }
+
+  // ---------- Rendering ----------
+  function renderHeader() {
+    $('ui-gold').textContent = game.gold.toLocaleString();
+  }
+
+  function renderPartyStrip(container, activeMemberId = null) {
+    let html = '';
+    for (let i = 0; i < 4; i++) {
+      const m = game.party[i];
+      if (!m) {
+        html += '<div class="member-card empty"><span>旅の仲間枠</span></div>';
+        continue;
+      }
+      const cdef = CHARACTER_DEFS[m.id];
+      const st = getMemberStats(m);
+      const isActive = activeMemberId && activeMemberId === m.id;
+      const cls = ['member-card', isActive ? 'active-turn' : '', m.hp <= 0 ? 'dead' : ''].filter(Boolean).join(' ');
+      const wepLabel = st.wDef ? st.wDef.name : '素手';
+      const durText = st.wInst ? `耐${st.wInst.dur}` : '∞';
+      const durCls = st.wInst && st.wInst.dur === 1 ? 'dur-pill last-hit' : 'dur-pill';
+      const durDisplay = st.wInst && st.wInst.dur === 1 ? '砕撃可' : durText;
+
+      html += `
+        <div class="${cls}">
+          <div class="member-top">
+            <span class="member-name">${esc(cdef.name)}</span>
+            <span class="member-lv">Lv.${m.lv}</span>
+          </div>
+          <div class="member-bars">
+            <span class="stat-hp">HP ${m.hp}/${st.maxHp}</span>
+            <span class="stat-mp">MP ${m.mp}/${st.maxMp}</span>
+          </div>
+          <div class="member-weapon">
+            <span>${esc(wepLabel)}</span>
+            <span class="${durCls}">${durDisplay}</span>
+          </div>
+        </div>
+      `;
+    }
+    container.innerHTML = html;
+  }
+
+  function renderExplore() {
+    renderHeader();
+    const map = MAPS[game.pos.mapId];
+    $('ui-area-type').textContent = map.typeLabel;
+    $('ui-area-name').textContent = map.name;
+
+    const revealedSet = new Set(game.revealed[map.id] || []);
+    const walkableTotal = map.rows.reduce((sum, r) => sum + [...r].filter(isWalkableTile).length, 0);
+    const revealedWalkable = [...revealedSet].filter((k) => {
+      const [x, y] = k.split(',').map(Number);
+      return map.rows[y] && isWalkableTile(map.rows[y][x]);
+    }).length;
+    const pct = walkableTotal > 0 ? Math.min(100, Math.round((revealedWalkable / walkableTotal) * 100)) : 100;
+    $('ui-area-progress').textContent = `踏破 ${pct}%`;
+
+    // 9x7 viewport centered on player
+    const vw = 9, vh = 7;
+    const startX = Math.max(0, Math.min(map.width - vw, game.pos.x - Math.floor(vw / 2)));
+    const startY = Math.max(0, Math.min(map.height - vh, game.pos.y - Math.floor(vh / 2)));
+
+    let gridHtml = '';
+    for (let vy = 0; vy < vh; vy++) {
+      for (let vx = 0; vx < vw; vx++) {
+        const mx = startX + vx;
+        const my = startY + vy;
+        if (mx >= map.width || my >= map.height) {
+          gridHtml += '<div class="tile fog"></div>';
+          continue;
+        }
+        const key = `${mx},${my}`;
+        const isRev = revealedSet.has(key);
+        if (!isRev) {
+          gridHtml += '<div class="tile fog" aria-hidden="true"></div>';
+          continue;
+        }
+        const ch = map.rows[my][mx];
+        let tileCls = 'floor';
+        let terrainIcon = '';
+        if (ch === '#') { tileCls = 'wall'; terrainIcon = iconSvg('mountain'); }
+        else if (ch === 'T') { tileCls = 'tree'; terrainIcon = iconSvg('tree'); }
+        else if (ch === '~') { tileCls = 'water'; terrainIcon = iconSvg('wave'); }
+        else if (ch === '=') { tileCls = 'road'; }
+
+        const isHero = mx === game.pos.x && my === game.pos.y;
+        const dist = Math.abs(mx - game.pos.x) + Math.abs(my - game.pos.y);
+        const isAdj = dist === 1 && isWalkableTile(ch);
+        const ent = findEntityAt(map, mx, my);
+
+        let entHtml = '';
+        if (isHero) {
+          entHtml = `<span class="tile-entity">${iconSvg('hero')}</span>`;
+        } else if (ent) {
+          let eCls = 'ent-npc';
+          let eIcon = 'npc';
+          if (ent.kind === 'portal') { eCls = 'ent-portal'; eIcon = 'door'; }
+          else if (ent.kind === 'chest') { eCls = 'ent-chest'; eIcon = 'chest'; }
+          else if (ent.kind === 'camp') { eCls = 'ent-camp'; eIcon = 'flame'; }
+          else if (ent.kind === 'npc') { eCls = 'ent-npc'; eIcon = ent.data.icon || 'npc'; }
+          else if (ent.kind === 'enemy') {
+            eCls = ent.data.isBoss ? 'ent-boss' : 'ent-enemy';
+            eIcon = ent.data.isBoss ? 'crown' : 'skull';
+          }
+          entHtml = `<span class="tile-entity ${eCls}">${iconSvg(eIcon)}</span>`;
+        }
+
+        const classes = ['tile', tileCls, isHero ? 'hero-tile' : '', isAdj ? 'adj' : ''].filter(Boolean).join(' ');
+        if (isAdj) {
+          const dx = mx - game.pos.x;
+          const dy = my - game.pos.y;
+          gridHtml += `<button type="button" class="${classes}" data-step="${dx},${dy}" aria-label="移動">${entHtml || terrainIcon}</button>`;
+        } else {
+          gridHtml += `<div class="${classes}">${entHtml || terrainIcon}</div>`;
+        }
+      }
+    }
+    $('map-grid').innerHTML = gridHtml;
+
+    renderPartyStrip($('explore-party'));
+
+    const logEl = $('explore-log');
+    logEl.innerHTML = game.exploreLogs.slice(-6).map((l) => `<p class="log-line ${l.cls || ''}">${esc(l.text)}</p>`).join('');
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  function renderBattle() {
+    if (!battle) return;
+    renderHeader();
+
+    if (battle.activeActor) {
+      const m = battle.activeActor;
+      const st = getMemberStats(m);
+      const wTxt = st.wDef ? `${st.wDef.name} (耐${st.wInst.dur})` : '素手';
+      $('battle-turn-banner').textContent = `${CHARACTER_DEFS[m.id].name} の行動 ｜ ${wTxt}`;
+    } else {
+      $('battle-turn-banner').textContent = '魔物が動いている…';
+    }
+
+    $('battle-enemies').innerHTML = battle.foes.map((f) => {
+      const pct = Math.max(0, Math.round((f.hp / f.maxHp) * 100));
+      const sel = f.uid === battle.selectedFoeIdx && f.hp > 0;
+      const cls = ['enemy-card', sel ? 'selected' : '', f.hp <= 0 ? 'defeated' : ''].filter(Boolean).join(' ');
+      return `
+        <button type="button" class="${cls}" data-foe="${f.uid}">
+          ${enemySvg(f.art)}
+          <span class="enemy-name">${esc(f.name)}</span>
+          <div class="enemy-hp-bar"><div class="enemy-hp-fill" style="width:${pct}%"></div></div>
+          <span class="enemy-hp-text">HP ${f.hp}/${f.maxHp}</span>
+        </button>
+      `;
+    }).join('');
+
+    renderPartyStrip($('battle-party'), battle.activeActor ? battle.activeActor.id : null);
+
+    const logEl = $('battle-log');
+    logEl.innerHTML = battle.logs.slice(-8).map((l) => `<p class="log-line ${l.cls || ''}">${esc(l.text)}</p>`).join('');
+    logEl.scrollTop = logEl.scrollHeight;
+
+    const mainCmds = $('battle-main-cmds');
+    const subPanel = $('battle-sub-panel');
+    const canAct = !battle.busy && !!battle.activeActor;
+
+    if (!canAct || !battle.subMode) {
+      mainCmds.hidden = false;
+      subPanel.hidden = true;
+      ['cmd-attack', 'cmd-skill', 'cmd-bag', 'cmd-flee'].forEach((id) => {
+        $(id).disabled = !canAct;
+      });
+      const actor = battle.activeActor;
+      if (actor) {
+        const st = getMemberStats(actor);
+        $('cmd-attack').querySelector('span:last-child').textContent =
+          (st.wInst && st.wInst.dur === 1) ? '砕撃！' : 'こうげき';
+      }
+    } else {
+      mainCmds.hidden = true;
+      subPanel.hidden = false;
+      renderBattleSubPanel();
+    }
+  }
+
+  function renderBattleSubPanel() {
+    const sub = $('battle-sub-panel');
+    const actor = battle.activeActor;
+    if (!actor) return;
+
+    if (battle.subMode === 'skill') {
+      const list = actor.skills.map((sid) => {
+        const sk = SKILLS[sid];
+        const enough = actor.mp >= sk.mp;
+        return `
+          <button type="button" class="list-btn" data-use-skill="${sid}" ${enough ? '' : 'disabled'}>
+            <div>
+              <div><strong>${esc(sk.name)}</strong> <span class="pill">MP ${sk.mp}</span></div>
+              <div class="list-btn-sub">${esc(sk.desc)}</div>
+            </div>
+          </button>
+        `;
+      }).join('') || '<p class="muted">まだ習得した技がない。武器を壊して記憶を刻もう。</p>';
+
+      sub.innerHTML = `
+        <div class="sub-head"><span>わざ を選択（MP ${actor.mp}）</span><button type="button" class="btn-sm" id="sub-back">戻る</button></div>
+        <div class="sub-list">${list}</div>
+      `;
+    } else if (battle.subMode === 'skill_ally' || battle.subMode === 'item_ally') {
+      const title = battle.subMode === 'skill_ally'
+        ? `${SKILLS[battle.pendingSkill].name} の対象を選択`
+        : `${ITEMS[battle.pendingItem].name} の対象を選択`;
+      const list = game.party.map((m) => {
+        const st = getMemberStats(m);
+        return `
+          <button type="button" class="list-btn" data-target-ally="${m.id}">
+            <span><strong>${esc(CHARACTER_DEFS[m.id].name)}</strong></span>
+            <span class="list-btn-sub">HP ${m.hp}/${st.maxHp} / MP ${m.mp}/${st.maxMp}</span>
+          </button>
+        `;
+      }).join('');
+      sub.innerHTML = `
+        <div class="sub-head"><span>${esc(title)}</span><button type="button" class="btn-sm" id="sub-back">戻る</button></div>
+        <div class="sub-list">${list}</div>
+      `;
+    } else if (battle.subMode === 'bag') {
+      const weps = game.bag.weapons.map((w) => {
+        const wDef = WEAPONS[w.defId];
+        const owner = getWeaponOwner(w.uid);
+        const isSelf = owner && owner.id === actor.id;
+        const busyOther = owner && !isSelf;
+        const fav = isFavWeapon(actor, wDef) ? ' [得意]' : '';
+        return `
+          <button type="button" class="list-btn" data-equip-uid="${w.uid}" ${busyOther || isSelf ? 'disabled' : ''}>
+            <div>
+              <div><strong>${esc(wDef.name)}</strong> <span class="pill">耐 ${w.dur}/${wDef.maxDur}</span>${fav}</div>
+              <div class="list-btn-sub">${isSelf ? '装備中' : busyOther ? `${CHARACTER_DEFS[owner.id].name}が装備中` : `攻+${wDef.atk} 魔+${wDef.matk}（持ち替え消費なし）`}</div>
+            </div>
+          </button>
+        `;
+      }).join('');
+      const unequipBtn = actor.weaponUid
+        ? `<button type="button" class="list-btn" data-equip-uid="none"><span>素手にする（ターン消費なし）</span></button>`
+        : '';
+
+      const items = Object.entries(game.bag.items).filter(([, q]) => q > 0).map(([id, q]) => {
+        const it = ITEMS[id];
+        return `
+          <button type="button" class="list-btn" data-use-item="${id}">
+            <div>
+              <div><strong>${esc(it.name)}</strong> <span class="pill">x${q}</span></div>
+              <div class="list-btn-sub">${esc(it.desc)}（1ターン消費）</div>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      sub.innerHTML = `
+        <div class="sub-head"><span>バッグ（武器持ち替えはターン消費なし）</span><button type="button" class="btn-sm" id="sub-back">戻る</button></div>
+        <div class="sub-list">${unequipBtn}${weps}${items}</div>
+      `;
+    }
+  }
+
+  // ---------- Modals ----------
+  function openModal(title, html) {
+    $('modal-title').textContent = title;
+    $('modal-body').innerHTML = html;
+    hydrateIcons($('modal-body'));
+    const dlg = $('modal-dialog');
+    if (!dlg.open) {
+      if (dlg.showModal) dlg.showModal();
+      else dlg.setAttribute('open', '');
+    }
+  }
+
+  function closeModal() {
+    const dlg = $('modal-dialog');
+    if (dlg.open) dlg.close();
+    else dlg.removeAttribute('open');
+  }
+
+  function openInfoModal(title, bodyHtml) {
+    openModal(title, `${bodyHtml}<button type="button" class="btn-sm primary" id="m-close-ok">閉じる</button>`);
+    $('m-close-ok').onclick = closeModal;
+  }
+
+  function openRecruitModal(npc) {
+    const cdef = CHARACTER_DEFS[npc.charId];
+    const html = `
+      <div class="card">
+        <p>${esc(npc.text)}</p>
+        <p class="list-btn-sub">${esc(cdef.name)}（${esc(cdef.role)}）｜ 得意: ${esc(cdef.favDesc)}</p>
+      </div>
+      <div class="card-row">
+        <button type="button" class="btn-sm primary" id="m-recruit-yes">仲間に迎える</button>
+        <button type="button" class="btn-sm" id="m-recruit-no">あとにする</button>
+      </div>
+    `;
+    openModal(npc.name, html);
+    $('m-recruit-no').onclick = closeModal;
+    $('m-recruit-yes').onclick = () => {
+      if (game.party.length >= 4) {
+        showToast('パーティーはいっぱいです');
+        closeModal();
+        return;
+      }
+      game.flags.recruited[npc.charId] = true;
+      const newMember = makeMember(npc.charId);
+      const startW = addWeaponToBag(cdef.startWeapon);
+      if (startW) newMember.weaponUid = startW.uid;
+      game.party.push(newMember);
+      addExploreLog(`${cdef.name} が仲間になった！`, 'accent');
+      showToast(`${cdef.name} が仲間に加わった！`);
+      saveGame();
+      closeModal();
+      renderExplore();
+    };
+  }
+
+  function openInnModal(npc) {
+    const html = `
+      <div class="card"><p>${esc(npc.text)}</p></div>
+      <div class="card-row">
+        <button type="button" class="btn-sm primary" id="m-inn-stay" ${game.gold < npc.cost ? 'disabled' : ''}>泊まる（${npc.cost} G）</button>
+        <button type="button" class="btn-sm" id="m-inn-no">やめる</button>
+      </div>
+    `;
+    openModal(npc.name, html);
+    $('m-inn-no').onclick = closeModal;
+    $('m-inn-stay').onclick = () => {
+      if (game.gold < npc.cost) return;
+      game.gold -= npc.cost;
+      closeModal();
+      restParty(npc.name, false);
+    };
+  }
+
+  function openShopModal(npc) {
+    const renderShop = () => {
+      const wepHtml = npc.stockWeapons.map((id) => {
+        const w = WEAPONS[id];
+        return `
+          <div class="card">
+            <div class="card-row">
+              <strong>${iconSvg(w.icon)} ${esc(w.name)} <span class="pill">${KIND_LABELS[w.kind]}</span></strong>
+              <button type="button" class="btn-sm primary" data-buy-wep="${id}" ${game.gold < w.price ? 'disabled' : ''}>${w.price} G</button>
+            </div>
+            <div class="list-btn-sub">攻+${w.atk}${w.matk ? ` 魔+${w.matk}` : ''} / 耐${w.maxDur}${w.learnSkill ? ` / 破壊習得: ${SKILLS[w.learnSkill].name}` : ''}</div>
+          </div>
+        `;
+      }).join('');
+      const itemHtml = npc.stockItems.map((id) => {
+        const it = ITEMS[id];
+        return `
+          <div class="card">
+            <div class="card-row">
+              <strong>${esc(it.name)}（所持 ${game.bag.items[id] || 0}）</strong>
+              <button type="button" class="btn-sm primary" data-buy-item="${id}" ${game.gold < it.price ? 'disabled' : ''}>${it.price} G</button>
+            </div>
+            <div class="list-btn-sub">${esc(it.desc)}</div>
+          </div>
+        `;
+      }).join('');
+
+      openModal(`${npc.name}（所持 ${game.gold} G）`, `
+        <div class="card"><p>${esc(npc.text)}</p></div>
+        <strong>武器</strong>${wepHtml}
+        <strong>道具</strong>${itemHtml}
+      `);
+      $('modal-body').querySelectorAll('[data-buy-wep]').forEach((btn) => {
+        btn.onclick = () => {
+          const w = WEAPONS[btn.dataset.buyWep];
+          if (game.gold < w.price) return;
+          game.gold -= w.price;
+          addWeaponToBag(w.id);
+          addExploreLog(`${w.name} を購入した。`, 'accent');
+          showToast(`${w.name} をバッグに入れた`);
+          saveGame();
+          renderHeader();
+          renderShop();
+        };
+      });
+      $('modal-body').querySelectorAll('[data-buy-item]').forEach((btn) => {
+        btn.onclick = () => {
+          const it = ITEMS[btn.dataset.buyItem];
+          if (game.gold < it.price) return;
+          game.gold -= it.price;
+          addItemToBag(it.id, 1);
+          addExploreLog(`${it.name} を購入した。`, 'accent');
+          showToast(`${it.name} を購入`);
+          saveGame();
+          renderHeader();
+          renderShop();
+        };
+      });
+    };
+    renderShop();
+  }
+
+  function openPartyModal(selectedId = game.party[0].id) {
+    const tabs = game.party.map((m) =>
+      `<button type="button" class="tab-btn ${m.id === selectedId ? 'active' : ''}" data-ptab="${m.id}">${esc(CHARACTER_DEFS[m.id].name)}</button>`
+    ).join('');
+    const m = game.party.find((p) => p.id === selectedId) || game.party[0];
+    const cdef = CHARACTER_DEFS[m.id];
+    const st = getMemberStats(m);
+    const nextExp = Math.max(0, nextLevelExp(m.lv) - m.exp);
+
+    const b = m.bonus || {};
+    const bonusStr = [
+      b.maxHp ? `HP+${b.maxHp}` : '', b.maxMp ? `MP+${b.maxMp}` : '',
+      b.atk ? `力+${b.atk}` : '', b.matk ? `魔+${b.matk}` : '',
+      b.def ? `守+${b.def}` : '', b.spd ? `速+${b.spd}` : ''
+    ].filter(Boolean).join(' / ') || 'なし';
+
+    const skillsHtml = m.skills.length
+      ? m.skills.map((sid) => `<div class="card"><strong>${esc(SKILLS[sid].name)} <span class="pill">MP ${SKILLS[sid].mp}</span></strong><div class="list-btn-sub">${esc(SKILLS[sid].desc)}</div></div>`).join('')
+      : '<div class="card list-btn-sub">まだ技を習得していません。固有スキル付きの武器を使い切って壊すと習得できます。</div>';
+
+    const traitsHtml = m.traits.length
+      ? m.traits.map((t) => `<div class="card"><strong>${esc(t.name)}</strong><div class="list-btn-sub">${esc(t.desc)}</div></div>`).join('')
+      : '';
+
+    const html = `
+      <div class="tab-row">${tabs}</div>
+      <div class="card">
+        <div class="card-row">
+          <strong>${esc(cdef.name)} <span class="pill">${esc(cdef.role)}</span></strong>
+          <span>Lv.${m.lv}（次まで ${nextExp} EXP）</span>
+        </div>
+        <div class="list-btn-sub">${esc(cdef.joinText)}</div>
+        <div class="list-btn-sub">得意武器: ${esc(cdef.favDesc)}（どの武器でも装備可）</div>
+        <div>HP ${m.hp}/${st.maxHp} ｜ MP ${m.mp}/${st.maxMp}</div>
+        <div>攻撃 ${st.atk} ｜ 魔力 ${st.matk} ｜ 守り ${st.def} ｜ 素早さ ${st.spd}</div>
+        <div class="list-btn-sub">武器破壊の永続強化: ${esc(bonusStr)}</div>
+        <div>装備中: <strong>${st.wDef ? `${esc(st.wDef.name)}（耐 ${st.wInst.dur}/${st.wDef.maxDur}）` : '素手'}</strong></div>
+      </div>
+      <strong>習得した技</strong>
+      ${skillsHtml}
+      ${traitsHtml ? `<strong>習得した特性</strong>${traitsHtml}` : ''}
+    `;
+    openModal('仲間・育成状況', html);
+    $('modal-body').querySelectorAll('[data-ptab]').forEach((btn) => {
+      btn.onclick = () => openPartyModal(btn.dataset.ptab);
+    });
+  }
+
+  function openBagModal(tab = 'weapons') {
+    const renderBag = () => {
+      let content = '';
+      if (tab === 'weapons') {
+        if (game.bag.weapons.length === 0) {
+          content = '<div class="card list-btn-sub">バッグに武器はありません（素手でも戦えます）。</div>';
+        } else {
+          content = game.bag.weapons.map((w) => {
+            const wDef = WEAPONS[w.defId];
+            const owner = getWeaponOwner(w.uid);
+            const equipBtns = game.party.map((m) => {
+              const isCur = m.weaponUid === w.uid;
+              return `<button type="button" class="btn-sm ${isCur ? 'primary' : ''}" data-eq-char="${m.id}" data-eq-uid="${w.uid}">${esc(CHARACTER_DEFS[m.id].name)}${isCur ? ' [装備]' : ''}</button>`;
+            }).join('');
+            return `
+              <div class="card">
+                <div class="card-row">
+                  <strong>${iconSvg(wDef.icon)} ${esc(wDef.name)} <span class="pill">耐 ${w.dur}/${wDef.maxDur}</span></strong>
+                  <span class="list-btn-sub">${owner ? `${CHARACTER_DEFS[owner.id].name}が装備` : '未装備'}</span>
+                </div>
+                <div class="list-btn-sub">攻+${wDef.atk}${wDef.matk ? ` 魔+${wDef.matk}` : ''}${wDef.learnSkill ? ` ｜ 初回破壊: ${SKILLS[wDef.learnSkill].name}` : ''}</div>
+                <div class="tab-row">${equipBtns}</div>
+              </div>
+            `;
+          }).join('');
+        }
+      } else {
+        const entries = Object.entries(game.bag.items).filter(([, q]) => q > 0);
+        if (entries.length === 0) {
+          content = '<div class="card list-btn-sub">道具はありません。</div>';
+        } else {
+          content = entries.map(([id, q]) => {
+            const it = ITEMS[id];
+            const useBtns = game.party.map((m) =>
+              `<button type="button" class="btn-sm" data-bag-item="${id}" data-bag-target="${m.id}">${esc(CHARACTER_DEFS[m.id].name)}</button>`
+            ).join('');
+            return `
+              <div class="card">
+                <div class="card-row"><strong>${esc(it.name)} x${q}</strong></div>
+                <div class="list-btn-sub">${esc(it.desc)}</div>
+                <div class="tab-row">${useBtns}</div>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+
+      openModal('共有バッグ', `
+        <div class="tab-row">
+          <button type="button" class="tab-btn ${tab === 'weapons' ? 'active' : ''}" id="btab-w">武器 (${game.bag.weapons.length})</button>
+          <button type="button" class="tab-btn ${tab === 'items' ? 'active' : ''}" id="btab-i">道具</button>
+        </div>
+        ${content}
+      `);
+      $('btab-w').onclick = () => openBagModal('weapons');
+      $('btab-i').onclick = () => openBagModal('items');
+      $('modal-body').querySelectorAll('[data-eq-uid]').forEach((btn) => {
+        btn.onclick = () => {
+          const uid = Number(btn.dataset.eqUid);
+          const charId = btn.dataset.eqChar;
+          const member = game.party.find((m) => m.id === charId);
+          if (!member) return;
+          if (member.weaponUid === uid) {
+            member.weaponUid = null;
+          } else {
+            game.party.forEach((other) => { if (other.weaponUid === uid) other.weaponUid = null; });
+            member.weaponUid = uid;
+          }
+          saveGame();
+          renderExplore();
+          renderBag();
+        };
+      });
+      $('modal-body').querySelectorAll('[data-bag-item]').forEach((btn) => {
+        btn.onclick = () => {
+          if (useBagItem(btn.dataset.bagItem, btn.dataset.bagTarget)) {
+            saveGame();
+            renderExplore();
+            renderBag();
+          }
+        };
+      });
+    };
+    renderBag();
+  }
+
+  function openCodexModal() {
+    const cards = Object.values(WEAPONS).map((w) => {
+      const seen = game.codex.seenWeapons.includes(w.id);
+      const counts = game.party.map((m) => {
+        const cnt = m.brokenCounts[w.id] || 0;
+        return `${CHARACTER_DEFS[m.id].name}:${cnt}`;
+      }).join(' / ');
+      const anyBroken = game.party.some((m) => (m.brokenCounts[w.id] || 0) > 0);
+
+      if (!seen && !anyBroken) {
+        return `<div class="card"><div class="card-row"><strong>???</strong><span class="pill">${KIND_LABELS[w.kind]}</span></div><div class="list-btn-sub">まだ手にしたことのない武器。</div></div>`;
+      }
+      return `
+        <div class="card">
+          <div class="card-row">
+            <strong>${iconSvg(w.icon)} ${esc(w.name)} <span class="pill">${KIND_LABELS[w.kind]}</span></strong>
+            <span class="pill accent">${anyBroken ? '記憶刻済' : '未破壊'}</span>
+          </div>
+          <div class="list-btn-sub">${esc(w.desc)}</div>
+          <div class="list-btn-sub">破壊回数（${esc(counts)}）${w.learnSkill ? ` ｜ 技: ${SKILLS[w.learnSkill].name}` : ''}${w.learnTrait ? ` ｜ 特性: ${w.learnTrait.name}` : ''}</div>
+        </div>
+      `;
+    }).join('');
+    openModal(`鍛冶の記憶帳（累計破壊 ${game.codex.brokenTotal} 本）`, cards);
+  }
+
+  function openSettingsModal() {
+    const cur = game.settings.theme;
+    const html = `
+      <div class="card">
+        <strong>画面の明るさ</strong>
+        <div class="tab-row">
+          <button type="button" class="tab-btn ${cur === 'auto' ? 'active' : ''}" data-set-theme="auto">端末に合わせる</button>
+          <button type="button" class="tab-btn ${cur === 'light' ? 'active' : ''}" data-set-theme="light">ライト</button>
+          <button type="button" class="tab-btn ${cur === 'dark' ? 'active' : ''}" data-set-theme="dark">ダーク</button>
+        </div>
+      </div>
+      <div class="card">
+        <strong>データ管理</strong>
+        <div class="card-row">
+          <button type="button" class="btn-sm primary" id="m-save-now">今すぐセーブ</button>
+          <button type="button" class="btn-sm danger" id="m-reset-all">最初からやり直す</button>
+        </div>
+      </div>
+    `;
+    openModal('設定', html);
+    $('modal-body').querySelectorAll('[data-set-theme]').forEach((btn) => {
+      btn.onclick = () => {
+        game.settings.theme = btn.dataset.setTheme;
+        applyTheme();
+        saveGame();
+        openSettingsModal();
+      };
+    });
+    $('m-save-now').onclick = () => saveGame(true);
+    $('m-reset-all').onclick = () => {
+      if (!confirm('冒険の記録をすべて削除して最初から始めますか？')) return;
+      resetting = true;
+      [SAVE_KEY, SAVE_KEY + '_corrupted'].forEach((k) => localStorage.removeItem(k));
+      location.reload();
+    };
+  }
+
+  // ---------- Event Binding ----------
+  function bindEvents() {
+    document.querySelectorAll('.dpad-btn[data-dir]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const [dx, dy] = btn.dataset.dir.split(',').map(Number);
+        movePlayer(dx, dy);
+      });
+    });
+
+    $('map-grid').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-step]');
+      if (!btn) return;
+      const [dx, dy] = btn.dataset.step.split(',').map(Number);
+      movePlayer(dx, dy);
+    });
+
+    $('btn-inspect').addEventListener('click', inspectCurrentOrAdjacent);
+    $('btn-menu-party').addEventListener('click', () => openPartyModal());
+    $('btn-menu-bag').addEventListener('click', () => openBagModal());
+    $('btn-menu-codex').addEventListener('click', () => openCodexModal());
+    $('btn-settings').addEventListener('click', () => openSettingsModal());
+    $('modal-close').addEventListener('click', closeModal);
+    $('modal-dialog').addEventListener('click', (e) => { if (e.target === $('modal-dialog')) closeModal(); });
+
+    // Battle events
+    $('battle-enemies').addEventListener('click', (e) => {
+      const card = e.target.closest('[data-foe]');
+      if (!card || !battle) return;
+      const uid = Number(card.dataset.foe);
+      const foe = battle.foes.find((f) => f.uid === uid);
+      if (foe && foe.hp > 0) {
+        battle.selectedFoeIdx = uid;
+        renderBattle();
+      }
+    });
+
+    $('cmd-attack').addEventListener('click', cmdAttack);
+    $('cmd-skill').addEventListener('click', () => {
+      if (!battle || battle.busy || !battle.activeActor) return;
+      battle.subMode = 'skill';
+      renderBattle();
+    });
+    $('cmd-bag').addEventListener('click', () => {
+      if (!battle || battle.busy || !battle.activeActor) return;
+      battle.subMode = 'bag';
+      renderBattle();
+    });
+    $('cmd-flee').addEventListener('click', cmdFlee);
+
+    $('battle-sub-panel').addEventListener('click', (e) => {
+      if (!battle || !battle.activeActor) return;
+      if (e.target.closest('#sub-back')) {
+        battle.subMode = null;
+        renderBattle();
+        return;
+      }
+      const skBtn = e.target.closest('[data-use-skill]');
+      if (skBtn) {
+        const sid = skBtn.dataset.useSkill;
+        const sk = SKILLS[sid];
+        if (sk.target === 'ally') {
+          battle.pendingSkill = sid;
+          battle.subMode = 'skill_ally';
+          renderBattle();
+        } else {
+          executeSkill(sid);
+        }
+        return;
+      }
+      const eqBtn = e.target.closest('[data-equip-uid]');
+      if (eqBtn) {
+        const val = eqBtn.dataset.equipUid;
+        battle.activeActor.weaponUid = val === 'none' ? null : Number(val);
+        const wDef = getEquippedWeapon(battle.activeActor) ? WEAPONS[getEquippedWeapon(battle.activeActor).defId] : null;
+        addBattleLog(`${CHARACTER_DEFS[battle.activeActor.id].name} は ${wDef ? wDef.name : '素手'} に持ち替えた！`, 'muted');
+        battle.subMode = null;
+        renderBattle();
+        return;
+      }
+      const itemBtn = e.target.closest('[data-use-item]');
+      if (itemBtn) {
+        battle.pendingItem = itemBtn.dataset.useItem;
+        battle.subMode = 'item_ally';
+        renderBattle();
+        return;
+      }
+      const allyBtn = e.target.closest('[data-target-ally]');
+      if (allyBtn) {
+        const tid = allyBtn.dataset.targetAlly;
+        if (battle.subMode === 'skill_ally') {
+          executeSkill(battle.pendingSkill, tid);
+        } else if (battle.subMode === 'item_ally') {
+          if (useBagItem(battle.pendingItem, tid)) {
+            nextBattleStep();
+          }
+        }
+      }
+    });
+
+    // Keyboard & Space guard
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (document.activeElement && document.activeElement !== document.body) {
+          document.activeElement.blur();
+        }
+        return;
+      }
+      if (battle || $('modal-dialog').open) return;
+      if (e.key === 'ArrowUp' || e.key === 'w') { e.preventDefault(); movePlayer(0, -1); }
+      else if (e.key === 'ArrowDown' || e.key === 's') { e.preventDefault(); movePlayer(0, 1); }
+      else if (e.key === 'ArrowLeft' || e.key === 'a') { e.preventDefault(); movePlayer(-1, 0); }
+      else if (e.key === 'ArrowRight' || e.key === 'd') { e.preventDefault(); movePlayer(1, 0); }
+      else if (e.key === 'Enter') { e.preventDefault(); inspectCurrentOrAdjacent(); }
+    });
+    window.addEventListener('keyup', (e) => { if (e.code === 'Space') e.preventDefault(); });
+
+    setInterval(() => saveGame(), 10000);
+    window.addEventListener('beforeunload', () => saveGame());
+    document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); });
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+      if (game && game.settings.theme === 'auto') applyTheme();
+    });
+  }
+
+  function init() {
+    hydrateIcons(document);
+    loadGame();
+    applyTheme();
+    const verBtn = $('btn-version');
+    verBtn.textContent = 'v' + APP_VERSION;
+    if (window.VersionHistory) {
+      window.VersionHistory.attach(verBtn, 'version.json');
+    }
+    bindEvents();
+    renderExplore();
+  }
+
+  init();
+})();
