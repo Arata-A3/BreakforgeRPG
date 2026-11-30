@@ -16,7 +16,8 @@ const MIME = {
   '.js': 'application/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml',
-  '.png': 'image/png'
+  '.png': 'image/png',
+  '.webmanifest': 'application/manifest+json'
 };
 
 function startServer() {
@@ -58,7 +59,30 @@ function runStaticChecks() {
   assert.ok(queries.length >= 4, 'Missing ?v= queries in index.html');
   queries.forEach((q) => assert.equal(q, vj.version, `Query ?v=${q} mismatch with ${vj.version}`));
 
-  console.log('[PASS] Static checks (no emojis, version sync v' + vj.version + ')');
+  // 公開に要るもの: head の項目、manifest、サービスワーカー
+  for (const re of [/<title>BreakforgeRPG<\/title>/, /name="description"/, /rel="icon"/, /rel="apple-touch-icon"/, /rel="manifest"/, /og:image/]) {
+    assert.ok(re.test(html), `index.html is missing ${re}`);
+  }
+  const desc = html.match(/name="description" content="([^"]+)"/)[1];
+  const ogDesc = html.match(/property="og:description" content="([^"]+)"/)[1];
+  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.webmanifest'), 'utf8'));
+  assert.equal(ogDesc, desc, 'og:description should match description');
+  assert.equal(manifest.description, desc, 'manifest description should match description');
+  for (const icon of manifest.icons) {
+    const [file, v] = icon.src.split('?v=');
+    assert.ok(fs.existsSync(path.join(ROOT, file)), `Manifest icon missing: ${file}`);
+    assert.equal(v, vj.version, `Manifest icon ?v= mismatch: ${icon.src}`);
+  }
+  ['apple-touch-icon.png', 'og-image.png'].forEach((f) => assert.ok(fs.existsSync(path.join(ROOT, f)), `${f} missing`));
+  const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+  assert.equal(sw.match(/const CACHE = '([^']+)'/)[1], 'breakforgerpg-v' + vj.version, 'sw.js cache name should follow the version');
+  assert.ok(/k\.startsWith\('breakforgerpg-'\)/.test(sw), 'sw.js must delete only its own caches');
+  const swFiles = [...sw.matchAll(/^\s+'([^']+)',?$/gm)].map((x) => x[1]).filter((f) => f !== './');
+  swFiles.forEach((f) => assert.ok(fs.existsSync(path.join(ROOT, f)), `sw.js lists a missing file: ${f}`));
+  const scripts = [...html.matchAll(/src="([^"?]+)\?v=/g)].map((x) => x[1]);
+  scripts.forEach((f) => assert.ok(swFiles.includes(f), `sw.js does not cache ${f}`));
+
+  console.log('[PASS] Static checks (no emojis, version sync v' + vj.version + ', publish head, manifest, service worker)');
 }
 
 async function launchChrome() {
@@ -356,7 +380,7 @@ async function runE2E() {
     assert.equal(resumeTest.healDeadDisabled, true, 'Heal should not target a fallen ally');
     assert.equal(resumeTest.healSelfEnabled, true, 'Heal should target a standing ally');
     assert.equal(resumeTest.reviveSelfDisabled, true, 'Revive should not target a standing ally');
-    assert.ok(!resumeTest.heroHp.startsWith('HP 0/'), 'Revive did not work: ' + resumeTest.heroHp);
+    assert.ok(!resumeTest.heroHp.startsWith('0/'), 'Revive did not work: ' + resumeTest.heroHp);
     console.log('[PASS] Battle resume, strong-enemy flee block, heal/revive targeting');
 
     // 7. 連続攻撃の砕撃は最後の一撃だけ / 2本目を壊して上位技を閃く

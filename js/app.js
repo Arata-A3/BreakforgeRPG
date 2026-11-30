@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '0.3';
+  const APP_VERSION = '0.4';
   const SAVE_KEY = 'breakforge_rpg_save';
   const SAVE_VERSION = 2;
 
@@ -1112,6 +1112,16 @@
     $('ui-gold').textContent = game.gold.toLocaleString();
   }
 
+  function hpPct(hp, maxHp) {
+    return maxHp > 0 ? Math.max(0, Math.min(100, Math.round((hp / maxHp) * 100))) : 0;
+  }
+
+  // 残りが半分以下で黄色、4分の1以下で赤
+  function hpLevel(hp, maxHp) {
+    const p = hpPct(hp, maxHp);
+    return p <= 25 ? 'hp-low' : p <= 50 ? 'hp-mid' : '';
+  }
+
   function renderPartyStrip(container, activeMemberId = null) {
     let html = '';
     for (let i = 0; i < 4; i++) {
@@ -1133,11 +1143,12 @@
         <div class="${cls}">
           <div class="member-top">
             <span class="member-name">${esc(cdef.name)}</span>
-            <span class="member-lv">Lv.${m.lv}</span>
+            <span class="member-side"><span class="stat-mp">MP ${m.mp}/${st.maxMp}</span><span class="member-lv">Lv.${m.lv}</span></span>
           </div>
-          <div class="member-bars">
-            <span class="stat-hp">HP ${m.hp}/${st.maxHp}</span>
-            <span class="stat-mp">MP ${m.mp}/${st.maxMp}</span>
+          <div class="member-hp ${hpLevel(m.hp, st.maxHp)}" role="meter" aria-label="HP" aria-valuemin="0" aria-valuemax="${st.maxHp}" aria-valuenow="${m.hp}">
+            <span class="hp-label">HP</span>
+            <span class="hp-bar"><span class="hp-fill" style="width:${hpPct(m.hp, st.maxHp)}%"></span></span>
+            <span class="stat-hp">${m.hp}<small>/${st.maxHp}</small></span>
           </div>
           <div class="member-weapon">
             <span>${esc(wepLabel)}</span>
@@ -1832,6 +1843,13 @@
     bindEvents();
     renderExplore();
     if (game.battle) restoreBattle(game.battle);
+    registerServiceWorker();
+  }
+
+  // オフラインで遊べるようにする（ファイルを直接開いたときは使えないので登録しない）
+  function registerServiceWorker() {
+    if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return;
+    navigator.serviceWorker.register('sw.js').catch((err) => console.warn(err));
   }
 
   init();

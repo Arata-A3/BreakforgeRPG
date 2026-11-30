@@ -875,3 +875,19 @@ button:disabled {
 .cx-art { flex: 0 0 52px; height: 52px; color: var(--danger); }
 .cx-art .enemy-art { width: 52px; height: 52px; }
 .cx-monster-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+
+/* 仲間の HP バー */
+.member-hp { display: flex; align-items: center; gap: 5px; font-variant-numeric: tabular-nums; }
+.hp-label { font-size: 9px; font-weight: 800; color: var(--hp); letter-spacing: 0.02em; }
+.hp-bar { flex: 1; min-width: 0; height: 8px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); overflow: hidden; }
+.hp-fill { display: block; height: 100%; border-radius: inherit; background: var(--hp); transition: width 0.25s ease; }
+.member-hp.hp-mid .hp-fill { background: var(--warn); }
+.member-hp.hp-low .hp-fill { background: var(--danger); }
+.member-hp.hp-mid .stat-hp { color: var(--warn); }
+.member-hp.hp-low .stat-hp { color: var(--danger); }
+.member-side { display: inline-flex; align-items: baseline; gap: 6px; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+.member-side .stat-mp { font-size: 10px; }
+.member-hp .stat-hp { font-size: 11px; min-width: 3.6em; text-align: right; }
+.member-hp .stat-hp small { font-size: 9px; font-weight: 600; color: var(--muted); }
+.member-card.dead .hp-label, .member-card.dead .stat-hp { color: var(--danger); }
+@media (prefers-reduced-motion: reduce) { .hp-fill { transition: none; } }
