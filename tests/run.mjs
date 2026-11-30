@@ -589,7 +589,76 @@ async function runE2E() {
     }
     console.log('[PASS] PC two-column layout (1366x650, 1280x720, 1920x960)');
 
-    // 13. Responsive viewports check (360x640, 844x390, 1366x768)
+    // 13. バッグ: 得意な仲間と、壊すと上がる量（得意は1.25倍・切り上げ）／「仲間」の画面の目盛り
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 360, height: 640, deviceScaleFactor: 1, mobile: true });
+    await loadSave(cdp, {
+      pos: { mapId: 'village', x: 6, y: 5 },
+      party: [
+        { id: 'hero', lv: 3, exp: 0, hp: 40, mp: 10, weaponUid: 1, brokenCounts: { rusty_sword: 2 }, bonus: { atk: 4, maxHp: 4 } },
+        { id: 'gard', lv: 3, exp: 0, hp: 50, mp: 5, weaponUid: null }
+      ],
+      bag: { nextUid: 3, weapons: [{ uid: 1, defId: 'rusty_sword', dur: 3 }, { uid: 2, defId: 'iron_sword', dur: 10 }], items: {} },
+      flags: { chests: {}, recruited: { hero: true, gard: true }, bosses: {} }
+    });
+    const bagTest = await cdp.eval(`
+      const q = (s) => document.querySelector(s);
+      q('#btn-menu-bag').click();
+      await new Promise(r => setTimeout(r, 50));
+      const card = [...document.querySelectorAll('#modal-body .wep-card')].find(c => c.textContent.includes('錆びた旅剣'));
+      const row = (id) => card.querySelector('[data-eq-char="' + id + '"]').textContent.replace(/\\s+/g, ' ');
+      const heroRow = row('hero'), gardRow = row('gard');
+      // 鉄の長剣の行を押すと、ガルドが装備する
+      const iron = [...document.querySelectorAll('#modal-body .wep-card')].find(c => c.textContent.includes('鉄の長剣'));
+      iron.querySelector('[data-eq-char="gard"]').click();
+      await new Promise(r => setTimeout(r, 50));
+      const gardWeapon = JSON.parse(localStorage.getItem('breakforge_rpg_save')).party[1].weaponUid;
+      q('#modal-close').click();
+      const menuLabel = q('#btn-menu-party').textContent.trim();
+      q('#btn-menu-party').click();
+      await new Promise(r => setTimeout(r, 50));
+      const partyTitle = q('#modal-title').textContent;
+      const statRows = document.querySelectorAll('#modal-body .stat-row').length;
+      const memSeg = parseFloat(document.querySelector('#modal-body .stat-row .seg-mem').style.width);
+      const brokenText = q('#modal-body').textContent;
+      return { heroRow, gardRow, gardWeapon, menuLabel, partyTitle, statRows, memSeg, brokenText };
+    `);
+    assert.ok(bagTest.heroRow.includes('得意') && bagTest.heroRow.includes('力+2') && bagTest.heroRow.includes('最大HP+2'), 'Hero row: ' + bagTest.heroRow);
+    assert.ok(!bagTest.gardRow.includes('得意') && bagTest.gardRow.includes('力+1') && bagTest.gardRow.includes('最大HP+1'), 'Gard row: ' + bagTest.gardRow);
+    assert.equal(bagTest.gardWeapon, 2, 'Pressing a member row should equip the weapon');
+    assert.equal(bagTest.menuLabel, '仲間');
+    assert.equal(bagTest.partyTitle, '仲間');
+    assert.equal(bagTest.statRows, 6, 'Party screen should show 6 stat bars');
+    assert.ok(bagTest.memSeg > 0, 'Weapon-memory segment should be drawn');
+    assert.ok(bagTest.brokenText.includes('錆びた旅剣') && bagTest.brokenText.includes('2回'), 'Broken weapon record missing');
+    // 戦闘中のバッグ: 手番の仲間の得意・上がる量が出て、一覧が画面内に収まる
+    for (const [w, h, mobile] of [[360, 640, true], [844, 390, true], [1366, 650, false]]) {
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile });
+    await loadSave(cdp, {
+      pos: { mapId: 'meadow', x: 3, y: 5 },
+      party: [{ id: 'hero', lv: 3, exp: 0, hp: 40, mp: 10, weaponUid: null }],
+      bag: { nextUid: 3, weapons: [{ uid: 1, defId: 'rusty_sword', dur: 3 }, { uid: 2, defId: 'oak_staff', dur: 7 }], items: { potion: 1 } },
+      battle: {
+        sourceMapId: 'meadow', symbolId: 'm_e1', selectedFoeIdx: 0,
+        foes: [{ uid: 0, defId: 'slime', name: '青スライム', art: 'slime', isBoss: false, hp: 22, maxHp: 22, atk: 1, def: 1, spd: 1, exp: 1, gold: 1, actions: 1 }],
+        turnQueue: [{ side: 'ally', id: 'hero', spd: 99 }], guardState: {}, partyGuardMult: 1, endured: [], logs: []
+      }
+    });
+    const battleBag = await cdp.eval(`
+      document.getElementById('cmd-bag').click();
+      await new Promise(r => setTimeout(r, 50));
+      const btns = [...document.querySelectorAll('#battle-sub-panel .wep-btn')].map(b => b.textContent.replace(/\\s+/g, ' '));
+      const panel = document.getElementById('battle-sub-panel').getBoundingClientRect();
+      return { btns, panelBottom: panel.bottom, panelH: panel.height, h: innerHeight };
+    `);
+    const sword = battleBag.btns.find((t) => t.includes('錆びた旅剣'));
+    const staff = battleBag.btns.find((t) => t.includes('楢の旅杖'));
+    assert.ok(sword.includes('得意') && sword.includes('力+2'), 'Battle bag sword: ' + sword);
+    assert.ok(!staff.includes('得意') && staff.includes('魔力+1') && staff.includes('技「火の矢」を覚える'), 'Battle bag staff: ' + staff);
+    assert.ok(battleBag.panelBottom <= battleBag.h + 1 && battleBag.panelH >= 150, `Battle bag should fit and be tall enough on ${w}x${h}: ${JSON.stringify(battleBag)}`);
+    }
+    console.log('[PASS] Bag shows favorites & break gains, party screen bars, battle bag fits');
+
+    // 14. Responsive viewports check (360x640, 844x390, 1366x768)
     for (const [w, h, mobile, name] of [
       [360, 640, true, '360x640'],
       [844, 390, true, '844x390'],
