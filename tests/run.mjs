@@ -42,7 +42,7 @@ function startServer() {
 }
 
 function runStaticChecks() {
-  const files = ['index.html', 'version.json', 'css/style.css', 'js/version-history.js', 'js/icons.js', 'js/data.js', 'js/app.js'];
+  const files = ['index.html', 'version.json', 'css/style.css', 'js/version-history.js', 'js/icons.js', 'js/data.js', 'js/codex.js', 'js/app.js'];
   for (const f of files) {
     const content = fs.readFileSync(path.join(ROOT, f), 'utf8');
     const matches = content.match(/\p{Extended_Pictographic}/gu);
@@ -421,7 +421,48 @@ async function runE2E() {
     assert.equal(errs.length, 0, 'Runtime exceptions occurred: ' + JSON.stringify(errs));
     console.log('[PASS] Shrine door lock/unlock & mine access');
 
-    // 9. Responsive viewports check (360x640, 844x390, 1366x768)
+    // 9. 図鑑: 出会った魔物は落とす物の確率まで見え、未発見は名前を伏せて出る場所だけ見える
+    await loadSave(cdp, {
+      pos: { mapId: 'village', x: 6, y: 5 },
+      codex: { seenWeapons: ['rusty_sword'], seenItems: ['potion'], seenEnemies: ['slime'], brokenTotal: 0 }
+    });
+    const codexTest = await cdp.eval(`
+      const body = () => document.getElementById('modal-body');
+      const tab = async (id) => { body().querySelector('[data-cx-tab="' + id + '"]').click(); await new Promise(r => setTimeout(r, 30)); return body().innerText; };
+      document.getElementById('btn-menu-codex').click();
+      await new Promise(r => setTimeout(r, 50));
+      const title = document.getElementById('modal-title').textContent;
+      const tabs = [...body().querySelectorAll('[data-cx-tab]')].map(b => b.textContent);
+      const weapons = body().innerText;
+      const monsters = await tab('monsters');
+      const items = await tab('items');
+      const places = await tab('places');
+      const party = await tab('party');
+      const rules = await tab('rules');
+      const skills = await tab('skills');
+      const combos = await tab('combos');
+      return { title, tabs, weapons, monsters, items, places, party, rules, skills, combos };
+    `);
+    assert.ok(codexTest.title.startsWith('図鑑'), 'Codex title: ' + codexTest.title);
+    assert.deepEqual(codexTest.tabs, ['武器', '道具', '魔物', '技', '上位の記憶', '場所', '仲間', '仕組み']);
+    assert.ok(codexTest.weapons.includes('錆びた旅剣') && codexTest.weapons.includes('青スライムが落とす（28%）'), 'Weapon sources missing');
+    assert.ok(!codexTest.weapons.includes('玻璃の短剣'), 'Unseen weapon name should be hidden');
+    assert.ok(codexTest.weapons.includes('霧の深森の宝箱'), 'Unseen weapon should still show where to get it');
+    assert.ok(codexTest.monsters.includes('青スライム') && codexTest.monsters.includes('HP 22'), 'Seen monster details missing');
+    // 青スライム: 錆びた旅剣 28%、薬草の水薬 (1-0.28)*0.28 = 20.2%
+    assert.ok(codexTest.monsters.includes('（20.2%）'), 'Item drop rate missing');
+    assert.ok(!codexTest.monsters.includes('黒鉄の大蛇'), 'Unseen boss name should be hidden');
+    assert.ok(codexTest.monsters.includes('古坑道 最深部「???」'), 'Unseen boss should show only its place');
+    assert.ok(codexTest.items.includes('薬草の水薬') && codexTest.items.includes('25 G'), 'Item shop price missing');
+    assert.ok(codexTest.places.includes('鍛冶武器屋') && codexTest.places.includes('鉱夫の町 ガルナ'), 'Places tab missing info');
+    assert.ok(codexTest.places.includes('を倒すと開く'), 'Locked route hint missing');
+    assert.ok(codexTest.party.includes('アレン') && codexTest.party.includes('霧の深森で仲間になる'), 'Party tab missing info');
+    assert.ok(codexTest.rules.includes('砕撃') && codexTest.rules.includes('65%'), 'Rules tab missing info');
+    assert.ok(codexTest.skills.includes('疾風斬り') === false && codexTest.skills.includes('鉄の長剣') === false, 'Unknown skill / unseen weapon should be hidden');
+    assert.ok(codexTest.combos.includes('進み具合'), 'Combo progress missing');
+    console.log('[PASS] Codex tabs, hidden entries, drop rates & sources');
+
+    // 10. Responsive viewports check (360x640, 844x390, 1366x768)
     for (const [w, h, mobile, name] of [
       [360, 640, true, '360x640'],
       [844, 390, true, '844x390'],
