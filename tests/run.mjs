@@ -574,13 +574,18 @@ async function runE2E() {
           mapRight: r('.map-frame').right, partyLeft: r('#explore-party').left,
           dpadBottom: r('.dpad').bottom, dpadTop: r('.dpad').top, mapBottom: r('.map-frame').bottom,
           h: innerHeight, scrollH: document.documentElement.scrollHeight,
-          logFont: parseFloat(getComputedStyle(document.getElementById('explore-log')).fontSize)
+          logFont: parseFloat(getComputedStyle(document.getElementById('explore-log')).fontSize),
+          tile: (() => { const b = document.querySelector('#map-grid .tile').getBoundingClientRect(); return { w: b.width, h: b.height }; })(),
+          gridInFrame: r('#map-grid').bottom <= r('.map-frame').bottom + 0.5 && r('#map-grid').right <= r('.map-frame').right + 0.5
         };
       `);
       assert.ok(pc.mapRight <= pc.partyLeft, `Map should be left of the party on ${w}x${h}`);
       assert.ok(pc.dpadTop >= pc.mapBottom - 1, `D-pad should sit under the map on ${w}x${h}`);
       assert.ok(pc.dpadBottom <= pc.h + 1 && pc.scrollH <= pc.h + 1, `PC layout overflows on ${w}x${h}: ${JSON.stringify(pc)}`);
       assert.ok(pc.logFont >= 14, 'PC text should be larger');
+      assert.ok(Math.abs(pc.tile.w - pc.tile.h) < 0.5, `Map tiles should be square on ${w}x${h}: ${JSON.stringify(pc.tile)}`);
+      assert.ok(pc.tile.w >= 34, `Map tiles should be large on PC (${w}x${h}): ${pc.tile.w}`);
+      assert.ok(pc.gridInFrame, `Map should fit inside its frame on ${w}x${h}`);
     }
     console.log('[PASS] PC two-column layout (1366x650, 1280x720, 1920x960)');
 
