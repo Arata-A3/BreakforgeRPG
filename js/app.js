@@ -1,12 +1,12 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '0.2';
+  const APP_VERSION = '0.3';
   const SAVE_KEY = 'breakforge_rpg_save';
   const SAVE_VERSION = 2;
 
   const {
-    KIND_LABELS, WEAPONS, ITEMS, SKILLS, COMBOS, CHARACTER_DEFS,
+    RULES, KIND_LABELS, WEAPONS, ITEMS, SKILLS, COMBOS, CHARACTER_DEFS,
     ENEMIES, ENCOUNTER_GROUPS, MAPS
   } = window.GameData;
   const { iconSvg, enemySvg, hydrateIcons } = window.Icons;
@@ -63,7 +63,7 @@
       flags: { chests: {}, recruited: { hero: true }, bosses: {}, clearedArea1: false },
       revealed: {},
       defeatedEnemies: {},
-      codex: { seenWeapons: [startWep], brokenTotal: 0 },
+      codex: { seenWeapons: [startWep], seenItems: ['potion'], seenEnemies: [], brokenTotal: 0 },
       exploreLogs: [
         { text: '鍛冶の印を胸に、アレンの旅が始まった。', cls: 'accent' },
         { text: '村で話を聞いたり仲間を探したりしてから、東の草原へ向かおう。', cls: 'muted' }
@@ -122,6 +122,19 @@
     if (!game.defeatedEnemies) game.defeatedEnemies = {};
     if (!game.codex) game.codex = def.codex;
     if (!Array.isArray(game.codex.seenWeapons)) game.codex.seenWeapons = [];
+    if (!Array.isArray(game.codex.seenItems)) {
+      // 前の版のセーブ: 今持っている道具と、最初の水薬を手にしたことにする
+      game.codex.seenItems = ['potion', ...Object.keys(game.bag.items).filter((id) => ITEMS[id])];
+    }
+    if (!Array.isArray(game.codex.seenEnemies)) {
+      // 前の版のセーブ: 倒した敵とボスは出会ったことにする
+      const seen = new Set();
+      Object.values(MAPS).forEach((map) => map.enemies.forEach((sym) => {
+        const beaten = (game.defeatedEnemies[map.id] && game.defeatedEnemies[map.id][sym.id]) || game.flags.bosses[sym.id];
+        if (beaten) (ENCOUNTER_GROUPS[sym.group] || []).forEach((id) => seen.add(id));
+      }));
+      game.codex.seenEnemies = [...seen];
+    }
     if (!Array.isArray(game.exploreLogs)) game.exploreLogs = def.exploreLogs;
     if (!game.battle || typeof game.battle !== 'object') game.battle = null;
 
@@ -219,12 +232,12 @@
 
     const wInst = getEquippedWeapon(member);
     const wDef = wInst ? WEAPONS[wInst.defId] : null;
-    const favMult = wDef && isFavWeapon(member, wDef) ? 1.25 : 1.0;
+    const favMult = wDef && isFavWeapon(member, wDef) ? RULES.favMult : 1.0;
 
-    // Unarmed falls back to 80% of baseAtk (never helpless)
+    // 素手でも戦える（力の一定割合）
     const totalAtk = wDef
       ? baseAtk + Math.ceil(wDef.atk * favMult)
-      : Math.max(2, Math.floor(baseAtk * 0.8));
+      : Math.max(2, Math.floor(baseAtk * RULES.unarmedRate));
     const totalMatk = wDef
       ? baseMatk + Math.ceil(wDef.matk * favMult)
       : baseMatk;
@@ -246,6 +259,7 @@
   function addItemToBag(itemId, qty = 1) {
     if (!ITEMS[itemId]) return;
     game.bag.items[itemId] = (game.bag.items[itemId] || 0) + qty;
+    if (!game.codex.seenItems.includes(itemId)) game.codex.seenItems.push(itemId);
   }
 
   function nextLevelExp(lv) {
@@ -278,7 +292,7 @@
     game.bag.weapons = game.bag.weapons.filter((w) => w.uid !== wInst.uid);
     member.weaponUid = null;
 
-    const favMult = isFavWeapon(member, wDef) ? 1.25 : 1.0;
+    const favMult = isFavWeapon(member, wDef) ? RULES.favMult : 1.0;
     const hasSmith = hasTrait(member, 'trait_smith');
     const smithAdd = hasSmith ? 1 : 0;
 
@@ -601,6 +615,10 @@
       };
     });
 
+    groupIds.forEach((id) => {
+      if (!game.codex.seenEnemies.includes(id)) game.codex.seenEnemies.push(id);
+    });
+
     const openLog = enemySym.isBoss
       ? { text: `${enemySym.label} が立ちはだかった！`, cls: 'danger' }
       : enemySym.strong
@@ -782,7 +800,7 @@
     }
     const target = targets[Math.floor(Math.random() * targets.length)];
     const st = getMemberStats(target);
-    let dmg = Math.max(1, foe.atk - Math.floor(st.def * 0.55) + Math.floor(Math.random() * 3) - 1);
+    let dmg = Math.max(1, foe.atk - Math.floor(st.def * RULES.takenDefFactor) + Math.floor(Math.random() * 3) - 1);
 
     // Passive guard trait
     if (hasTrait(target, 'trait_guard_aura')) {
@@ -811,14 +829,14 @@
     const wDef = st.wDef;
     const isShatter = !!(wInst && wInst.dur === 1 && (opts.usesDurability !== false));
 
-    const defFactor = opts.pierce ? 0.15 : opts.hybrid ? 0.3 : 0.45;
+    const defFactor = opts.pierce ? RULES.pierceDefFactor : opts.hybrid ? RULES.hybridDefFactor : RULES.defFactor;
     // hybrid（炎槍など）は力と魔力の両方が威力になる
     const power = opts.hybrid ? st.atk + st.matk : st.atk;
     let raw = power * mult - foe.def * defFactor + Math.floor(Math.random() * 3);
 
-    const critChance = 0.08 + (opts.critBonus || 0) + (hasTrait(attacker, 'trait_fang') ? 0.15 : 0);
+    const critChance = RULES.critRate + (opts.critBonus || 0) + (hasTrait(attacker, 'trait_fang') ? 0.15 : 0);
     const isCrit = Math.random() < critChance;
-    if (isCrit) raw *= 1.5;
+    if (isCrit) raw *= RULES.critMult;
 
     if (isShatter) {
       let sMult = wDef.shatterMult || 1.7;
@@ -932,7 +950,7 @@
       addBattleLog(`${actorName} は ${sk.name} を唱えた！`, 'accent');
       targets.forEach((foe) => {
         if (!foe || foe.hp <= 0) return;
-        const dmg = Math.max(1, Math.round(st.matk * sk.power + (sk.flat || 0) - foe.def * 0.25 + Math.random() * 3));
+        const dmg = Math.max(1, Math.round(st.matk * sk.power + (sk.flat || 0) - foe.def * RULES.magicDefFactor + Math.random() * 3));
         applyDamageToFoe(foe, dmg, '');
       });
     } else {
@@ -1013,7 +1031,7 @@
       renderBattle();
       return;
     }
-    if (Math.random() < 0.65) {
+    if (Math.random() < RULES.fleeRate) {
       addExploreLog(`${battle.sourceSymbol.label} からうまく逃げ切った。`, 'muted');
       endBattle();
     } else {
@@ -1039,7 +1057,7 @@
       if (f.dropWeapon && Math.random() < f.dropRate) {
         addWeaponToBag(f.dropWeapon);
         rewardLogs.push(`${WEAPONS[f.dropWeapon].name} を拾った！`);
-      } else if (f.dropItem && Math.random() < 0.28) {
+      } else if (f.dropItem && Math.random() < RULES.itemDropRate) {
         addItemToBag(f.dropItem, 1);
         rewardLogs.push(`${ITEMS[f.dropItem].name} を拾った！`);
       }
@@ -1627,62 +1645,13 @@
     renderBag();
   }
 
-  function openCodexModal() {
-    const cards = Object.values(WEAPONS).map((w) => {
-      const seen = game.codex.seenWeapons.includes(w.id);
-      const counts = game.party.map((m) => {
-        const cnt = m.brokenCounts[w.id] || 0;
-        return `${CHARACTER_DEFS[m.id].name}:${cnt}`;
-      }).join(' / ');
-      const anyBroken = game.party.some((m) => (m.brokenCounts[w.id] || 0) > 0);
-
-      if (!seen && !anyBroken) {
-        return `<div class="card"><div class="card-row"><strong>???</strong><span class="pill">${KIND_LABELS[w.kind]}</span></div><div class="list-btn-sub">まだ手にしたことのない武器。</div></div>`;
-      }
-      return `
-        <div class="card">
-          <div class="card-row">
-            <strong>${iconSvg(w.icon)} ${esc(w.name)} <span class="pill">${KIND_LABELS[w.kind]}</span></strong>
-            <span class="pill accent">${anyBroken ? '記憶刻済' : '未破壊'}</span>
-          </div>
-          <div class="list-btn-sub">${esc(w.desc)}</div>
-          <div class="list-btn-sub">破壊回数（${esc(counts)}）${w.learnSkill ? ` ｜ 技: ${SKILLS[w.learnSkill].name}` : ''}${w.learnTrait ? ` ｜ 特性: ${w.learnTrait.name}` : ''}</div>
-        </div>
-      `;
-    }).join('');
-
-    // 上位の記憶: 組み合わせの武器は、手にしたことがあれば名前を見せる
-    const comboCards = COMBOS.map((c) => {
-      const learnedBy = game.party.filter((m) => isComboMet(m, c)).map((m) => CHARACTER_DEFS[m.id].name);
-      // まだ手にしていない武器は、種類だけを手がかりに見せる
-      const wNames = c.weapons.map((w) => (game.codex.seenWeapons.includes(w)
-        ? WEAPONS[w].name
-        : `???（${KIND_LABELS[WEAPONS[w].kind]}）`));
-      const reward = c.skill ? SKILLS[c.skill] : c.trait;
-      const kind = c.skill ? '技' : '特性';
-      if (learnedBy.length === 0) {
-        return `
-          <div class="card">
-            <div class="card-row"><strong>${kind}「???」</strong><span class="pill">未習得</span></div>
-            <div class="list-btn-sub">${wNames.map(esc).join(' と ')} の記憶を、同じ者が重ねると閃く。</div>
-          </div>
-        `;
-      }
-      return `
-        <div class="card">
-          <div class="card-row"><strong>${kind}「${esc(reward.name)}」</strong><span class="pill accent">習得: ${esc(learnedBy.join('・'))}</span></div>
-          <div class="list-btn-sub">${esc(reward.desc)}</div>
-          <div class="list-btn-sub">${wNames.map(esc).join(' と ')} の記憶</div>
-        </div>
-      `;
-    }).join('');
-
-    openModal(`鍛冶の記憶帳（累計破壊 ${game.codex.brokenTotal} 本）`, `
-      <strong>武器の記憶</strong>
-      ${cards}
-      <strong>上位の記憶（2本の武器を同じ者が壊すと閃く）</strong>
-      ${comboCards}
-    `);
+  // 図鑑（中身は js/codex.js）。タブを切り替えても、同じダイアログの中で描き直す
+  function openCodexModal(tab = 'weapons') {
+    openModal(`図鑑（壊した武器 ${game.codex.brokenTotal} 本）`, window.Codex.render(tab, game));
+    $('modal-body').scrollTop = 0;
+    $('modal-body').querySelectorAll('[data-cx-tab]').forEach((btn) => {
+      btn.onclick = () => openCodexModal(btn.dataset.cxTab);
+    });
   }
 
   function openSettingsModal() {

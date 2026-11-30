@@ -756,7 +756,23 @@
     }
   };
 
+  // 戦闘・成長の決まった数値（ゲーム本体と図鑑の両方がここを読む）
+  const RULES = {
+    favMult: 1.25,          // 得意武器の威力と、壊したときの強化の倍率
+    unarmedRate: 0.8,       // 素手の攻撃力（力に対する割合）
+    critRate: 0.08,         // 会心の確率
+    critMult: 1.5,          // 会心の倍率
+    fleeRate: 0.65,         // 逃げられる確率
+    itemDropRate: 0.28,     // 武器を落とさなかったとき、道具を落とす確率
+    defFactor: 0.45,        // 物理攻撃で敵の守りが効く割合
+    pierceDefFactor: 0.15,  // 守りを貫く技
+    hybridDefFactor: 0.3,   // 力と魔力の技
+    magicDefFactor: 0.25,   // 魔法
+    takenDefFactor: 0.55    // 敵の攻撃で、こちらの守りが効く割合
+  };
+
   window.GameData = {
+    RULES,
     KIND_LABELS,
     WEAPONS,
     ITEMS,

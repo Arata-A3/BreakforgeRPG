@@ -14,7 +14,7 @@
       if (th === 'light' || th === 'dark') document.documentElement.dataset.theme = th;
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="css/style.css?v=0.2">
+  <link rel="stylesheet" href="css/style.css?v=0.3">
 </head>
 <body>
   <div id="app">
@@ -28,7 +28,7 @@
           <span data-icon="coin"></span>
           <span id="ui-gold">0</span> G
         </span>
-        <button type="button" id="btn-version" class="version-btn">v0.2</button>
+        <button type="button" id="btn-version" class="version-btn">v0.3</button>
         <button type="button" id="btn-settings" class="icon-btn" aria-label="設定">
           <span data-icon="sliders"></span>
         </button>
@@ -80,7 +80,7 @@
             </button>
             <button type="button" class="menu-btn" id="btn-menu-codex">
               <span data-icon="book"></span>
-              <span>記憶帳</span>
+              <span>図鑑</span>
             </button>
           </div>
         </div>
@@ -135,9 +135,10 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="js/version-history.js?v=0.2"></script>
-  <script src="js/icons.js?v=0.2"></script>
-  <script src="js/data.js?v=0.2"></script>
-  <script src="js/app.js?v=0.2"></script>
+  <script src="js/version-history.js?v=0.3"></script>
+  <script src="js/icons.js?v=0.3"></script>
+  <script src="js/data.js?v=0.3"></script>
+  <script src="js/codex.js?v=0.3"></script>
+  <script src="js/app.js?v=0.3"></script>
 </body>
 </html>
