@@ -14,7 +14,7 @@
       if (th === 'light' || th === 'dark') document.documentElement.dataset.theme = th;
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="css/style.css?v=0.1">
+  <link rel="stylesheet" href="css/style.css?v=0.2">
 </head>
 <body>
   <div id="app">
@@ -28,7 +28,7 @@
           <span data-icon="coin"></span>
           <span id="ui-gold">0</span> G
         </span>
-        <button type="button" id="btn-version" class="version-btn">v0.1</button>
+        <button type="button" id="btn-version" class="version-btn">v0.2</button>
         <button type="button" id="btn-settings" class="icon-btn" aria-label="設定">
           <span data-icon="sliders"></span>
         </button>
@@ -52,6 +52,7 @@
             <span><i class="dot dot-hero"></i>一行</span>
             <span><i class="dot dot-npc"></i>人・施設</span>
             <span><i class="dot dot-enemy"></i>魔物</span>
+            <span><i class="dot dot-strong"></i>強敵</span>
             <span><i class="dot dot-chest"></i>宝・祠</span>
           </div>
         </div>
@@ -134,9 +135,9 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="js/version-history.js?v=0.1"></script>
-  <script src="js/icons.js?v=0.1"></script>
-  <script src="js/data.js?v=0.1"></script>
-  <script src="js/app.js?v=0.1"></script>
+  <script src="js/version-history.js?v=0.2"></script>
+  <script src="js/icons.js?v=0.2"></script>
+  <script src="js/data.js?v=0.2"></script>
+  <script src="js/app.js?v=0.2"></script>
 </body>
 </html>

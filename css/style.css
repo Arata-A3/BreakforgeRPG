@@ -316,6 +316,8 @@ button:disabled {
 .ent-chest { color: var(--warn); }
 .ent-camp { color: var(--warn); }
 .ent-portal { color: var(--mp); }
+.ent-portal.locked { color: var(--muted); }
+.ent-strong { color: var(--danger); filter: drop-shadow(0 0 2px rgba(224, 101, 101, 0.35)); }
 
 .map-legend {
   display: flex;
@@ -341,6 +343,7 @@ button:disabled {
 .dot-hero { background: var(--accent); }
 .dot-npc { background: var(--accent); opacity: 0.7; }
 .dot-enemy { background: var(--danger); }
+.dot-strong { background: transparent; border: 2px solid var(--danger); width: 9px; height: 9px; box-sizing: border-box; }
 .dot-chest { background: var(--warn); }
 
 /* Party Strip */

@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 const ROOT = path.resolve(import.meta.dirname, '..');
 const CHROME = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 const SHOT_DIR = process.argv[2] || null;
+const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8')).version;
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -142,6 +143,18 @@ class CDPClient {
   }
 }
 
+// セーブを入れた状態で開き直す（ページのスクリプトより先に入れる）
+async function loadSave(cdp, save) {
+  await cdp.send('Page.navigate', { url: 'about:blank' });
+  await new Promise((r) => setTimeout(r, 150));
+  const { identifier } = await cdp.send('Page.addScriptToEvaluateOnNewDocument', {
+    source: `localStorage.setItem('breakforge_rpg_save', ${JSON.stringify(JSON.stringify(save))});`
+  });
+  await cdp.send('Page.navigate', { url: cdp.baseUrl });
+  await new Promise((r) => setTimeout(r, 600));
+  await cdp.send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+}
+
 async function runE2E() {
   const { server, url } = await startServer();
   const { proc, pageWsUrl } = await launchChrome();
@@ -156,6 +169,7 @@ async function runE2E() {
     });
     await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true });
 
+    cdp.baseUrl = url;
     await cdp.send('Page.navigate', { url });
     await new Promise((r) => setTimeout(r, 700));
 
@@ -177,7 +191,7 @@ async function runE2E() {
     `);
     assert.equal(initCheck.title, 'BreakforgeRPG');
     assert.equal(initCheck.h1, 'BreakforgeRPG');
-    assert.equal(initCheck.ver, 'v0.1');
+    assert.equal(initCheck.ver, 'v' + VERSION);
     assert.equal(initCheck.gold, '50');
     assert.equal(initCheck.area, 'はじまりの村 エルダ');
     assert.equal(initCheck.partyCount, 1);
@@ -198,7 +212,7 @@ async function runE2E() {
       const txt = dlg ? dlg.textContent : '';
       const open = !!(dlg && dlg.open);
       if (dlg) dlg.querySelector('.vh-close').click();
-      return { open, hasVer: txt.includes('v0.1') };
+      return { open, hasVer: txt.includes('v' + ${JSON.stringify(VERSION)}) };
     `);
     assert.equal(vhOk.open, true);
     assert.equal(vhOk.hasVer, true);
@@ -297,7 +311,117 @@ async function runE2E() {
       fs.writeFileSync(path.join(SHOT_DIR, 'shot_mobile_battle.png'), Buffer.from(shot2.data, 'base64'));
     }
 
-    // 6. Responsive viewports check (360x640, 844x390, 1366x768)
+    // 6. 戦闘の続きから再開 / 強敵から逃げられない / 回復は倒れた仲間に効かない / 蘇り
+    await loadSave(cdp, {
+      pos: { mapId: 'meadow', x: 3, y: 5 },
+      party: [
+        { id: 'hero', lv: 1, exp: 0, hp: 0, mp: 0, weaponUid: null },
+        { id: 'lila', lv: 3, exp: 0, hp: 30, mp: 30, weaponUid: null, skills: ['healing_light', 'revive_prayer'] }
+      ],
+      bag: { nextUid: 5, weapons: [], items: {} },
+      battle: {
+        sourceMapId: 'meadow', symbolId: 'm_e3', selectedFoeIdx: 0,
+        foes: [{ uid: 0, defId: 'goblin', name: '野良ゴブリン', art: 'goblin', isBoss: false, hp: 30, maxHp: 32, atk: 1, def: 2, spd: 1, exp: 14, gold: 20, actions: 1 }],
+        turnQueue: [{ side: 'ally', id: 'lila', spd: 99 }],
+        guardState: {}, partyGuardMult: 1, endured: [], logs: [{ text: '前の戦い', cls: '' }]
+      }
+    });
+    const resumeTest = await cdp.eval(`
+      const q = (s) => document.querySelector(s);
+      const inBattle = !q('#battle-view').hidden;
+      const resumed = q('#battle-log').textContent.includes('続きから再開');
+      const banner1 = q('#battle-turn-banner').textContent;
+      q('#cmd-flee').click();
+      await new Promise(r => setTimeout(r, 50));
+      const fleeBlocked = q('#battle-log').textContent.includes('逃げられない') && !q('#battle-view').hidden;
+      const banner2 = q('#battle-turn-banner').textContent;
+      q('#cmd-skill').click();
+      q('[data-use-skill="healing_light"]').click();
+      const healDeadDisabled = q('[data-target-ally="hero"]').disabled;
+      const healSelfEnabled = !q('[data-target-ally="lila"]').disabled;
+      q('#sub-back').click();
+      q('#cmd-skill').click();
+      q('[data-use-skill="revive_prayer"]').click();
+      const reviveSelfDisabled = q('[data-target-ally="lila"]').disabled;
+      q('[data-target-ally="hero"]').click();
+      await new Promise(r => setTimeout(r, 50));
+      const heroHp = document.querySelector('#battle-party .member-card .stat-hp').textContent;
+      return { inBattle, resumed, banner1, fleeBlocked, sameTurn: banner1 === banner2, healDeadDisabled, healSelfEnabled, reviveSelfDisabled, heroHp };
+    `);
+    assert.equal(resumeTest.inBattle, true, 'Saved battle was not resumed');
+    assert.equal(resumeTest.resumed, true, 'Resume log missing');
+    assert.ok(resumeTest.banner1.includes('リラ'), 'Resumed turn should be Lila: ' + resumeTest.banner1);
+    assert.equal(resumeTest.fleeBlocked, true, 'Flee from strong enemy should be blocked');
+    assert.equal(resumeTest.sameTurn, true, 'Blocked flee should not consume the turn');
+    assert.equal(resumeTest.healDeadDisabled, true, 'Heal should not target a fallen ally');
+    assert.equal(resumeTest.healSelfEnabled, true, 'Heal should target a standing ally');
+    assert.equal(resumeTest.reviveSelfDisabled, true, 'Revive should not target a standing ally');
+    assert.ok(!resumeTest.heroHp.startsWith('HP 0/'), 'Revive did not work: ' + resumeTest.heroHp);
+    console.log('[PASS] Battle resume, strong-enemy flee block, heal/revive targeting');
+
+    // 7. 連続攻撃の砕撃は最後の一撃だけ / 2本目を壊して上位技を閃く
+    await loadSave(cdp, {
+      pos: { mapId: 'meadow', x: 3, y: 5 },
+      party: [{ id: 'seth', lv: 3, exp: 0, hp: 40, mp: 20, weaponUid: 1, skills: ['twin_fang'], brokenCounts: { yew_bow: 1 } }],
+      bag: { nextUid: 5, weapons: [{ uid: 1, defId: 'thief_dagger', dur: 1 }], items: {} },
+      battle: {
+        sourceMapId: 'meadow', symbolId: 'm_e1', selectedFoeIdx: 0,
+        foes: [{ uid: 0, defId: 'slime', name: '青スライム', art: 'slime', isBoss: false, hp: 999, maxHp: 999, atk: 1, def: 0, spd: 1, exp: 1, gold: 1, actions: 1 }],
+        turnQueue: [{ side: 'ally', id: 'seth', spd: 99 }],
+        guardState: {}, partyGuardMult: 1, endured: [], logs: []
+      }
+    });
+    const comboTest = await cdp.eval(`
+      document.getElementById('cmd-skill').click();
+      document.querySelector('[data-use-skill="twin_fang"]').click();
+      await new Promise(r => setTimeout(r, 50));
+      const lines = [...document.querySelectorAll('#battle-log .log-line')].map(p => p.textContent);
+      const save = JSON.parse(localStorage.getItem('breakforge_rpg_save'));
+      return {
+        shatterHits: lines.filter(l => l.startsWith('砕撃！')).length,
+        damageHits: lines.filter(l => l.includes('のダメージ') && l.includes('スライム')).length,
+        broke: lines.some(l => l.includes('砕け散った')),
+        combo: lines.some(l => l.includes('影縫いの雨')),
+        skills: save.party[0].skills
+      };
+    `);
+    assert.equal(comboTest.damageHits >= 2, true, 'Twin fang should hit twice');
+    assert.equal(comboTest.shatterHits, 1, 'Only the last hit should be a Shatter');
+    assert.equal(comboTest.broke, true, 'Weapon should break');
+    assert.equal(comboTest.combo, true, 'Combo skill should be learned');
+    assert.ok(comboTest.skills.includes('shadow_volley'), 'Combo skill not saved');
+    console.log('[PASS] Multi-hit Shatter only on last hit & combo skill learning');
+
+    // 8. 古祠の北の扉は、巨像を倒すまで開かない
+    await loadSave(cdp, { pos: { mapId: 'shrine', x: 6, y: 1 }, flags: { chests: {}, recruited: { hero: true }, bosses: {} } });
+    const lockTest = await cdp.eval(`
+      document.querySelector('.dpad-btn[data-dir="0,-1"]').click();
+      await new Promise(r => setTimeout(r, 50));
+      return {
+        area: document.getElementById('ui-area-name').textContent,
+        log: document.getElementById('explore-log').textContent
+      };
+    `);
+    assert.equal(lockTest.area, '森の古祠', 'Locked door should not let the party through');
+    assert.ok(lockTest.log.includes('閉ざされている'), 'Locked door message missing');
+    await loadSave(cdp, { pos: { mapId: 'shrine', x: 6, y: 1 }, flags: { chests: {}, recruited: { hero: true }, bosses: { s_boss: true } } });
+    const openTest = await cdp.eval(`
+      const step = (dir, n) => { for (let i = 0; i < n; i++) document.querySelector('.dpad-btn[data-dir="' + dir + '"]').click(); };
+      step('0,-1', 1);
+      await new Promise(r => setTimeout(r, 50));
+      const town = document.getElementById('ui-area-name').textContent;
+      // 町の真ん中の池を避けて、北の坑道の入口へ
+      step('0,-1', 3); step('-1,0', 3); step('0,-1', 4); step('1,0', 3); step('0,-1', 2);
+      await new Promise(r => setTimeout(r, 50));
+      return { town, mine: document.getElementById('ui-area-name').textContent };
+    `);
+    assert.equal(openTest.town, '鉱夫の町 ガルナ', 'Door should open after the boss');
+    assert.equal(openTest.mine, '古坑道 上層', 'Town should lead to the mine');
+    const errs = cdp.events.filter((e) => e.method === 'Runtime.exceptionThrown');
+    assert.equal(errs.length, 0, 'Runtime exceptions occurred: ' + JSON.stringify(errs));
+    console.log('[PASS] Shrine door lock/unlock & mine access');
+
+    // 9. Responsive viewports check (360x640, 844x390, 1366x768)
     for (const [w, h, mobile, name] of [
       [360, 640, true, '360x640'],
       [844, 390, true, '844x390'],
