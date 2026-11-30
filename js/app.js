@@ -1,15 +1,18 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '0.1';
+  const APP_VERSION = '0.2';
   const SAVE_KEY = 'breakforge_rpg_save';
-  const SAVE_VERSION = 1;
+  const SAVE_VERSION = 2;
 
   const {
-    KIND_LABELS, WEAPONS, ITEMS, SKILLS, CHARACTER_DEFS,
+    KIND_LABELS, WEAPONS, ITEMS, SKILLS, COMBOS, CHARACTER_DEFS,
     ENEMIES, ENCOUNTER_GROUPS, MAPS
   } = window.GameData;
   const { iconSvg, enemySvg, hydrateIcons } = window.Icons;
+
+  const COMBO_SKILL_IDS = new Set(COMBOS.filter((c) => c.skill).map((c) => c.skill));
+  const comboTag = (skillId) => (COMBO_SKILL_IDS.has(skillId) ? ' <span class="pill accent">上位</span>' : '');
 
   let game = null;
   let battle = null;
@@ -64,14 +67,32 @@
       exploreLogs: [
         { text: '鍛冶の印を胸に、アレンの旅が始まった。', cls: 'accent' },
         { text: '村で話を聞いたり仲間を探したりしてから、東の草原へ向かおう。', cls: 'muted' }
-      ]
+      ],
+      // 戦闘の途中の状態（再読み込みしたら続きから再開する）
+      battle: null
     };
     return g;
   }
 
   // ---------- Save & Load ----------
+  function serializeBattle() {
+    return {
+      sourceMapId: battle.sourceMapId,
+      symbolId: battle.sourceSymbol.id,
+      foes: battle.foes,
+      selectedFoeIdx: battle.selectedFoeIdx,
+      // 行動中の者を先頭に戻しておき、再開したらその者の手番から始める
+      turnQueue: battle.current ? [battle.current, ...battle.turnQueue] : battle.turnQueue.slice(),
+      guardState: battle.guardState,
+      partyGuardMult: battle.partyGuardMult,
+      endured: battle.endured,
+      logs: battle.logs.slice(-12)
+    };
+  }
+
   function saveGame(showNotify = false) {
     if (resetting || !game) return;
+    game.battle = battle ? serializeBattle() : null;
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify(game));
       if (showNotify) showToast('セーブしました');
@@ -102,10 +123,11 @@
     if (!game.codex) game.codex = def.codex;
     if (!Array.isArray(game.codex.seenWeapons)) game.codex.seenWeapons = [];
     if (!Array.isArray(game.exploreLogs)) game.exploreLogs = def.exploreLogs;
+    if (!game.battle || typeof game.battle !== 'object') game.battle = null;
 
+    game.party = game.party.filter((m) => m && CHARACTER_DEFS[m.id]);
+    if (game.party.length === 0) game.party = def.party;
     game.party.forEach((m) => {
-      const cdef = CHARACTER_DEFS[m.id];
-      if (!cdef) return;
       m.bonus = { maxHp: 0, maxMp: 0, atk: 0, matk: 0, def: 0, spd: 0, ...(m.bonus || {}) };
       if (!Array.isArray(m.skills)) m.skills = [];
       if (!Array.isArray(m.traits)) m.traits = [];
@@ -116,6 +138,10 @@
       const st = getMemberStats(m);
       m.hp = Math.max(0, Math.min(st.maxHp, Number(m.hp) || 0));
       m.mp = Math.max(0, Math.min(st.maxMp, Number(m.mp) || 0));
+      // 前の版で条件を満たしていた上位の記憶は、読み込んだときに習得させる
+      const logs = [];
+      learnCombos(m, logs);
+      logs.forEach((l) => addExploreLog(l.text, l.cls));
     });
     game.saveVersion = SAVE_VERSION;
   }
@@ -253,7 +279,7 @@
     member.weaponUid = null;
 
     const favMult = isFavWeapon(member, wDef) ? 1.25 : 1.0;
-    const hasSmith = member.traits.some((t) => t.id === 'trait_smith');
+    const hasSmith = hasTrait(member, 'trait_smith');
     const smithAdd = hasSmith ? 1 : 0;
 
     const statNames = { maxHp: '最大HP', maxMp: '最大MP', atk: '力', matk: '魔力', def: '守り', spd: '素早さ' };
@@ -277,9 +303,41 @@
       logs.push({ text: `${cdef.name} は 技「${SKILLS[wDef.learnSkill].name}」を習得した！`, cls: 'accent' });
     }
     if (wDef.learnTrait && !member.traits.some((t) => t.id === wDef.learnTrait.id)) {
-      member.traits.push(wDef.learnTrait);
+      member.traits.push({ ...wDef.learnTrait });
       logs.push({ text: `${cdef.name} は 特性「${wDef.learnTrait.name}」を習得した！`, cls: 'accent' });
     }
+    learnCombos(member, logs);
+
+    if (hasTrait(member, 'trait_afterglow') && member.hp > 0) {
+      const maxHp = getMemberStats(member).maxHp;
+      const heal = Math.max(1, Math.round(maxHp * 0.2));
+      member.hp = Math.min(maxHp, member.hp + heal);
+      logs.push({ text: `残光が ${cdef.name} を包み、HPが ${heal} 回復した。`, cls: 'heal' });
+    }
+  }
+
+  function hasTrait(member, traitId) {
+    return member.traits.some((t) => t.id === traitId);
+  }
+
+  function isComboMet(member, combo) {
+    return combo.weapons.every((w) => (member.brokenCounts[w] || 0) > 0);
+  }
+
+  // 2つの武器の記憶が重なったら、上位の技・特性を習得する
+  function learnCombos(member, logs) {
+    const name = CHARACTER_DEFS[member.id].name;
+    COMBOS.forEach((c) => {
+      if (!isComboMet(member, c)) return;
+      if (c.skill && !member.skills.includes(c.skill)) {
+        member.skills.push(c.skill);
+        logs.push({ text: `記憶が重なり、${name} は 上位技「${SKILLS[c.skill].name}」を閃いた！`, cls: 'accent' });
+      }
+      if (c.trait && !hasTrait(member, c.trait.id)) {
+        member.traits.push({ ...c.trait });
+        logs.push({ text: `記憶が重なり、${name} は 上位特性「${c.trait.name}」に目覚めた！`, cls: 'accent' });
+      }
+    });
   }
 
   // ---------- Map & Exploration ----------
@@ -297,9 +355,11 @@
     if (!map) return;
     if (!game.revealed[mapId]) game.revealed[mapId] = [];
     const set = new Set(game.revealed[mapId]);
+    // 灯りの届かない場所（dark）は、見える範囲が狭い
+    const reach = map.dark ? 2 : 3;
     for (let dy = -2; dy <= 2; dy++) {
       for (let dx = -2; dx <= 2; dx++) {
-        if (Math.abs(dx) + Math.abs(dy) > 3) continue;
+        if (Math.abs(dx) + Math.abs(dy) > reach) continue;
         const nx = cx + dx;
         const ny = cy + dy;
         if (nx >= 0 && nx < map.width && ny >= 0 && ny < map.height) {
@@ -314,6 +374,10 @@
     if (enemySym.isBoss && game.flags.bosses[enemySym.id]) return false;
     const defMap = game.defeatedEnemies[mapId];
     return !(defMap && defMap[enemySym.id]);
+  }
+
+  function isPortalOpen(portal) {
+    return !portal.requiresBoss || !!game.flags.bosses[portal.requiresBoss];
   }
 
   function getEnemyPos(enemySym) {
@@ -355,6 +419,11 @@
 
     // Check blocking NPC or active chest/enemy on target
     const targetEnt = findEntityAt(map, nx, ny);
+    if (targetEnt && targetEnt.kind === 'portal' && !isPortalOpen(targetEnt.data)) {
+      addExploreLog(targetEnt.data.lockedText || '先へは進めないようだ。', 'muted');
+      renderExplore();
+      return;
+    }
     if (targetEnt && targetEnt.kind === 'npc') {
       interactEntity(targetEnt);
       return;
@@ -430,6 +499,11 @@
   function interactEntity(ent) {
     if (ent.kind === 'portal') {
       const p = ent.data;
+      if (!isPortalOpen(p)) {
+        addExploreLog(p.lockedText || '先へは進めないようだ。', 'muted');
+        renderExplore();
+        return;
+      }
       game.pos = { mapId: p.toMap, x: p.toX, y: p.toY };
       // Reset roam positions on map entry
       MAPS[p.toMap].enemies.forEach((e) => { delete e._pos; });
@@ -522,29 +596,92 @@
         gold: edef.gold,
         dropWeapon: edef.dropWeapon,
         dropRate: edef.dropRate,
-        dropItem: edef.dropItem
+        dropItem: edef.dropItem,
+        actions: edef.actions || 1
       };
     });
 
-    battle = {
+    const openLog = enemySym.isBoss
+      ? { text: `${enemySym.label} が立ちはだかった！`, cls: 'danger' }
+      : enemySym.strong
+        ? { text: `手強い気配…！ ${enemySym.label} が現れた！`, cls: 'danger' }
+        : { text: `${enemySym.label} が現れた！`, cls: 'danger' };
+
+    battle = makeBattleState({
       sourceMapId: game.pos.mapId,
       sourceSymbol: enemySym,
       foes,
-      selectedFoeIdx: 0,
-      turnQueue: [],
+      logs: [openLog]
+    });
+    showBattleView();
+    nextBattleStep();
+    saveGame();
+  }
+
+  function makeBattleState(parts) {
+    return {
+      sourceMapId: parts.sourceMapId,
+      sourceSymbol: parts.sourceSymbol,
+      foes: parts.foes,
+      selectedFoeIdx: parts.selectedFoeIdx || 0,
+      turnQueue: parts.turnQueue || [],
+      current: null,       // 今手番の者（キューから取り出した項目）
       activeActor: null,
-      guardState: {},      // memberId -> mult
-      partyGuardMult: 1.0,
+      guardState: parts.guardState || {},      // memberId -> mult
+      partyGuardMult: parts.partyGuardMult || 1.0,
+      endured: parts.endured || [],            // 不屈で耐えた者（戦闘ごとに1回）
       subMode: null,       // null | 'skill' | 'skill_ally' | 'bag' | 'item_ally'
       pendingSkill: null,
       pendingItem: null,
-      logs: [{ text: `${enemySym.label} が現れた！`, cls: 'danger' }],
+      logs: parts.logs || [],
       busy: false
     };
+  }
 
+  function showBattleView() {
     $('explore-view').hidden = true;
     $('battle-view').hidden = false;
-    nextBattleStep();
+  }
+
+  // 保存してあった戦闘を続きから再開する。データが合わなければ捨てる
+  function restoreBattle(data) {
+    try {
+      const map = MAPS[data.sourceMapId];
+      const sym = map && map.enemies.find((e) => e.id === data.symbolId);
+      const foes = Array.isArray(data.foes) ? data.foes : [];
+      const valid = sym && foes.length > 0 && foes.every((f) => ENEMIES[f.defId] && Number.isFinite(f.hp))
+        && aliveMembersOf(game.party).length > 0;
+      if (!valid) {
+        game.battle = null;
+        return false;
+      }
+      const queue = Array.isArray(data.turnQueue)
+        ? data.turnQueue.filter((t) => t && (t.side === 'ally' || t.side === 'foe'))
+        : [];
+      battle = makeBattleState({
+        sourceMapId: data.sourceMapId,
+        sourceSymbol: sym,
+        foes,
+        selectedFoeIdx: Number(data.selectedFoeIdx) || 0,
+        turnQueue: queue,
+        guardState: data.guardState && typeof data.guardState === 'object' ? data.guardState : {},
+        partyGuardMult: Number(data.partyGuardMult) || 1.0,
+        endured: Array.isArray(data.endured) ? data.endured : [],
+        logs: [...(Array.isArray(data.logs) ? data.logs : []), { text: '戦いの続きから再開した。', cls: 'muted' }]
+      });
+      showBattleView();
+      nextBattleStep();
+      return true;
+    } catch (err) {
+      console.error(err);
+      battle = null;
+      game.battle = null;
+      return false;
+    }
+  }
+
+  function aliveMembersOf(party) {
+    return party.filter((m) => m.hp > 0);
   }
 
   function addBattleLog(text, cls = '') {
@@ -566,10 +703,18 @@
     const actors = [];
     aliveMembers().forEach((m) => {
       const st = getMemberStats(m);
-      actors.push({ side: 'ally', id: m.id, spd: st.spd + Math.random() * 2 });
+      if (hasTrait(m, 'trait_mana_spring') && m.mp < st.maxMp) {
+        m.mp = Math.min(st.maxMp, m.mp + 2);
+      }
+      const spd = st.spd + (hasTrait(m, 'trait_first_strike') ? 5 : 0);
+      actors.push({ side: 'ally', id: m.id, spd: spd + Math.random() * 2 });
     });
     aliveFoes().forEach((f) => {
       actors.push({ side: 'foe', uid: f.uid, spd: f.spd + Math.random() * 2 });
+      // 1ラウンドに2回動く敵（大きなボスなど）は、遅めの順番にもう1回入る
+      for (let i = 1; i < (f.actions || 1); i++) {
+        actors.push({ side: 'foe', uid: f.uid, spd: f.spd - 6 * i + Math.random() * 2 });
+      }
     });
     actors.sort((a, b) => b.spd - a.spd);
     battle.turnQueue = actors;
@@ -600,6 +745,7 @@
     }
 
     const next = battle.turnQueue.shift();
+    battle.current = next;
     if (next.side === 'ally') {
       const m = game.party.find((p) => p.id === next.id);
       if (!m || m.hp <= 0) {
@@ -612,6 +758,8 @@
       battle.subMode = null;
       battle.busy = false;
       renderBattle();
+      // 手番ごとに保存しておき、再読み込みで結果を引き直せないようにする
+      saveGame();
     } else {
       const foe = battle.foes.find((f) => f.uid === next.uid);
       if (!foe || foe.hp <= 0) {
@@ -637,7 +785,7 @@
     let dmg = Math.max(1, foe.atk - Math.floor(st.def * 0.55) + Math.floor(Math.random() * 3) - 1);
 
     // Passive guard trait
-    if (target.traits.some((t) => t.id === 'trait_guard_aura')) {
+    if (hasTrait(target, 'trait_guard_aura')) {
       dmg = Math.max(1, dmg - 1);
     }
     const gMult = battle.guardState[target.id] || 1.0;
@@ -646,6 +794,11 @@
     target.hp = Math.max(0, target.hp - dmg);
     const cname = CHARACTER_DEFS[target.id].name;
     addBattleLog(`${foe.name} の攻撃！ ${cname} に ${dmg} のダメージ！`);
+    if (target.hp === 0 && hasTrait(target, 'trait_iron_will') && !battle.endured.includes(target.id)) {
+      battle.endured.push(target.id);
+      target.hp = 1;
+      addBattleLog(`${cname} は不屈の心で踏みとどまった！`, 'accent');
+    }
     if (target.hp === 0) {
       addBattleLog(`${cname} は力尽きた…！`, 'danger');
     }
@@ -658,16 +811,18 @@
     const wDef = st.wDef;
     const isShatter = !!(wInst && wInst.dur === 1 && (opts.usesDurability !== false));
 
-    const defFactor = opts.pierce ? 0.15 : 0.45;
-    let raw = st.atk * mult - foe.def * defFactor + Math.floor(Math.random() * 3);
+    const defFactor = opts.pierce ? 0.15 : opts.hybrid ? 0.3 : 0.45;
+    // hybrid（炎槍など）は力と魔力の両方が威力になる
+    const power = opts.hybrid ? st.atk + st.matk : st.atk;
+    let raw = power * mult - foe.def * defFactor + Math.floor(Math.random() * 3);
 
-    const critChance = 0.08 + (opts.critBonus || 0);
+    const critChance = 0.08 + (opts.critBonus || 0) + (hasTrait(attacker, 'trait_fang') ? 0.15 : 0);
     const isCrit = Math.random() < critChance;
     if (isCrit) raw *= 1.5;
 
     if (isShatter) {
       let sMult = wDef.shatterMult || 1.7;
-      if (attacker.traits.some((t) => t.id === 'trait_shatter')) {
+      if (hasTrait(attacker, 'trait_shatter')) {
         sMult *= 1.25;
       }
       raw *= sMult;
@@ -729,6 +884,21 @@
     const actor = battle.activeActor;
     const sk = SKILLS[skillId];
     if (!sk || actor.mp < sk.mp) return;
+
+    // 対象の確認は MP を使う前に行う（回復で倒れた仲間が起き上がらないように）
+    let allyTarget = null;
+    if (sk.type === 'heal' || sk.type === 'revive') {
+      allyTarget = game.party.find((p) => p.id === allyTargetId) || (sk.type === 'heal' ? actor : null);
+      if (!allyTarget) return;
+      if (sk.type === 'heal' && allyTarget.hp <= 0) {
+        showToast('倒れた仲間には効きません');
+        return;
+      }
+      if (sk.type === 'revive' && allyTarget.hp > 0) {
+        showToast('倒れた仲間にだけ使えます');
+        return;
+      }
+    }
     actor.mp -= sk.mp;
 
     const actorName = CHARACTER_DEFS[actor.id].name;
@@ -741,11 +911,22 @@
       battle.partyGuardMult = Math.min(battle.partyGuardMult, sk.guardMult);
       addBattleLog(`${actorName} は ${sk.name} で仲間全体を護った！`, 'accent');
     } else if (sk.type === 'heal') {
-      const target = game.party.find((p) => p.id === allyTargetId) || actor;
+      const target = allyTarget;
       const tSt = getMemberStats(target);
       const healVal = Math.round(st.matk * sk.power + sk.flat);
       target.hp = Math.min(tSt.maxHp, target.hp + healVal);
       addBattleLog(`${actorName} の ${sk.name}！ ${CHARACTER_DEFS[target.id].name} のHPが ${healVal} 回復！`, 'heal');
+    } else if (sk.type === 'heal_all') {
+      const healVal = Math.round(st.matk * sk.power + sk.flat);
+      addBattleLog(`${actorName} の ${sk.name}！ 立っている仲間のHPが ${healVal} 回復！`, 'heal');
+      aliveMembers().forEach((m) => {
+        m.hp = Math.min(getMemberStats(m).maxHp, m.hp + healVal);
+      });
+    } else if (sk.type === 'revive') {
+      const target = allyTarget;
+      const tSt = getMemberStats(target);
+      target.hp = Math.max(1, Math.round(tSt.maxHp * sk.ratio));
+      addBattleLog(`${actorName} の ${sk.name}！ ${CHARACTER_DEFS[target.id].name} が立ち上がった！`, 'heal');
     } else if (sk.type === 'magic') {
       const targets = sk.target === 'all_enemies' ? aliveFoes() : [battle.foes[battle.selectedFoeIdx]];
       addBattleLog(`${actorName} は ${sk.name} を唱えた！`, 'accent');
@@ -759,6 +940,7 @@
       const targets = sk.target === 'all_enemies' ? aliveFoes() : [battle.foes[battle.selectedFoeIdx]];
       const hits = sk.hits || 1;
       const pierce = sk.type === 'phys_pierce';
+      const hybrid = sk.type === 'hybrid';
       const critBonus = sk.critBonus || 0;
       const willShatter = !!(sk.usesDurability && st.wInst && st.wInst.dur === 1);
       addBattleLog(`${actorName} の ${sk.name}${willShatter ? '【砕撃】' : ''}！`, willShatter ? 'accent' : '');
@@ -766,14 +948,22 @@
         if (!foe || foe.hp <= 0) return;
         for (let h = 0; h < hits; h++) {
           if (foe.hp <= 0) break;
+          // 連続攻撃で砕撃になるのは、武器が砕ける最後の一撃だけ
+          const isLastHit = h === hits - 1;
           const res = calcPhysicalDamage(actor, foe, sk.power, {
-            usesDurability: sk.usesDurability,
+            usesDurability: !!sk.usesDurability && isLastHit,
             pierce,
+            hybrid,
             critBonus
           });
-          applyDamageToFoe(foe, res.dmg, res.isCrit ? '会心！ ' : '');
+          const label = (res.isShatter ? '砕撃！ ' : '') + (res.isCrit ? '会心！ ' : '');
+          applyDamageToFoe(foe, res.dmg, label);
         }
       });
+      if (sk.type === 'phys_guard') {
+        battle.guardState[actor.id] = sk.guardMult;
+        addBattleLog(`${actorName} は剣を盾にして身を固めた。`, 'muted');
+      }
       if (sk.usesDurability && st.wInst) consumeWeaponDurability(actor);
     }
 
@@ -816,8 +1006,10 @@
 
   function cmdFlee() {
     if (!battle || battle.busy) return;
-    if (battle.sourceSymbol.isBoss) {
-      addBattleLog('強大な敵の気配に阻まれ、逃げられない！', 'danger');
+    if (battle.sourceSymbol.isBoss || battle.sourceSymbol.strong) {
+      addBattleLog(battle.sourceSymbol.isBoss
+        ? '強大な敵の気配に阻まれ、逃げられない！'
+        : '手強い相手に回り込まれていて、逃げられない！', 'danger');
       renderBattle();
       return;
     }
@@ -861,8 +1053,8 @@
 
     if (sym.isBoss) {
       game.flags.bosses[sym.id] = true;
-      game.flags.clearedArea1 = true;
-      rewardLogs.push('古祠の封印が解かれた！ ここから先の世界も、鍛え抜いた武器の記憶とともに歩み続けよう。');
+      if (sym.id === 's_boss') game.flags.clearedArea1 = true;
+      if (sym.clearText) rewardLogs.push(sym.clearText);
     }
 
     rewardLogs.forEach((t, i) => addExploreLog(t, i === 0 ? 'heal' : 'accent'));
@@ -993,13 +1185,17 @@
         } else if (ent) {
           let eCls = 'ent-npc';
           let eIcon = 'npc';
-          if (ent.kind === 'portal') { eCls = 'ent-portal'; eIcon = 'door'; }
+          if (ent.kind === 'portal') {
+            const open = isPortalOpen(ent.data);
+            eCls = open ? 'ent-portal' : 'ent-portal locked';
+            eIcon = open ? 'door' : 'lock';
+          }
           else if (ent.kind === 'chest') { eCls = 'ent-chest'; eIcon = 'chest'; }
           else if (ent.kind === 'camp') { eCls = 'ent-camp'; eIcon = 'flame'; }
           else if (ent.kind === 'npc') { eCls = 'ent-npc'; eIcon = ent.data.icon || 'npc'; }
           else if (ent.kind === 'enemy') {
-            eCls = ent.data.isBoss ? 'ent-boss' : 'ent-enemy';
-            eIcon = ent.data.isBoss ? 'crown' : 'skull';
+            eCls = ent.data.isBoss ? 'ent-boss' : ent.data.strong ? 'ent-strong' : 'ent-enemy';
+            eIcon = ent.data.isBoss ? 'crown' : ent.data.strong ? 'horns' : 'skull';
           }
           entHtml = `<span class="tile-entity ${eCls}">${iconSvg(eIcon)}</span>`;
         }
@@ -1091,7 +1287,7 @@
         return `
           <button type="button" class="list-btn" data-use-skill="${sid}" ${enough ? '' : 'disabled'}>
             <div>
-              <div><strong>${esc(sk.name)}</strong> <span class="pill">MP ${sk.mp}</span></div>
+              <div><strong>${esc(sk.name)}</strong> <span class="pill">MP ${sk.mp}</span>${comboTag(sid)}</div>
               <div class="list-btn-sub">${esc(sk.desc)}</div>
             </div>
           </button>
@@ -1106,11 +1302,14 @@
       const title = battle.subMode === 'skill_ally'
         ? `${SKILLS[battle.pendingSkill].name} の対象を選択`
         : `${ITEMS[battle.pendingItem].name} の対象を選択`;
+      const pendingSk = battle.subMode === 'skill_ally' ? SKILLS[battle.pendingSkill] : null;
       const list = game.party.map((m) => {
         const st = getMemberStats(m);
+        // 回復のわざは立っている仲間だけ、蘇りのわざは倒れた仲間だけを選べる
+        const blocked = pendingSk && (pendingSk.type === 'revive' ? m.hp > 0 : m.hp <= 0);
         return `
-          <button type="button" class="list-btn" data-target-ally="${m.id}">
-            <span><strong>${esc(CHARACTER_DEFS[m.id].name)}</strong></span>
+          <button type="button" class="list-btn" data-target-ally="${m.id}" ${blocked ? 'disabled' : ''}>
+            <span><strong>${esc(CHARACTER_DEFS[m.id].name)}</strong>${m.hp <= 0 ? ' <span class="pill">戦闘不能</span>' : ''}</span>
             <span class="list-btn-sub">HP ${m.hp}/${st.maxHp} / MP ${m.mp}/${st.maxMp}</span>
           </button>
         `;
@@ -1311,7 +1510,7 @@
     ].filter(Boolean).join(' / ') || 'なし';
 
     const skillsHtml = m.skills.length
-      ? m.skills.map((sid) => `<div class="card"><strong>${esc(SKILLS[sid].name)} <span class="pill">MP ${SKILLS[sid].mp}</span></strong><div class="list-btn-sub">${esc(SKILLS[sid].desc)}</div></div>`).join('')
+      ? m.skills.map((sid) => `<div class="card"><strong>${esc(SKILLS[sid].name)} <span class="pill">MP ${SKILLS[sid].mp}</span>${comboTag(sid)}</strong><div class="list-btn-sub">${esc(SKILLS[sid].desc)}</div></div>`).join('')
       : '<div class="card list-btn-sub">まだ技を習得していません。固有スキル付きの武器を使い切って壊すと習得できます。</div>';
 
     const traitsHtml = m.traits.length
@@ -1451,7 +1650,39 @@
         </div>
       `;
     }).join('');
-    openModal(`鍛冶の記憶帳（累計破壊 ${game.codex.brokenTotal} 本）`, cards);
+
+    // 上位の記憶: 組み合わせの武器は、手にしたことがあれば名前を見せる
+    const comboCards = COMBOS.map((c) => {
+      const learnedBy = game.party.filter((m) => isComboMet(m, c)).map((m) => CHARACTER_DEFS[m.id].name);
+      // まだ手にしていない武器は、種類だけを手がかりに見せる
+      const wNames = c.weapons.map((w) => (game.codex.seenWeapons.includes(w)
+        ? WEAPONS[w].name
+        : `???（${KIND_LABELS[WEAPONS[w].kind]}）`));
+      const reward = c.skill ? SKILLS[c.skill] : c.trait;
+      const kind = c.skill ? '技' : '特性';
+      if (learnedBy.length === 0) {
+        return `
+          <div class="card">
+            <div class="card-row"><strong>${kind}「???」</strong><span class="pill">未習得</span></div>
+            <div class="list-btn-sub">${wNames.map(esc).join(' と ')} の記憶を、同じ者が重ねると閃く。</div>
+          </div>
+        `;
+      }
+      return `
+        <div class="card">
+          <div class="card-row"><strong>${kind}「${esc(reward.name)}」</strong><span class="pill accent">習得: ${esc(learnedBy.join('・'))}</span></div>
+          <div class="list-btn-sub">${esc(reward.desc)}</div>
+          <div class="list-btn-sub">${wNames.map(esc).join(' と ')} の記憶</div>
+        </div>
+      `;
+    }).join('');
+
+    openModal(`鍛冶の記憶帳（累計破壊 ${game.codex.brokenTotal} 本）`, `
+      <strong>武器の記憶</strong>
+      ${cards}
+      <strong>上位の記憶（2本の武器を同じ者が壊すと閃く）</strong>
+      ${comboCards}
+    `);
   }
 
   function openSettingsModal() {
@@ -1551,7 +1782,11 @@
       if (skBtn) {
         const sid = skBtn.dataset.useSkill;
         const sk = SKILLS[sid];
-        if (sk.target === 'ally') {
+        if (sk.target === 'ally_dead' && !game.party.some((m) => m.hp <= 0)) {
+          showToast('倒れている仲間はいません');
+          return;
+        }
+        if (sk.target === 'ally' || sk.target === 'ally_dead') {
           battle.pendingSkill = sid;
           battle.subMode = 'skill_ally';
           renderBattle();
@@ -1627,6 +1862,7 @@
     }
     bindEvents();
     renderExplore();
+    if (game.battle) restoreBattle(game.battle);
   }
 
   init();

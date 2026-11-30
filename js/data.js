@@ -110,6 +110,57 @@
       learnSkill: 'earth_breaker',
       learnTrait: { id: 'trait_smith', name: '鍛冶の魂', desc: '武器を壊した際の能力上昇が追加で+1' },
       desc: '古代の鍛冶師が星鉄を打ったとされる槌。使い尽くした者へ、あらゆる武器の記憶を継ぐ力を与える。'
+    },
+    miner_pick: {
+      id: 'miner_pick', name: '坑夫のつるはし', kind: 'axe', icon: 'pick',
+      atk: 16, matk: 0, maxDur: 8, price: 240, shatterMult: 1.9,
+      breakBonus: { atk: 2, def: 1 },
+      learnSkill: 'rock_crush', learnTrait: null,
+      desc: '岩盤を穿ち続けた重いつるはし。刃が欠けるたびに、硬いものの割り方を腕が覚えていく。'
+    },
+    black_iron_sword: {
+      id: 'black_iron_sword', name: '黒鉄の剣', kind: 'sword', icon: 'sword',
+      atk: 18, matk: 0, maxDur: 12, price: 360, shatterMult: 1.8,
+      breakBonus: { atk: 2, maxHp: 4 },
+      learnSkill: 'cross_slash', learnTrait: null,
+      desc: 'ガルナの鉱石で鍛えた黒い刀身。重く粘り強いが、最後は澄んだ音を立てて折れる。'
+    },
+    starsteel_spear: {
+      id: 'starsteel_spear', name: '星鉄の槍', kind: 'spear', icon: 'spear',
+      atk: 19, matk: 0, maxDur: 10, price: 400, shatterMult: 1.8,
+      breakBonus: { atk: 1, spd: 2 },
+      learnSkill: null,
+      learnTrait: { id: 'trait_first_strike', name: '先駆け', desc: '行動の順番を決めるとき、素早さが5高いものとして扱われる' },
+      desc: '坑道の奥で見つかった星の欠片を穂先にした槍。折れる瞬間、誰よりも先に踏み出す感覚が残る。'
+    },
+    lantern_staff: {
+      id: 'lantern_staff', name: '灯火の杖', kind: 'staff', icon: 'staff',
+      atk: 5, matk: 17, maxDur: 8, price: 380, shatterMult: 1.8,
+      breakBonus: { matk: 2, maxMp: 3 },
+      learnSkill: 'thunder_chain', learnTrait: null,
+      desc: '坑夫の道を照らしてきたランタン付きの杖。燃え尽きる光が、走る雷の術に変わる。'
+    },
+    prayer_staff: {
+      id: 'prayer_staff', name: '祈りの錫杖', kind: 'staff', icon: 'staff',
+      atk: 4, matk: 14, maxDur: 6, price: 0, shatterMult: 1.6,
+      breakBonus: { matk: 1, maxMp: 4, maxHp: 2 },
+      learnSkill: 'revive_prayer', learnTrait: null,
+      desc: '落盤で倒れた坑夫たちを弔ってきた錫杖。鈴の音が、倒れた仲間を呼び戻す祈りを教える。'
+    },
+    mithril_bow: {
+      id: 'mithril_bow', name: '魔銀の弓', kind: 'bow', icon: 'bow',
+      atk: 20, matk: 3, maxDur: 9, price: 0, shatterMult: 1.9,
+      breakBonus: { atk: 1, spd: 2 },
+      learnSkill: 'arrow_rain', learnTrait: null,
+      desc: '鉱石ゴーレムの胸に埋まっていた魔銀で張られた弓。めったに手に入らない。'
+    },
+    volg_fang: {
+      id: 'volg_fang', name: '大蛇の黒牙', kind: 'dagger', icon: 'dagger',
+      atk: 26, matk: 6, maxDur: 4, price: 0, shatterMult: 2.6,
+      breakBonus: { atk: 2, spd: 2, maxHp: 5 },
+      learnSkill: null,
+      learnTrait: { id: 'trait_fang', name: '蛇の眼', desc: '会心の一撃が出る確率が15%上がる' },
+      desc: '坑道の主の牙。四度振るえば砕けるが、その一瞬は何よりも鋭い。'
     }
   };
 
@@ -196,8 +247,86 @@
       id: 'earth_breaker', name: '大地砕き', mp: 8, target: 'all_enemies', type: 'phys_pierce',
       power: 1.55, usesDurability: true,
       desc: '大地ごと敵全体を砕く古鍛冶の奥義（耐久-1）。'
+    },
+    rock_crush: {
+      id: 'rock_crush', name: '岩砕き', mp: 5, target: 'enemy', type: 'phys_pierce',
+      power: 1.8, usesDurability: true,
+      desc: '岩盤を割る要領で、硬い守りごと叩き砕く（耐久-1）。'
+    },
+    cross_slash: {
+      id: 'cross_slash', name: '十字斬り', mp: 7, target: 'enemy', type: 'phys_multi',
+      hits: 2, power: 1.0, usesDurability: true,
+      desc: '縦と横に続けて斬りつける2回攻撃（耐久-1）。'
+    },
+    thunder_chain: {
+      id: 'thunder_chain', name: '連鎖雷', mp: 10, target: 'all_enemies', type: 'magic',
+      power: 1.6, flat: 10, usesDurability: false,
+      desc: '敵から敵へ走る雷で、敵全体に魔法ダメージを与える。'
+    },
+    revive_prayer: {
+      id: 'revive_prayer', name: '蘇りの祈り', mp: 12, target: 'ally_dead', type: 'revive',
+      ratio: 0.4, usesDurability: false,
+      desc: '倒れた仲間1人を、最大HPの40%で立ち上がらせる。'
+    },
+    arrow_rain: {
+      id: 'arrow_rain', name: '矢の雨', mp: 7, target: 'all_enemies', type: 'phys',
+      power: 1.2, usesDurability: true,
+      desc: '空へ放った矢が降り注ぎ、敵全体を攻撃する（耐久-1）。'
+    },
+    // ---- 上位スキル（2つの武器の記憶を重ねて閃く） ----
+    aegis_slash: {
+      id: 'aegis_slash', name: '護剣一閃', mp: 6, target: 'enemy', type: 'phys_guard',
+      power: 1.5, guardMult: 0.5, usesDurability: true,
+      desc: '斬りつけながら身を固め、次の手番まで受けるダメージを半減する（耐久-1）。'
+    },
+    rending_quake: {
+      id: 'rending_quake', name: '断崖割り', mp: 9, target: 'enemy', type: 'phys_pierce',
+      power: 2.6, usesDurability: true,
+      desc: '崖ごと割るほどの渾身の一撃。守りを貫く（耐久-1）。'
+    },
+    flame_lance: {
+      id: 'flame_lance', name: '炎槍', mp: 8, target: 'enemy', type: 'hybrid',
+      power: 1.3, usesDurability: true,
+      desc: '炎をまとった突き。力と魔力の両方が威力になる（耐久-1）。'
+    },
+    mercy_rain: {
+      id: 'mercy_rain', name: '慈雨', mp: 9, target: 'all_allies', type: 'heal_all',
+      power: 1.0, flat: 12, usesDurability: false,
+      desc: '柔らかな光の雨で、立っている味方全員のHPを回復する。'
+    },
+    shadow_volley: {
+      id: 'shadow_volley', name: '影縫いの雨', mp: 7, target: 'enemy', type: 'phys_multi',
+      hits: 3, power: 0.75, usesDurability: true,
+      desc: '短剣と矢を織り交ぜた3回攻撃（耐久-1）。'
+    },
+    core_breaker: {
+      id: 'core_breaker', name: '芯砕き', mp: 10, target: 'enemy', type: 'phys_pierce',
+      power: 2.3, critBonus: 0.15, usesDurability: true,
+      desc: '鉱脈の芯を見抜くように急所を打ち砕く。守りを貫き、会心も出やすい（耐久-1）。'
     }
   };
+
+  // 上位の記憶: 同じキャラクターが両方の武器を1回以上壊すと閃く
+  const COMBOS = [
+    { id: 'c_aegis', weapons: ['iron_sword', 'guardian_blade'], skill: 'aegis_slash' },
+    { id: 'c_quake', weapons: ['woodcut_axe', 'berserk_axe'], skill: 'rending_quake' },
+    { id: 'c_flame', weapons: ['hunter_spear', 'ember_rod'], skill: 'flame_lance' },
+    { id: 'c_mercy', weapons: ['oak_staff', 'sunlight_staff'], skill: 'mercy_rain' },
+    { id: 'c_volley', weapons: ['thief_dagger', 'yew_bow'], skill: 'shadow_volley' },
+    { id: 'c_core', weapons: ['miner_pick', 'black_iron_sword'], skill: 'core_breaker' },
+    {
+      id: 'c_iron_will', weapons: ['rusty_sword', 'knight_lance'],
+      trait: { id: 'trait_iron_will', name: '不屈', desc: '戦闘ごとに1回、倒れるほどの攻撃をHP1で耐える' }
+    },
+    {
+      id: 'c_afterglow', weapons: ['crystal_dagger', 'forge_hammer'],
+      trait: { id: 'trait_afterglow', name: '残光', desc: '武器が砕けたとき、最大HPの20%を回復する' }
+    },
+    {
+      id: 'c_mana_spring', weapons: ['lantern_staff', 'prayer_staff'],
+      trait: { id: 'trait_mana_spring', name: '魔泉', desc: '戦闘中、毎ラウンドの初めにMPが2回復する' }
+    }
+  ];
 
   const CHARACTER_DEFS = {
     hero: {
@@ -268,6 +397,31 @@
       id: 'boss_grana', name: '錆びた巨像・グラナ', art: 'golem', isBoss: true,
       maxHp: 195, atk: 26, def: 8, spd: 6, exp: 120, gold: 250,
       dropWeapon: 'forge_hammer', dropRate: 1.0, dropItem: 'hi_potion'
+    },
+    cave_bat: {
+      id: 'cave_bat', name: '坑道コウモリ', art: 'bat',
+      maxHp: 52, atk: 22, def: 4, spd: 16, exp: 34, gold: 36,
+      dropWeapon: null, dropRate: 0, dropItem: 'mana_drop'
+    },
+    kobold: {
+      id: 'kobold', name: '坑掘りコボルド', art: 'kobold',
+      maxHp: 70, atk: 25, def: 8, spd: 9, exp: 42, gold: 50,
+      dropWeapon: 'miner_pick', dropRate: 0.12, dropItem: 'potion'
+    },
+    rock_lizard: {
+      id: 'rock_lizard', name: '岩肌トカゲ', art: 'lizard',
+      maxHp: 100, atk: 31, def: 12, spd: 7, exp: 56, gold: 60,
+      dropWeapon: 'black_iron_sword', dropRate: 0.08, dropItem: 'hi_potion'
+    },
+    ore_golem: {
+      id: 'ore_golem', name: '鉱石ゴーレム', art: 'golem',
+      maxHp: 170, atk: 36, def: 16, spd: 5, exp: 90, gold: 95,
+      dropWeapon: 'mithril_bow', dropRate: 0.08, dropItem: 'hi_potion'
+    },
+    boss_volg: {
+      id: 'boss_volg', name: '黒鉄の大蛇・ヴォルグ', art: 'serpent', isBoss: true, actions: 2,
+      maxHp: 520, atk: 34, def: 12, spd: 11, exp: 420, gold: 600,
+      dropWeapon: 'volg_fang', dropRate: 1.0, dropItem: null
     }
   };
 
@@ -279,7 +433,13 @@
     forest_wisp: ['wisp', 'wolf'],
     forest_heavy: ['hobgoblin', 'wisp'],
     shrine_guard: ['hobgoblin', 'hobgoblin'],
-    shrine_boss: ['boss_grana', 'wisp']
+    shrine_boss: ['boss_grana', 'wisp'],
+    mine_bats: ['cave_bat', 'cave_bat', 'cave_bat'],
+    mine_kobold: ['kobold', 'cave_bat'],
+    mine_lizards: ['rock_lizard', 'rock_lizard'],
+    mine_mix: ['kobold', 'rock_lizard'],
+    mine_golem: ['ore_golem', 'kobold'],
+    mine_boss: ['boss_volg']
   };
 
   // Map tile legend:
@@ -365,7 +525,7 @@
       enemies: [
         { id: 'm_e1', x: 4, y: 5, group: 'meadow_weak', label: '青スライム', roam: true },
         { id: 'm_e2', x: 9, y: 4, group: 'meadow_mix', label: 'ゴブリン', roam: true },
-        { id: 'm_e3', x: 11, y: 8, group: 'meadow_strong', label: 'ゴブリンの群れ', roam: true }
+        { id: 'm_e3', x: 11, y: 8, group: 'meadow_strong', label: 'ゴブリンの群れ', roam: true, strong: true }
       ]
     },
 
@@ -415,7 +575,7 @@
       enemies: [
         { id: 'f_e1', x: 5, y: 6, group: 'forest_wolf', label: '霧森の狼', roam: true },
         { id: 'f_e2', x: 10, y: 5, group: 'forest_wisp', label: '鬼火と狼', roam: true },
-        { id: 'f_e3', x: 7, y: 3, group: 'forest_heavy', label: '重装ゴブリン隊', roam: false }
+        { id: 'f_e3', x: 7, y: 3, group: 'forest_heavy', label: '重装ゴブリン隊', roam: false, strong: true }
       ]
     },
 
@@ -423,7 +583,7 @@
       id: 'shrine', name: '森の古祠', typeLabel: '遺跡', safe: false,
       width: 13, height: 13,
       rows: [
-        '#############',
+        '######=######',
         '#...=====...#',
         '#...=...=...#',
         '#.#.=.#...#.#',
@@ -438,7 +598,11 @@
         '######.######'
       ],
       portals: [
-        { x: 6, y: 12, toMap: 'forest', toX: 7, toY: 1, label: '霧の深森へ戻る' }
+        { x: 6, y: 12, toMap: 'forest', toX: 7, toY: 1, label: '霧の深森へ戻る' },
+        {
+          x: 6, y: 0, toMap: 'mine_town', toX: 6, toY: 9, label: '鉱夫の町ガルナへ',
+          requiresBoss: 's_boss', lockedText: '古い石の扉が固く閉ざされている。祭壇の巨像と関わりがありそうだ。'
+        }
       ],
       npcs: [
         {
@@ -456,8 +620,138 @@
         { id: 's_camp_1', x: 8, y: 10, name: '古祠の篝火' }
       ],
       enemies: [
-        { id: 's_e1', x: 6, y: 7, group: 'shrine_guard', label: '古祠の番兵', roam: false },
-        { id: 's_boss', x: 6, y: 2, group: 'shrine_boss', label: '錆びた巨像・グラナ', roam: false, isBoss: true }
+        { id: 's_e1', x: 6, y: 7, group: 'shrine_guard', label: '古祠の番兵', roam: false, strong: true },
+        {
+          id: 's_boss', x: 6, y: 2, group: 'shrine_boss', label: '錆びた巨像・グラナ', roam: false, isBoss: true,
+          clearText: '巨像が崩れ落ちると、祭壇の奥で北へ続く石の扉が重い音を立てて開いた。'
+        }
+      ]
+    },
+
+    mine_town: {
+      id: 'mine_town', name: '鉱夫の町 ガルナ', typeLabel: '町', safe: true,
+      width: 13, height: 11,
+      rows: [
+        '######=######',
+        '#....===....#',
+        '#..=======..#',
+        '#..=.....=..#',
+        '#..=.~~~.=..#',
+        '#..=.....=..#',
+        '#..=======..#',
+        '#.....=.....#',
+        '#.T...=...T.#',
+        '#.....=.....#',
+        '######=######'
+      ],
+      portals: [
+        { x: 6, y: 10, toMap: 'shrine', toX: 6, toY: 1, label: '森の古祠へ戻る' },
+        { x: 6, y: 0, toMap: 'mine_b1', toX: 7, toY: 11, label: '古坑道へ' }
+      ],
+      npcs: [
+        {
+          id: 'garna_inn', x: 2, y: 3, name: '宿屋「坑灯亭」', icon: 'inn', kind: 'inn',
+          cost: 30, text: '「坑道帰りかい？ 煤を落として、ゆっくり眠っていきな。30Gだよ。」'
+        },
+        {
+          id: 'garna_shop', x: 10, y: 3, name: 'ガルナ武具店', icon: 'anvil', kind: 'shop',
+          stockWeapons: ['miner_pick', 'black_iron_sword', 'starsteel_spear', 'lantern_staff', 'berserk_axe', 'knight_lance', 'ember_rod'],
+          stockItems: ['potion', 'hi_potion', 'mana_drop', 'revive_leaf'],
+          text: '「ここの鉱石で打った武器は重いが粘る。もっとも、どうせお前さんは壊すんだろう？」'
+        },
+        {
+          id: 'garna_foreman', x: 4, y: 8, name: '鉱夫長ドルン', icon: 'npc', kind: 'talk',
+          text: '「北の古坑道の奥に、黒鉄を喰らう大蛇が棲みついちまった。おかげで町は火が消えたようだ。奥は灯りが届かねえ、足元に気をつけな。」'
+        },
+        {
+          id: 'garna_smith', x: 8, y: 5, name: '老鍛冶ハガネ', icon: 'npc', kind: 'talk',
+          text: '「武器の記憶ってのは重なるもんでな。剣と盾剣、斧と斧、槍と火の杖……性質の違う二本を同じ手で壊し切ったとき、ひとつ上の技が閃くことがある。記憶帳をよく見ておけ。」'
+        }
+      ],
+      chests: [
+        { id: 'mt_chest_1', x: 1, y: 1, rewardType: 'gold', amount: 120, label: '120 G' }
+      ],
+      camps: [],
+      enemies: []
+    },
+
+    mine_b1: {
+      id: 'mine_b1', name: '古坑道 上層', typeLabel: '坑道', safe: false,
+      width: 15, height: 13,
+      rows: [
+        '###############',
+        '#...#.....#...#',
+        '#.=.#.===.#.=.#',
+        '#.=...=.=...=.#',
+        '#.=####.####=.#',
+        '#.=....=....=.#',
+        '#.####.=.####.#',
+        '#......=......#',
+        '#.##.#####.##.#',
+        '#.#...=.=...#.#',
+        '#...#.=.=.#...#',
+        '#.....=.=.....#',
+        '#######=#######'
+      ],
+      portals: [
+        { x: 7, y: 12, toMap: 'mine_town', toX: 6, toY: 1, label: '鉱夫の町ガルナへ戻る' },
+        { x: 13, y: 1, toMap: 'mine_b2', toX: 2, toY: 11, label: '古坑道 最深部へ' }
+      ],
+      npcs: [],
+      chests: [
+        { id: 'b1_chest_1', x: 1, y: 1, rewardType: 'weapon', rewardId: 'prayer_staff', label: '祈りの錫杖' },
+        { id: 'b1_chest_2', x: 5, y: 1, rewardType: 'item', rewardId: 'mana_drop', qty: 2, label: '星露の小瓶 x2' },
+        { id: 'b1_chest_3', x: 13, y: 9, rewardType: 'gold', amount: 150, label: '150 G' }
+      ],
+      camps: [
+        { id: 'b1_camp_1', x: 1, y: 11, name: '坑夫の休み場' }
+      ],
+      enemies: [
+        { id: 'b1_e1', x: 7, y: 9, group: 'mine_bats', label: 'コウモリの群れ', roam: true },
+        { id: 'b1_e2', x: 3, y: 5, group: 'mine_kobold', label: '坑掘りコボルド', roam: true },
+        { id: 'b1_e3', x: 11, y: 5, group: 'mine_kobold', label: '坑掘りコボルド', roam: true },
+        { id: 'b1_e4', x: 7, y: 3, group: 'mine_lizards', label: '岩肌トカゲのつがい', roam: false, strong: true }
+      ]
+    },
+
+    mine_b2: {
+      id: 'mine_b2', name: '古坑道 最深部', typeLabel: '坑道', safe: false, dark: true,
+      width: 15, height: 13,
+      rows: [
+        '###############',
+        '#.....===.....#',
+        '#.....===.....#',
+        '#..#...=...#..#',
+        '#..#.......#..#',
+        '###.##.=.##.###',
+        '#......=......#',
+        '#.~~~..=..~~~.#',
+        '#.~~~..=..~~~.#',
+        '#......=......#',
+        '#.###.===.###.#',
+        '#.....=.=.....#',
+        '###############'
+      ],
+      portals: [
+        { x: 1, y: 11, toMap: 'mine_b1', toX: 13, toY: 2, label: '古坑道 上層へ戻る' }
+      ],
+      npcs: [],
+      chests: [
+        { id: 'b2_chest_1', x: 1, y: 1, rewardType: 'item', rewardId: 'hi_potion', qty: 3, label: '上薬草の霊薬 x3' },
+        { id: 'b2_chest_2', x: 13, y: 1, rewardType: 'weapon', rewardId: 'starsteel_spear', label: '星鉄の槍' },
+        { id: 'b2_chest_3', x: 1, y: 9, rewardType: 'item', rewardId: 'revive_leaf', qty: 2, label: '命の若葉 x2' }
+      ],
+      camps: [
+        { id: 'b2_camp_1', x: 13, y: 11, name: '坑道の灯り' }
+      ],
+      enemies: [
+        { id: 'b2_e1', x: 4, y: 9, group: 'mine_mix', label: 'コボルドとトカゲ', roam: true },
+        { id: 'b2_e2', x: 11, y: 6, group: 'mine_bats', label: 'コウモリの群れ', roam: true },
+        { id: 'b2_e3', x: 7, y: 6, group: 'mine_golem', label: '鉱石ゴーレム', roam: false, strong: true },
+        {
+          id: 'b2_boss', x: 7, y: 2, group: 'mine_boss', label: '黒鉄の大蛇・ヴォルグ', roam: false, isBoss: true,
+          clearText: '大蛇が倒れ、坑道に静けさが戻った。ガルナの炉に、ふたたび火が入るだろう。この先の旅路は、まだ霧の向こうにある。'
+        }
       ]
     }
   };
@@ -467,6 +761,7 @@
     WEAPONS,
     ITEMS,
     SKILLS,
+    COMBOS,
     CHARACTER_DEFS,
     ENEMIES,
     ENCOUNTER_GROUPS,
