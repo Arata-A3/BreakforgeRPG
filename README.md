@@ -1,6 +1,6 @@
 # BreakforgeRPG
 
-スマホで遊べる、想像の余地を残した王道ファンタジー RPG（現在 v0.7 プロトタイプ）。
+スマホで遊べる、想像の余地を残した王道ファンタジー RPG（現在 v0.8 プロトタイプ）。
 武器の耐久値が尽きて壊れるたびに、壊したキャラクター自身が永続的な強化と新たな「わざ（スキル）」を獲得するシステムを核とする。
 
 ## 主な特徴
@@ -25,7 +25,7 @@ https://arata-a3.github.io/BreakforgeRPG/ （スマホはホーム画面に追�
 ## ファイル構成
 
 - [index.html](index.html) — メイン画面
-- [css/style.css](css/style.css) — ライト／ダーク／スマホ縦横対応スタイル
+- [css/style.css](css/style.css) — 見た目（ゲーム独自の色1種類）・スマホ縦横・PC 2列の配置
 - [js/data.js](js/data.js) — 武器・技・仲間・敵・4エリアのマップデータ
 - [js/icons.js](js/icons.js) — 細線 SVG アイコン・敵シルエット
 - [js/codex.js](js/codex.js) — 図鑑（data.js から逆引きして表示）

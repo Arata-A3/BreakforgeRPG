@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '0.7';
+  const APP_VERSION = '0.8';
   const SAVE_KEY = 'breakforge_rpg_save';
   const SAVE_VERSION = 2;
 
@@ -54,7 +54,7 @@
     hero.weaponUid = 1;
     const g = {
       saveVersion: SAVE_VERSION,
-      settings: { theme: 'auto', holdWalk: true },
+      settings: { holdWalk: true },
       pos: { mapId: 'village', x: 6, y: 5 },
       respawn: { mapId: 'village', x: 3, y: 3, label: 'エルダ村・炉端亭' },
       gold: 50,
@@ -110,7 +110,8 @@
   function sanitizeState() {
     const def = makeDefaultGame();
     if (!game.settings || typeof game.settings !== 'object') game.settings = def.settings;
-    if (!['auto', 'light', 'dark'].includes(game.settings.theme)) game.settings.theme = 'auto';
+    // 画面の明るさの設定は v0.8 でなくした（色はゲーム独自の1種類）
+    delete game.settings.theme;
     if (typeof game.settings.holdWalk !== 'boolean') game.settings.holdWalk = true;
     if (!game.pos || !MAPS[game.pos.mapId]) game.pos = def.pos;
     if (!game.respawn || !MAPS[game.respawn.mapId]) game.respawn = def.respawn;
@@ -189,19 +190,7 @@
     revealAround(game.pos.mapId, game.pos.x, game.pos.y);
   }
 
-  // ---------- Theme & Toast ----------
-  function applyTheme() {
-    const t = game.settings.theme;
-    if (t === 'light' || t === 'dark') {
-      document.documentElement.dataset.theme = t;
-    } else {
-      delete document.documentElement.dataset.theme;
-    }
-    const bg = getComputedStyle(document.body).getPropertyValue('--bg').trim() || '#12151b';
-    const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', bg);
-  }
-
+  // ---------- Toast ----------
   function showToast(msg) {
     const el = $('toast');
     el.textContent = msg;
@@ -1201,6 +1190,11 @@
     return p <= 25 ? 'hp-low' : p <= 50 ? 'hp-mid' : '';
   }
 
+  // 耐久の残り: 3分の1以下で橙
+  function durLevel(dur, maxDur) {
+    return dur / maxDur <= 1 / 3 ? 'dur-low' : '';
+  }
+
   function renderPartyStrip(container, activeMemberId = null) {
     let html = '';
     for (let i = 0; i < 4; i++) {
@@ -1214,25 +1208,36 @@
       const isActive = activeMemberId && activeMemberId === m.id;
       const cls = ['member-card', isActive ? 'active-turn' : '', m.hp <= 0 ? 'dead' : ''].filter(Boolean).join(' ');
       const wepLabel = st.wDef ? st.wDef.name : '素手';
-      const durText = st.wInst ? `耐${st.wInst.dur}` : '∞';
-      const durCls = st.wInst && st.wInst.dur === 1 ? 'dur-pill last-hit' : 'dur-pill';
-      const durDisplay = st.wInst && st.wInst.dur === 1 ? '砕撃可' : durText;
+      const lastHit = !!(st.wInst && st.wInst.dur === 1);
+      // 耐久: 名前と数字の行の下に、最大耐久の数で区切った目盛り。残り1は赤く「砕撃可」
+      const durNum = !st.wInst ? '<span class="dur-num muted">耐久なし</span>'
+        : lastHit ? '<span class="dur-num shatter">砕撃可</span>'
+          : `<span class="dur-num">耐久 ${st.wInst.dur}<small>/${st.wDef.maxDur}</small></span>`;
+      const durGauge = st.wInst
+        ? `<span class="dur-gauge ${lastHit ? 'last-hit' : durLevel(st.wInst.dur, st.wDef.maxDur)}" style="--segs:${st.wDef.maxDur}" role="meter" aria-label="耐久" aria-valuemin="0" aria-valuemax="${st.wDef.maxDur}" aria-valuenow="${st.wInst.dur}"><span class="dur-fill" style="width:${(st.wInst.dur / st.wDef.maxDur) * 100}%"></span></span>`
+        : '<span class="dur-gauge none"></span>';
 
       html += `
         <div class="${cls}">
           <div class="member-top">
             <span class="member-name">${esc(cdef.name)}</span>
-            <span class="member-side"><span class="stat-mp">MP ${m.mp}/${st.maxMp}</span><span class="member-lv">Lv.${m.lv}</span></span>
+            <span class="member-lv">Lv.${m.lv}</span>
           </div>
-          <div class="member-hp ${hpLevel(m.hp, st.maxHp)}" role="meter" aria-label="HP" aria-valuemin="0" aria-valuemax="${st.maxHp}" aria-valuenow="${m.hp}">
+          <div class="member-hp gauge-row ${hpLevel(m.hp, st.maxHp)}" role="meter" aria-label="HP" aria-valuemin="0" aria-valuemax="${st.maxHp}" aria-valuenow="${m.hp}">
             <span class="hp-label">HP</span>
             <span class="hp-bar"><span class="hp-fill" style="width:${hpPct(m.hp, st.maxHp)}%"></span></span>
             <span class="stat-hp">${m.hp}<small>/${st.maxHp}</small></span>
           </div>
-          <div class="member-weapon">
-            <span>${esc(wepLabel)}</span>
-            <span class="${durCls}">${durDisplay}</span>
+          <div class="member-mp gauge-row" role="meter" aria-label="MP" aria-valuemin="0" aria-valuemax="${st.maxMp}" aria-valuenow="${m.mp}">
+            <span class="mp-label">MP</span>
+            <span class="hp-bar mp-bar"><span class="hp-fill mp-fill" style="width:${hpPct(m.mp, st.maxMp)}%"></span></span>
+            <span class="stat-mp">${m.mp}<small>/${st.maxMp}</small></span>
           </div>
+          <div class="member-weapon">
+            <span class="wep-name">${esc(wepLabel)}</span>
+            ${durNum}
+          </div>
+          ${durGauge}
         </div>
       `;
     }
@@ -1753,16 +1758,7 @@
   }
 
   function openSettingsModal() {
-    const cur = game.settings.theme;
     const html = `
-      <div class="card">
-        <strong>画面の明るさ</strong>
-        <div class="tab-row">
-          <button type="button" class="tab-btn ${cur === 'auto' ? 'active' : ''}" data-set-theme="auto">端末に合わせる</button>
-          <button type="button" class="tab-btn ${cur === 'light' ? 'active' : ''}" data-set-theme="light">ライト</button>
-          <button type="button" class="tab-btn ${cur === 'dark' ? 'active' : ''}" data-set-theme="dark">ダーク</button>
-        </div>
-      </div>
       <div class="card">
         <strong>移動ボタンやマスの長押しで歩き続ける</strong>
         <div class="tab-row">
@@ -1780,14 +1776,6 @@
       </div>
     `;
     openModal('設定', html);
-    $('modal-body').querySelectorAll('[data-set-theme]').forEach((btn) => {
-      btn.onclick = () => {
-        game.settings.theme = btn.dataset.setTheme;
-        applyTheme();
-        saveGame();
-        openSettingsModal();
-      };
-    });
     $('modal-body').querySelectorAll('[data-set-hold]').forEach((btn) => {
       btn.onclick = () => {
         game.settings.holdWalk = btn.dataset.setHold === 'on';
@@ -1946,15 +1934,11 @@
     setInterval(() => saveGame(), 10000);
     window.addEventListener('beforeunload', () => saveGame());
     document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); });
-    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-      if (game && game.settings.theme === 'auto') applyTheme();
-    });
   }
 
   function init() {
     hydrateIcons(document);
     loadGame();
-    applyTheme();
     const verBtn = $('btn-version');
     verBtn.textContent = 'v' + APP_VERSION;
     if (window.VersionHistory) {
