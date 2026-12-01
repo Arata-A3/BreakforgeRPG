@@ -571,445 +571,1311 @@
 
   // Map tile legend:
   // '#' wall/cliff, 'T' tree, '~' water, '.' grass/floor, '=' road
+  // 場所の地図。world は地方をつなぐ地上の地図（zones で地方に分ける。gates はボスを倒すと開く門）
   const MAPS = {
-    village: {
-      id: 'village', name: 'はじまりの村 エルダ', typeLabel: '村', safe: true,
-      width: 13, height: 11,
-      rows: [
-        '#############',
-        '#..=======..#',
-        '#..=.....=..#',
-        '#..=...T.=..#',
-        '#====...=====',
-        '#..=.....=..#',
-        '#..=..~..=..#',
-        '#..=.....=..#',
-        '#..=======..#',
-        '#.....=.....#',
-        '#############'
+    "village": {
+      "id": "village",
+      "name": "はじまりの村 エルダ",
+      "typeLabel": "村",
+      "safe": true,
+      "width": 9,
+      "height": 7,
+      "recLevel": 1,
+      "entry": {
+        "x": 4,
+        "y": 5
+      },
+      "rows": [
+        "#########",
+        "#.......#",
+        "#.......#",
+        "#.......#",
+        "#.......#",
+        "#.......#",
+        "####=####"
       ],
-      portals: [
-        { x: 12, y: 4, toMap: 'meadow', toX: 1, toY: 5, label: 'エルダ草原へ' }
-      ],
-      npcs: [
+      "portals": [
         {
-          id: 'inn_elder', x: 3, y: 2, name: '宿屋「炉端亭」', icon: 'inn', kind: 'inn',
-          cost: 15, text: '「旅人さん、温かいシチューと寝床を用意してあるよ。15Gで休んでいくかい？」'
-        },
-        {
-          id: 'shop_smith', x: 9, y: 2, name: '鍛冶武器屋', icon: 'anvil', kind: 'shop',
-          stockWeapons: ['rusty_sword', 'iron_sword', 'guardian_blade', 'woodcut_axe', 'hunter_spear', 'oak_staff', 'thief_dagger', 'yew_bow'],
-          stockItems: ['potion', 'mana_drop', 'revive_leaf'],
-          text: '「使い潰してナンボだ！壊れた分だけお前さん自身が強くなるのが、この世界の流儀さ。」'
-        },
-        {
-          id: 'village_chief', x: 6, y: 2, name: '村長バルド', icon: 'npc', kind: 'talk',
-          text: '「東の草原を越えた先の霧森に、古い祠がある。かつての鍛冶の記憶を封じた巨像が暴れておるそうじゃ。」'
-        },
-        {
-          id: 'join_gard', x: 4, y: 7, name: '重戦士ガルド', icon: 'npc', kind: 'recruit',
-          charId: 'gard',
-          text: '「お前、武器を壊して強くなる『鍛冶の印』を持ってるのか？俺も連れて行け。斧でも槍でもへし折ってやる！」'
+          "x": 4,
+          "y": 6,
+          "toMap": "world",
+          "toX": 4,
+          "toY": 25,
+          "label": "エルダ地方へ出る"
         }
       ],
-      chests: [
-        { id: 'v_chest_1', x: 2, y: 8, rewardType: 'item', rewardId: 'potion', qty: 2, label: '薬草の水薬 x2' }
+      "npcs": [
+        {
+          "id": "inn_elder",
+          "x": 2,
+          "y": 2,
+          "name": "宿屋「炉端亭」",
+          "icon": "inn",
+          "kind": "inn",
+          "cost": 15,
+          "text": "「旅人さん、温かいシチューと寝床を用意してあるよ。15Gで休んでいくかい？」"
+        },
+        {
+          "id": "shop_smith",
+          "x": 4,
+          "y": 2,
+          "name": "鍛冶武器屋",
+          "icon": "anvil",
+          "kind": "shop",
+          "stockWeapons": [
+            "rusty_sword",
+            "iron_sword",
+            "guardian_blade",
+            "woodcut_axe",
+            "hunter_spear",
+            "oak_staff",
+            "thief_dagger",
+            "yew_bow"
+          ],
+          "stockItems": [
+            "potion",
+            "mana_drop",
+            "revive_leaf"
+          ],
+          "text": "「使い潰してナンボだ！壊れた分だけお前さん自身が強くなるのが、この世界の流儀さ。」"
+        },
+        {
+          "id": "village_chief",
+          "x": 6,
+          "y": 2,
+          "name": "村長バルド",
+          "icon": "npc",
+          "kind": "talk",
+          "text": "「東の草原を越えた先の霧森に、古い祠がある。かつての鍛冶の記憶を封じた巨像が暴れておるそうじゃ。」"
+        },
+        {
+          "id": "join_gard",
+          "x": 2,
+          "y": 4,
+          "name": "重戦士ガルド",
+          "icon": "npc",
+          "kind": "recruit",
+          "charId": "gard",
+          "text": "「お前、武器を壊して強くなる『鍛冶の印』を持ってるのか？俺も連れて行け。斧でも槍でもへし折ってやる！」"
+        }
       ],
-      camps: [],
-      enemies: []
+      "chests": [
+        {
+          "id": "v_chest_1",
+          "x": 6,
+          "y": 4,
+          "rewardType": "item",
+          "rewardId": "potion",
+          "qty": 2,
+          "label": "薬草の水薬 x2"
+        }
+      ],
+      "camps": [],
+      "enemies": []
     },
-
-    meadow: {
-      id: 'meadow', name: 'エルダ草原', typeLabel: '草原', safe: false,
-      width: 15, height: 12,
-      rows: [
-        '###############',
-        '#..T.......T..#',
-        '#....===......#',
-        '#...==.==..T..#',
-        '#..==...==....#',
-        '====.....======',
-        '#..~.......=..#',
-        '#..~~..T...=..#',
-        '#.....===..=..#',
-        '#..T..=.====..#',
-        '#.....=.......#',
-        '###############'
+    "world": {
+      "id": "world",
+      "name": "エルダ地方",
+      "typeLabel": "野",
+      "safe": false,
+      "width": 40,
+      "height": 30,
+      "recLevel": 1,
+      "entry": {
+        "x": 4,
+        "y": 25
+      },
+      "rows": [
+        "########################################",
+        "#~~~~~~~~=~~~~~~~~~##....#........#....#",
+        "#~~~~~~~~=~~~~~~~~~##......#........#..#",
+        "#::::::::::::::::::##........#........##",
+        "#::::::::=:::~~~:::##.#........#....=..#",
+        "#::::::::=:::~~~:T:##...#.=......#..=..#",
+        "#::T....:=:::::::::##.....=....~~~.#=..#",
+        "#::...T.:=:::::::::##.....=.#..~~~..=#.#",
+        "#::.....:==================...#.....=..#",
+        "#::::::::=::T....::##..#..=.....#...=..#",
+        "#::::::::=::...T.::##....#===========..#",
+        "#::=======::.....::##......#..=.....#..#",
+        "#::=T:::::::.....::##........#=.......##",
+        "#::::::T:::::::::::###########=#########",
+        "#::::::::::::::::::###########=#########",
+        "#~~~~~~~~~~~~~~~~~~~##########=#########",
+        "##############################=#########",
+        "#................T.....TT..T..=T...TT=.#",
+        "#.T.................T..TT...TT=.T=====.#",
+        "#.........T.===================..=T..T.#",
+        "#...........=.....T..TT...=T..T..=T...T#",
+        "#..T.....~~~=.......T..T..=T...TT=.T..T#",
+        "#........~~~=.......T...TT========..TT.#",
+        "#...=========......T.T..TT=..TT..T..TT.#",
+        "#...=.......=.........TT..=.~~~...TT..T#",
+        "#...=.......=.........TT..=T~~~T..TT...#",
+        "#...=.......=.......TT..T.=TT...TT..T..#",
+        "#....T......=====...TT=====..T..TT...TT#",
+        "#............T........T..TT...TT..T..TT#",
+        "########################################"
       ],
-      portals: [
-        { x: 0, y: 5, toMap: 'village', toX: 11, toY: 4, label: 'エルダ村へ戻る' },
-        { x: 14, y: 5, toMap: 'forest', toX: 1, toY: 6, label: '霧の深森へ' }
+      "zones": [
+        {
+          "id": "coast",
+          "name": "潮風の海岸",
+          "typeLabel": "海岸",
+          "rect": [
+            1,
+            1,
+            19,
+            14
+          ],
+          "recLevel": 11
+        },
+        {
+          "id": "mountain",
+          "name": "ガルナ山道",
+          "typeLabel": "山道",
+          "rect": [
+            20,
+            1,
+            38,
+            14
+          ],
+          "recLevel": 7
+        },
+        {
+          "id": "meadow",
+          "name": "エルダ草原",
+          "typeLabel": "草原",
+          "rect": [
+            1,
+            17,
+            19,
+            28
+          ],
+          "recLevel": 2
+        },
+        {
+          "id": "forest",
+          "name": "霧の深森",
+          "typeLabel": "森",
+          "rect": [
+            20,
+            15,
+            38,
+            28
+          ],
+          "recLevel": 4
+        }
       ],
-      npcs: [],
-      chests: [
-        { id: 'm_chest_1', x: 7, y: 2, rewardType: 'weapon', rewardId: 'guardian_blade', label: '守人の盾剣' },
-        { id: 'm_chest_2', x: 12, y: 10, rewardType: 'weapon', rewardId: 'sunlight_staff', label: '木漏れ日の杖' },
-        { id: 'm_chest_3', x: 2, y: 10, rewardType: 'gold', amount: 65, label: '65 G' }
+      "portals": [
+        {
+          "x": 4,
+          "y": 26,
+          "toMap": "village",
+          "toX": 4,
+          "toY": 5,
+          "label": "はじまりの村 エルダへ"
+        },
+        {
+          "x": 37,
+          "y": 17,
+          "toMap": "shrine",
+          "toX": 6,
+          "toY": 11,
+          "label": "森の古祠へ"
+        },
+        {
+          "x": 26,
+          "y": 5,
+          "toMap": "mine_town",
+          "toX": 4,
+          "toY": 5,
+          "label": "鉱夫の町ガルナへ"
+        },
+        {
+          "x": 36,
+          "y": 4,
+          "toMap": "mine_b1",
+          "toX": 7,
+          "toY": 11,
+          "label": "古坑道へ"
+        },
+        {
+          "x": 9,
+          "y": 4,
+          "toMap": "harbor_town",
+          "toX": 4,
+          "toY": 5,
+          "label": "港町セイラへ"
+        },
+        {
+          "x": 3,
+          "y": 12,
+          "toMap": "sea_cave_1",
+          "toX": 1,
+          "toY": 5,
+          "label": "潮騒の洞窟へ"
+        }
       ],
-      camps: [
-        { id: 'm_camp_1', x: 6, y: 8, name: '草原の焚き火' }
+      "gates": [
+        {
+          "id": "gate_stone",
+          "x": 30,
+          "y": 14,
+          "requiresBoss": "s_boss",
+          "label": "封印の石門",
+          "lockedText": "古い石門が固く閉ざされている。森の古祠に眠る巨像と関わりがありそうだ。"
+        },
+        {
+          "id": "gate_rocks",
+          "x": 20,
+          "y": 8,
+          "requiresBoss": "b2_boss",
+          "label": "落石",
+          "lockedText": "大きな落石が道をふさいでいる。奥から潮の香りがする。坑道の主が暴れたせいだろうか。"
+        }
       ],
-      enemies: [
-        { id: 'm_e1', x: 4, y: 5, group: 'meadow_weak', label: '青スライム', roam: true },
-        { id: 'm_e2', x: 9, y: 4, group: 'meadow_mix', label: 'ゴブリン', roam: true },
-        { id: 'm_e3', x: 11, y: 8, group: 'meadow_strong', label: 'ゴブリンの群れ', roam: false, strong: true }
+      "npcs": [
+        {
+          "id": "join_lila",
+          "x": 21,
+          "y": 18,
+          "name": "魔導士リラ",
+          "icon": "npc",
+          "kind": "recruit",
+          "charId": "lila",
+          "text": "「森の魔力が乱れています…！古祠へ向かうなら、私の杖と回復の知識を貸します。」"
+        },
+        {
+          "id": "forest_peddler",
+          "x": 34,
+          "y": 21,
+          "name": "森の行商人",
+          "icon": "bag",
+          "kind": "shop",
+          "stockWeapons": [
+            "iron_sword",
+            "berserk_axe",
+            "knight_lance",
+            "sunlight_staff",
+            "ember_rod",
+            "yew_bow"
+          ],
+          "stockItems": [
+            "potion",
+            "hi_potion",
+            "mana_drop",
+            "revive_leaf"
+          ],
+          "text": "「おや、こんな霧の奥まで物好きな旅人だね。壊しがいのある武器を揃えてあるよ。」"
+        }
+      ],
+      "chests": [
+        {
+          "id": "m_chest_1",
+          "x": 16,
+          "y": 27,
+          "rewardType": "weapon",
+          "rewardId": "guardian_blade",
+          "label": "守人の盾剣"
+        },
+        {
+          "id": "m_chest_2",
+          "x": 1,
+          "y": 17,
+          "rewardType": "weapon",
+          "rewardId": "sunlight_staff",
+          "label": "木漏れ日の杖"
+        },
+        {
+          "id": "m_chest_3",
+          "x": 18,
+          "y": 28,
+          "rewardType": "gold",
+          "amount": 65,
+          "label": "65 G"
+        },
+        {
+          "id": "f_chest_1",
+          "x": 22,
+          "y": 27,
+          "rewardType": "weapon",
+          "rewardId": "crystal_dagger",
+          "label": "玻璃の短剣"
+        },
+        {
+          "id": "f_chest_2",
+          "x": 38,
+          "y": 19,
+          "rewardType": "weapon",
+          "rewardId": "berserk_axe",
+          "label": "荒くれの戦斧"
+        },
+        {
+          "id": "f_chest_3",
+          "x": 21,
+          "y": 17,
+          "rewardType": "item",
+          "rewardId": "hi_potion",
+          "qty": 2,
+          "label": "上薬草の霊薬 x2"
+        },
+        {
+          "id": "mtn_chest_1",
+          "x": 38,
+          "y": 1,
+          "rewardType": "gold",
+          "amount": 300,
+          "label": "300 G"
+        },
+        {
+          "id": "mtn_chest_2",
+          "x": 22,
+          "y": 12,
+          "rewardType": "item",
+          "rewardId": "hi_potion",
+          "qty": 2,
+          "label": "上薬草の霊薬 x2"
+        },
+        {
+          "id": "cst_chest_1",
+          "x": 1,
+          "y": 13,
+          "rewardType": "gold",
+          "amount": 500,
+          "label": "500 G"
+        },
+        {
+          "id": "cst_chest_2",
+          "x": 17,
+          "y": 13,
+          "rewardType": "item",
+          "rewardId": "revive_leaf",
+          "qty": 2,
+          "label": "命の若葉 x2"
+        }
+      ],
+      "camps": [
+        {
+          "id": "m_camp_1",
+          "x": 6,
+          "y": 24,
+          "name": "草原の焚き火"
+        },
+        {
+          "id": "f_camp_1",
+          "x": 26,
+          "y": 26,
+          "name": "森の焚き火"
+        },
+        {
+          "id": "mtn_camp_1",
+          "x": 27,
+          "y": 10,
+          "name": "山道の焚き火"
+        },
+        {
+          "id": "cst_camp_1",
+          "x": 5,
+          "y": 7,
+          "name": "浜辺の焚き火"
+        }
+      ],
+      "enemies": [
+        {
+          "id": "m_e1",
+          "x": 6,
+          "y": 20,
+          "group": "meadow_weak",
+          "label": "青スライム",
+          "roam": true,
+          "zone": "meadow"
+        },
+        {
+          "id": "m_e2",
+          "x": 14,
+          "y": 25,
+          "group": "meadow_mix",
+          "label": "ゴブリン",
+          "roam": true,
+          "zone": "meadow"
+        },
+        {
+          "id": "m_e3",
+          "x": 17,
+          "y": 18,
+          "group": "meadow_strong",
+          "label": "ゴブリンの群れ",
+          "roam": false,
+          "strong": true,
+          "zone": "meadow"
+        },
+        {
+          "id": "m_e4",
+          "x": 3,
+          "y": 28,
+          "group": "meadow_weak",
+          "label": "青スライム",
+          "roam": true,
+          "zone": "meadow"
+        },
+        {
+          "id": "f_e1",
+          "x": 22,
+          "y": 19,
+          "group": "forest_wolf",
+          "label": "霧森の狼",
+          "roam": true,
+          "zone": "forest"
+        },
+        {
+          "id": "f_e2",
+          "x": 35,
+          "y": 23,
+          "group": "forest_wisp",
+          "label": "鬼火と狼",
+          "roam": true,
+          "zone": "forest"
+        },
+        {
+          "id": "f_e3",
+          "x": 24,
+          "y": 25,
+          "group": "forest_heavy",
+          "label": "重装ゴブリン隊",
+          "roam": false,
+          "strong": true,
+          "zone": "forest"
+        },
+        {
+          "id": "f_e4",
+          "x": 28,
+          "y": 27,
+          "group": "forest_wolf",
+          "label": "霧森の狼",
+          "roam": true,
+          "zone": "forest"
+        },
+        {
+          "id": "mt_e1",
+          "x": 23,
+          "y": 3,
+          "group": "mine_bats",
+          "label": "コウモリの群れ",
+          "roam": true,
+          "zone": "mountain"
+        },
+        {
+          "id": "mt_e2",
+          "x": 34,
+          "y": 8,
+          "group": "mine_kobold",
+          "label": "坑掘りコボルド",
+          "roam": true,
+          "zone": "mountain"
+        },
+        {
+          "id": "mt_e3",
+          "x": 28,
+          "y": 2,
+          "group": "mine_lizards",
+          "label": "岩肌トカゲのつがい",
+          "roam": false,
+          "strong": true,
+          "zone": "mountain"
+        },
+        {
+          "id": "c_e1",
+          "x": 5,
+          "y": 10,
+          "group": "sea_jelly",
+          "label": "クラゲの群れ",
+          "roam": true,
+          "zone": "coast"
+        },
+        {
+          "id": "c_e2",
+          "x": 14,
+          "y": 7,
+          "group": "sea_fish",
+          "label": "半魚人とクラゲ",
+          "roam": true,
+          "zone": "coast"
+        },
+        {
+          "id": "c_e3",
+          "x": 15,
+          "y": 11,
+          "group": "sea_shell",
+          "label": "貝殻の騎士たち",
+          "roam": false,
+          "strong": true,
+          "zone": "coast"
+        }
       ]
     },
-
-    forest: {
-      id: 'forest', name: '霧の深森', typeLabel: '森', safe: false,
-      width: 15, height: 13,
-      rows: [
-        '#######.#######',
-        '#TT....=....TT#',
-        '#T..T..=..T..T#',
-        '#.....===.....#',
-        '#..T..=.=..T..#',
-        '#....==.==....#',
-        '======...====.#',
-        '#..T.......=..#',
-        '#.....~~~..=..#',
-        '#..T..~~~.==..#',
-        '#........==...#',
-        '#..T..........#',
-        '###############'
+    "shrine": {
+      "id": "shrine",
+      "name": "森の古祠",
+      "typeLabel": "遺跡",
+      "safe": false,
+      "width": 13,
+      "height": 13,
+      "rows": [
+        "#############",
+        "#...=====...#",
+        "#...=...=...#",
+        "#.#.=.#...#.#",
+        "#.#===#===#.#",
+        "#...=.=.=...#",
+        "###.=.#.#.###",
+        "#...=...=...#",
+        "#.#.=====.#.#",
+        "#.#...=...#.#",
+        "#.....=.....#",
+        "#.....=.....#",
+        "######.######"
       ],
-      portals: [
-        { x: 0, y: 6, toMap: 'meadow', toX: 13, toY: 5, label: 'エルダ草原へ戻る' },
-        { x: 7, y: 0, toMap: 'shrine', toX: 6, toY: 11, label: '森の古祠へ' }
-      ],
-      npcs: [
+      "portals": [
         {
-          id: 'join_lila', x: 3, y: 10, name: '魔導士リラ', icon: 'npc', kind: 'recruit',
-          charId: 'lila',
-          text: '「森の魔力が乱れています…！古祠へ向かうなら、私の杖と回復の知識を貸します。」'
+          "x": 6,
+          "y": 12,
+          "toMap": "world",
+          "toX": 37,
+          "toY": 18,
+          "label": "エルダ地方へ出る"
+        }
+      ],
+      "npcs": [
+        {
+          "id": "join_seth",
+          "x": 4,
+          "y": 10,
+          "name": "斥候セト",
+          "icon": "npc",
+          "kind": "recruit",
+          "charId": "seth",
+          "text": "「この先の祭壇に、古代の巨像が鎮座してる。お前さんたちの腕なら突破できそうだ。俺も手を貸すぜ。」"
+        }
+      ],
+      "chests": [
+        {
+          "id": "s_chest_1",
+          "x": 1,
+          "y": 5,
+          "rewardType": "weapon",
+          "rewardId": "ember_rod",
+          "label": "火種の魔杖"
         },
         {
-          id: 'forest_peddler', x: 11, y: 10, name: '森の行商人', icon: 'bag', kind: 'shop',
-          stockWeapons: ['iron_sword', 'berserk_axe', 'knight_lance', 'sunlight_staff', 'ember_rod', 'yew_bow'],
-          stockItems: ['potion', 'hi_potion', 'mana_drop', 'revive_leaf'],
-          text: '「おや、こんな霧の奥まで物好きな旅人だね。壊しがいのある武器を揃えてあるよ。」'
-        }
-      ],
-      chests: [
-        { id: 'f_chest_1', x: 12, y: 3, rewardType: 'weapon', rewardId: 'crystal_dagger', label: '玻璃の短剣' },
-        { id: 'f_chest_2', x: 2, y: 3, rewardType: 'weapon', rewardId: 'berserk_axe', label: '荒くれの戦斧' },
-        { id: 'f_chest_3', x: 13, y: 11, rewardType: 'item', rewardId: 'hi_potion', qty: 2, label: '上薬草の霊薬 x2' }
-      ],
-      camps: [
-        { id: 'f_camp_1', x: 4, y: 10, name: '隠れ里の焚き火' }
-      ],
-      enemies: [
-        { id: 'f_e1', x: 5, y: 6, group: 'forest_wolf', label: '霧森の狼', roam: true },
-        { id: 'f_e2', x: 10, y: 5, group: 'forest_wisp', label: '鬼火と狼', roam: true },
-        { id: 'f_e3', x: 7, y: 3, group: 'forest_heavy', label: '重装ゴブリン隊', roam: false, strong: true }
-      ]
-    },
-
-    shrine: {
-      id: 'shrine', name: '森の古祠', typeLabel: '遺跡', safe: false,
-      width: 13, height: 13,
-      rows: [
-        '######=######',
-        '#...=====...#',
-        '#...=...=...#',
-        '#.#.=.#...#.#',
-        '#.#===#===#.#',
-        '#...=.=.=...#',
-        '###.=.#.#.###',
-        '#...=...=...#',
-        '#.#.=====.#.#',
-        '#.#...=...#.#',
-        '#.....=.....#',
-        '#.....=.....#',
-        '######.######'
-      ],
-      portals: [
-        { x: 6, y: 12, toMap: 'forest', toX: 7, toY: 1, label: '霧の深森へ戻る' },
-        {
-          x: 6, y: 0, toMap: 'mine_town', toX: 6, toY: 9, label: '鉱夫の町ガルナへ',
-          requiresBoss: 's_boss', lockedText: '古い石の扉が固く閉ざされている。祭壇の巨像と関わりがありそうだ。'
-        }
-      ],
-      npcs: [
-        {
-          id: 'join_seth', x: 4, y: 10, name: '斥候セト', icon: 'npc', kind: 'recruit',
-          charId: 'seth',
-          text: '「この先の祭壇に、古代の巨像が鎮座してる。お前さんたちの腕なら突破できそうだ。俺も手を貸すぜ。」'
-        }
-      ],
-      chests: [
-        { id: 's_chest_1', x: 1, y: 5, rewardType: 'weapon', rewardId: 'ember_rod', label: '火種の魔杖' },
-        { id: 's_chest_2', x: 11, y: 5, rewardType: 'weapon', rewardId: 'knight_lance', label: '古騎士の槍' },
-        { id: 's_chest_3', x: 1, y: 1, rewardType: 'item', rewardId: 'revive_leaf', qty: 2, label: '命の若葉 x2' }
-      ],
-      camps: [
-        { id: 's_camp_1', x: 8, y: 10, name: '古祠の篝火' }
-      ],
-      enemies: [
-        { id: 's_e1', x: 6, y: 7, group: 'shrine_guard', label: '古祠の番兵', roam: false, strong: true },
-        {
-          id: 's_boss', x: 6, y: 2, group: 'shrine_boss', label: '錆びた巨像・グラナ', roam: false, isBoss: true,
-          clearText: '巨像が崩れ落ちると、祭壇の奥で北へ続く石の扉が重い音を立てて開いた。'
-        }
-      ]
-    },
-
-    mine_town: {
-      id: 'mine_town', name: '鉱夫の町 ガルナ', typeLabel: '町', safe: true,
-      width: 13, height: 11,
-      rows: [
-        '######=######',
-        '#....===....#',
-        '#..=======..#',
-        '#..=.....=..#',
-        '#..=.~~~.=..#',
-        '#..=.....=..#',
-        '#..=======..#',
-        '#.....=.....#',
-        '#.T...=...T.#',
-        '#.....=.....#',
-        '######=######'
-      ],
-      portals: [
-        { x: 6, y: 10, toMap: 'shrine', toX: 6, toY: 1, label: '森の古祠へ戻る' },
-        { x: 6, y: 0, toMap: 'mine_b1', toX: 7, toY: 11, label: '古坑道へ' }
-      ],
-      npcs: [
-        {
-          id: 'garna_inn', x: 2, y: 3, name: '宿屋「坑灯亭」', icon: 'inn', kind: 'inn',
-          cost: 30, text: '「坑道帰りかい？ 煤を落として、ゆっくり眠っていきな。30Gだよ。」'
+          "id": "s_chest_2",
+          "x": 11,
+          "y": 5,
+          "rewardType": "weapon",
+          "rewardId": "knight_lance",
+          "label": "古騎士の槍"
         },
         {
-          id: 'garna_shop', x: 10, y: 3, name: 'ガルナ武具店', icon: 'anvil', kind: 'shop',
-          stockWeapons: ['miner_pick', 'black_iron_sword', 'starsteel_spear', 'lantern_staff', 'berserk_axe', 'knight_lance', 'ember_rod'],
-          stockItems: ['potion', 'hi_potion', 'mana_drop', 'revive_leaf'],
-          text: '「ここの鉱石で打った武器は重いが粘る。もっとも、どうせお前さんは壊すんだろう？」'
-        },
-        {
-          id: 'garna_foreman', x: 4, y: 8, name: '鉱夫長ドルン', icon: 'npc', kind: 'talk',
-          text: '「北の古坑道の奥に、黒鉄を喰らう大蛇が棲みついちまった。おかげで町は火が消えたようだ。奥は灯りが届かねえ、足元に気をつけな。」'
-        },
-        {
-          id: 'garna_smith', x: 8, y: 5, name: '老鍛冶ハガネ', icon: 'npc', kind: 'talk',
-          text: '「武器の記憶ってのは重なるもんでな。剣と盾剣、斧と斧、槍と火の杖……性質の違う二本を同じ手で壊し切ったとき、ひとつ上の技が閃くことがある。記憶帳をよく見ておけ。」'
+          "id": "s_chest_3",
+          "x": 1,
+          "y": 1,
+          "rewardType": "item",
+          "rewardId": "revive_leaf",
+          "qty": 2,
+          "label": "命の若葉 x2"
         }
       ],
-      chests: [
-        { id: 'mt_chest_1', x: 1, y: 1, rewardType: 'gold', amount: 120, label: '120 G' }
-      ],
-      camps: [],
-      enemies: []
-    },
-
-    mine_b1: {
-      id: 'mine_b1', name: '古坑道 上層', typeLabel: '坑道', safe: false,
-      width: 15, height: 13,
-      rows: [
-        '###############',
-        '#...#.....#...#',
-        '#.=.#.===.#.=.#',
-        '#.=...=.=...=.#',
-        '#.=####.####=.#',
-        '#.=....=....=.#',
-        '#.####.=.####.#',
-        '#......=......#',
-        '#.##.#####.##.#',
-        '#.#...=.=...#.#',
-        '#...#.=.=.#...#',
-        '#.....=.=.....#',
-        '#######=#######'
-      ],
-      portals: [
-        { x: 7, y: 12, toMap: 'mine_town', toX: 6, toY: 1, label: '鉱夫の町ガルナへ戻る' },
-        { x: 13, y: 1, toMap: 'mine_b2', toX: 2, toY: 11, label: '古坑道 最深部へ' }
-      ],
-      npcs: [],
-      chests: [
-        { id: 'b1_chest_1', x: 1, y: 1, rewardType: 'weapon', rewardId: 'prayer_staff', label: '祈りの錫杖' },
-        { id: 'b1_chest_2', x: 5, y: 1, rewardType: 'item', rewardId: 'mana_drop', qty: 2, label: '星露の小瓶 x2' },
-        { id: 'b1_chest_3', x: 13, y: 9, rewardType: 'gold', amount: 150, label: '150 G' }
-      ],
-      camps: [
-        { id: 'b1_camp_1', x: 1, y: 11, name: '坑夫の休み場' }
-      ],
-      enemies: [
-        { id: 'b1_e1', x: 7, y: 9, group: 'mine_bats', label: 'コウモリの群れ', roam: true },
-        { id: 'b1_e2', x: 3, y: 5, group: 'mine_kobold', label: '坑掘りコボルド', roam: true },
-        { id: 'b1_e3', x: 11, y: 5, group: 'mine_kobold', label: '坑掘りコボルド', roam: true },
-        { id: 'b1_e4', x: 7, y: 3, group: 'mine_lizards', label: '岩肌トカゲのつがい', roam: false, strong: true }
-      ]
-    },
-
-    mine_b2: {
-      id: 'mine_b2', name: '古坑道 最深部', typeLabel: '坑道', safe: false, dark: true,
-      width: 15, height: 13,
-      rows: [
-        '#######=#######',
-        '#.....===.....#',
-        '#.....===.....#',
-        '#..#...=...#..#',
-        '#..#.......#..#',
-        '###.##.=.##.###',
-        '#......=......#',
-        '#.~~~..=..~~~.#',
-        '#.~~~..=..~~~.#',
-        '#......=......#',
-        '#.###.===.###.#',
-        '#.....=.=.....#',
-        '###############'
-      ],
-      portals: [
-        { x: 1, y: 11, toMap: 'mine_b1', toX: 13, toY: 2, label: '古坑道 上層へ戻る' },
+      "camps": [
         {
-          x: 7, y: 0, toMap: 'harbor_town', toX: 6, toY: 9, label: '港町セイラへ',
-          requiresBoss: 'b2_boss', lockedText: '岩の割れ目から潮の香りがする。大蛇がふさいでいて、先へは進めない。'
+          "id": "s_camp_1",
+          "x": 8,
+          "y": 10,
+          "name": "古祠の篝火"
         }
       ],
-      npcs: [],
-      chests: [
-        { id: 'b2_chest_1', x: 1, y: 1, rewardType: 'item', rewardId: 'hi_potion', qty: 3, label: '上薬草の霊薬 x3' },
-        { id: 'b2_chest_2', x: 13, y: 1, rewardType: 'weapon', rewardId: 'starsteel_spear', label: '星鉄の槍' },
-        { id: 'b2_chest_3', x: 1, y: 9, rewardType: 'item', rewardId: 'revive_leaf', qty: 2, label: '命の若葉 x2' }
-      ],
-      camps: [
-        { id: 'b2_camp_1', x: 13, y: 11, name: '坑道の灯り' }
-      ],
-      enemies: [
-        { id: 'b2_e1', x: 4, y: 9, group: 'mine_mix', label: 'コボルドとトカゲ', roam: true },
-        { id: 'b2_e2', x: 11, y: 6, group: 'mine_bats', label: 'コウモリの群れ', roam: true },
-        { id: 'b2_e3', x: 7, y: 6, group: 'mine_golem', label: '鉱石ゴーレム', roam: false, strong: true },
+      "enemies": [
         {
-          id: 'b2_boss', x: 7, y: 2, group: 'mine_boss', label: '黒鉄の大蛇・ヴォルグ', roam: false, isBoss: true,
-          clearText: '大蛇が倒れ、坑道に静けさが戻った。奥の岩の割れ目から、潮の香りの風が吹き込んでくる。'
-        }
-      ]
-    },
-    harbor_town: {
-      id: 'harbor_town', name: '港町 セイラ', typeLabel: '町', safe: true,
-      width: 15, height: 11,
-      rows: [
-        '~~~~~~~~~~~~~~~',
-        '~~~=~~~~~~~=~~~',
-        '#..=.......=..#',
-        '#..=========..#',
-        '#..=...T...=..#',
-        '#..=.......====',
-        '#..=========..#',
-        '#.....=.......#',
-        '#..T..=....T..#',
-        '#.....=.......#',
-        '######=########'
-      ],
-      portals: [
-        { x: 6, y: 10, toMap: 'mine_b2', toX: 7, toY: 1, label: '古坑道 最深部へ戻る' },
-        { x: 14, y: 5, toMap: 'sea_cave_1', toX: 1, toY: 5, label: '潮騒の洞窟へ' }
-      ],
-      npcs: [
-        {
-          id: 'sail_inn', x: 2, y: 4, name: '宿屋「かもめ亭」', icon: 'inn', kind: 'inn',
-          cost: 45, text: '「潮風で冷えただろう。魚のスープと、波の音がよく聞こえる部屋があるよ。45Gだ。」'
+          "id": "s_e1",
+          "x": 6,
+          "y": 7,
+          "group": "shrine_guard",
+          "label": "古祠の番兵",
+          "roam": false,
+          "strong": true
         },
         {
-          id: 'sail_shop', x: 12, y: 4, name: '港の武具店', icon: 'anvil', kind: 'shop',
-          stockWeapons: ['cutlass', 'coral_spear', 'anchor_axe', 'pearl_staff', 'harpoon_bow', 'black_iron_sword', 'lantern_staff'],
-          stockItems: ['potion', 'hi_potion', 'mana_drop', 'revive_leaf'],
-          text: '「船乗りの道具は潮に強いが、壊れるときは一瞬さ。それがあんたらの流儀なんだろう？」'
-        },
-        {
-          id: 'sail_harbormaster', x: 11, y: 1, name: '港長マリエ', icon: 'npc', kind: 'talk',
-          text: '「東の潮騒の洞窟に、大鋏の主が棲みついてから船が出せないの。奥は暗くて、潮だまりには何かが潜んでいるわ。」'
-        },
-        {
-          id: 'sail_fisher', x: 8, y: 8, name: '老漁師ヨハン', icon: 'npc', kind: 'talk',
-          text: '「刀と銛、杖と弓……海の道具も、二つ使い切れば覚えることがあるらしい。わしの祖父がそう言っとった。」'
+          "id": "s_boss",
+          "x": 6,
+          "y": 2,
+          "group": "shrine_boss",
+          "label": "錆びた巨像・グラナ",
+          "roam": false,
+          "isBoss": true,
+          "clearText": "巨像が崩れ落ちると、遠くで石の扉が開く重い音が響いた。森の北の石門が開いたようだ。"
         }
       ],
-      chests: [
-        { id: 'hs_chest_1', x: 3, y: 1, rewardType: 'item', rewardId: 'hi_potion', qty: 2, label: '上薬草の霊薬 x2' }
-      ],
-      camps: [],
-      enemies: []
+      "recLevel": 6,
+      "entry": {
+        "x": 6,
+        "y": 11
+      }
     },
-
-    sea_cave_1: {
-      id: 'sea_cave_1', name: '潮騒の洞窟 浅瀬', typeLabel: '洞窟', safe: false,
-      width: 15, height: 13,
-      rows: [
-        '###############',
-        '#~~~..#...#..~#',
-        '#~~...=.=.=...#',
-        '#....==.=.==..#',
-        '#.~~.=..=..=.~#',
-        '=..=====.====.#',
-        '#..~~...=...~~#',
-        '#.....===.....#',
-        '#.~~..=.=..~~.#',
-        '#.....=.=.....#',
-        '#..#..===..#..#',
-        '#...........=.#',
-        '############=##'
+    "mine_town": {
+      "id": "mine_town",
+      "name": "鉱夫の町 ガルナ",
+      "typeLabel": "町",
+      "safe": true,
+      "width": 9,
+      "height": 7,
+      "recLevel": 7,
+      "entry": {
+        "x": 4,
+        "y": 5
+      },
+      "rows": [
+        "#########",
+        "#.......#",
+        "#.......#",
+        "#.......#",
+        "#.......#",
+        "#.......#",
+        "####=####"
       ],
-      portals: [
-        { x: 0, y: 5, toMap: 'harbor_town', toX: 13, toY: 5, label: '港町セイラへ戻る' },
-        { x: 12, y: 12, toMap: 'sea_cave_2', toX: 12, toY: 11, label: '潮騒の洞窟 深淵へ' }
-      ],
-      npcs: [],
-      chests: [
-        { id: 'sc1_chest_1', x: 12, y: 1, rewardType: 'weapon', rewardId: 'shell_dagger', label: '貝刃の短剣' },
-        { id: 'sc1_chest_2', x: 1, y: 3, rewardType: 'item', rewardId: 'mana_drop', qty: 3, label: '星露の小瓶 x3' },
-        { id: 'sc1_chest_3', x: 13, y: 9, rewardType: 'gold', amount: 400, label: '400 G' }
-      ],
-      camps: [
-        { id: 'sc1_camp_1', x: 1, y: 11, name: '潮だまりの焚き火' }
-      ],
-      enemies: [
-        { id: 'sc1_e1', x: 3, y: 9, group: 'sea_jelly', label: 'クラゲの群れ', roam: true },
-        { id: 'sc1_e2', x: 9, y: 3, group: 'sea_fish', label: '半魚人とクラゲ', roam: true },
-        { id: 'sc1_e3', x: 10, y: 9, group: 'sea_ghost', label: '彷徨う船乗り', roam: true },
-        { id: 'sc1_e4', x: 7, y: 7, group: 'sea_shell', label: '貝殻の騎士たち', roam: false, strong: true }
-      ]
-    },
-
-    sea_cave_2: {
-      id: 'sea_cave_2', name: '潮騒の洞窟 深淵', typeLabel: '洞窟', safe: false, dark: true,
-      width: 15, height: 13,
-      rows: [
-        '###############',
-        '#~~~..===..~~~#',
-        '#~~...===...~~#',
-        '#~....=.=....~#',
-        '#..#..=.=..#..#',
-        '#..#.==.==.#..#',
-        '#....=...=....#',
-        '#~~..=...=..~~#',
-        '#~~..=====..~~#',
-        '#.....=.=.....#',
-        '#.###.=.=.###.#',
-        '#.....=.=.....#',
-        '############=##'
-      ],
-      portals: [
-        { x: 12, y: 12, toMap: 'sea_cave_1', toX: 12, toY: 11, label: '潮騒の洞窟 浅瀬へ戻る' }
-      ],
-      npcs: [],
-      chests: [
-        { id: 'sc2_chest_1', x: 1, y: 9, rewardType: 'item', rewardId: 'revive_leaf', qty: 2, label: '命の若葉 x2' },
-        { id: 'sc2_chest_2', x: 13, y: 9, rewardType: 'item', rewardId: 'hi_potion', qty: 3, label: '上薬草の霊薬 x3' },
-        { id: 'sc2_chest_3', x: 5, y: 1, rewardType: 'gold', amount: 600, label: '600 G' }
-      ],
-      camps: [
-        { id: 'sc2_camp_1', x: 1, y: 11, name: '洞窟の灯' }
-      ],
-      enemies: [
-        { id: 'sc2_e1', x: 3, y: 6, group: 'deep_mix', label: '半魚人と船乗り', roam: true },
-        { id: 'sc2_e2', x: 11, y: 6, group: 'sea_ghost', label: '彷徨う船乗り', roam: true },
-        { id: 'sc2_e3', x: 7, y: 6, group: 'deep_eel', label: '深みの大ウツボ', roam: false, strong: true },
+      "portals": [
         {
-          id: 'sc2_boss', x: 7, y: 2, group: 'sea_boss', label: '大鋏の主・カルキノス', roam: false, isBoss: true,
-          clearText: '大鋏の主が崩れ落ち、洞窟に穏やかな潮騒が戻った。港から、ふたたび船が出せるだろう。この先の旅路は、まだ霧の向こうにある。'
+          "x": 4,
+          "y": 6,
+          "toMap": "world",
+          "toX": 26,
+          "toY": 6,
+          "label": "エルダ地方へ出る"
         }
-      ]
+      ],
+      "npcs": [
+        {
+          "id": "garna_inn",
+          "x": 2,
+          "y": 2,
+          "name": "宿屋「坑灯亭」",
+          "icon": "inn",
+          "kind": "inn",
+          "cost": 30,
+          "text": "「坑道帰りかい？ 煤を落として、ゆっくり眠っていきな。30Gだよ。」"
+        },
+        {
+          "id": "garna_shop",
+          "x": 4,
+          "y": 2,
+          "name": "ガルナ武具店",
+          "icon": "anvil",
+          "kind": "shop",
+          "stockWeapons": [
+            "miner_pick",
+            "black_iron_sword",
+            "starsteel_spear",
+            "lantern_staff",
+            "berserk_axe",
+            "knight_lance",
+            "ember_rod"
+          ],
+          "stockItems": [
+            "potion",
+            "hi_potion",
+            "mana_drop",
+            "revive_leaf"
+          ],
+          "text": "「ここの鉱石で打った武器は重いが粘る。もっとも、どうせお前さんは壊すんだろう？」"
+        },
+        {
+          "id": "garna_foreman",
+          "x": 6,
+          "y": 2,
+          "name": "鉱夫長ドルン",
+          "icon": "npc",
+          "kind": "talk",
+          "text": "「北の古坑道の奥に、黒鉄を喰らう大蛇が棲みついちまった。おかげで町は火が消えたようだ。奥は灯りが届かねえ、足元に気をつけな。」"
+        },
+        {
+          "id": "garna_smith",
+          "x": 2,
+          "y": 4,
+          "name": "老鍛冶ハガネ",
+          "icon": "npc",
+          "kind": "talk",
+          "text": "「武器の記憶ってのは重なるもんでな。剣と盾剣、斧と斧、槍と火の杖……性質の違う二本を同じ手で壊し切ったとき、ひとつ上の技が閃くことがある。記憶帳をよく見ておけ。」"
+        }
+      ],
+      "chests": [
+        {
+          "id": "mt_chest_1",
+          "x": 6,
+          "y": 4,
+          "rewardType": "gold",
+          "amount": 120,
+          "label": "120 G"
+        }
+      ],
+      "camps": [],
+      "enemies": []
+    },
+    "mine_b1": {
+      "id": "mine_b1",
+      "name": "古坑道 上層",
+      "typeLabel": "坑道",
+      "safe": false,
+      "width": 15,
+      "height": 13,
+      "rows": [
+        "###############",
+        "#...#.....#...#",
+        "#.=.#.===.#.=.#",
+        "#.=...=.=...=.#",
+        "#.=####.####=.#",
+        "#.=....=....=.#",
+        "#.####.=.####.#",
+        "#......=......#",
+        "#.##.#####.##.#",
+        "#.#...=.=...#.#",
+        "#...#.=.=.#...#",
+        "#.....=.=.....#",
+        "#######=#######"
+      ],
+      "portals": [
+        {
+          "x": 7,
+          "y": 12,
+          "toMap": "world",
+          "toX": 36,
+          "toY": 5,
+          "label": "ガルナ山道へ出る"
+        },
+        {
+          "x": 13,
+          "y": 1,
+          "toMap": "mine_b2",
+          "toX": 2,
+          "toY": 11,
+          "label": "古坑道 最深部へ"
+        }
+      ],
+      "npcs": [],
+      "chests": [
+        {
+          "id": "b1_chest_1",
+          "x": 1,
+          "y": 1,
+          "rewardType": "weapon",
+          "rewardId": "prayer_staff",
+          "label": "祈りの錫杖"
+        },
+        {
+          "id": "b1_chest_2",
+          "x": 5,
+          "y": 1,
+          "rewardType": "item",
+          "rewardId": "mana_drop",
+          "qty": 2,
+          "label": "星露の小瓶 x2"
+        },
+        {
+          "id": "b1_chest_3",
+          "x": 13,
+          "y": 9,
+          "rewardType": "gold",
+          "amount": 150,
+          "label": "150 G"
+        }
+      ],
+      "camps": [
+        {
+          "id": "b1_camp_1",
+          "x": 1,
+          "y": 11,
+          "name": "坑夫の休み場"
+        }
+      ],
+      "enemies": [
+        {
+          "id": "b1_e1",
+          "x": 7,
+          "y": 9,
+          "group": "mine_bats",
+          "label": "コウモリの群れ",
+          "roam": true
+        },
+        {
+          "id": "b1_e2",
+          "x": 3,
+          "y": 5,
+          "group": "mine_kobold",
+          "label": "坑掘りコボルド",
+          "roam": true
+        },
+        {
+          "id": "b1_e3",
+          "x": 11,
+          "y": 5,
+          "group": "mine_kobold",
+          "label": "坑掘りコボルド",
+          "roam": true
+        },
+        {
+          "id": "b1_e4",
+          "x": 7,
+          "y": 3,
+          "group": "mine_lizards",
+          "label": "岩肌トカゲのつがい",
+          "roam": false,
+          "strong": true
+        }
+      ],
+      "recLevel": 7,
+      "entry": {
+        "x": 7,
+        "y": 11
+      }
+    },
+    "mine_b2": {
+      "id": "mine_b2",
+      "name": "古坑道 最深部",
+      "typeLabel": "坑道",
+      "safe": false,
+      "dark": true,
+      "width": 15,
+      "height": 13,
+      "rows": [
+        "###############",
+        "#.....===.....#",
+        "#.....===.....#",
+        "#..#...=...#..#",
+        "#..#.......#..#",
+        "###.##.=.##.###",
+        "#......=......#",
+        "#.~~~..=..~~~.#",
+        "#.~~~..=..~~~.#",
+        "#......=......#",
+        "#.###.===.###.#",
+        "#.....=.=.....#",
+        "###############"
+      ],
+      "portals": [
+        {
+          "x": 1,
+          "y": 11,
+          "toMap": "mine_b1",
+          "toX": 13,
+          "toY": 2,
+          "label": "古坑道 上層へ戻る"
+        }
+      ],
+      "npcs": [],
+      "chests": [
+        {
+          "id": "b2_chest_1",
+          "x": 1,
+          "y": 1,
+          "rewardType": "item",
+          "rewardId": "hi_potion",
+          "qty": 3,
+          "label": "上薬草の霊薬 x3"
+        },
+        {
+          "id": "b2_chest_2",
+          "x": 13,
+          "y": 1,
+          "rewardType": "weapon",
+          "rewardId": "starsteel_spear",
+          "label": "星鉄の槍"
+        },
+        {
+          "id": "b2_chest_3",
+          "x": 1,
+          "y": 9,
+          "rewardType": "item",
+          "rewardId": "revive_leaf",
+          "qty": 2,
+          "label": "命の若葉 x2"
+        }
+      ],
+      "camps": [
+        {
+          "id": "b2_camp_1",
+          "x": 13,
+          "y": 11,
+          "name": "坑道の灯り"
+        }
+      ],
+      "enemies": [
+        {
+          "id": "b2_e1",
+          "x": 4,
+          "y": 9,
+          "group": "mine_mix",
+          "label": "コボルドとトカゲ",
+          "roam": true
+        },
+        {
+          "id": "b2_e2",
+          "x": 11,
+          "y": 6,
+          "group": "mine_bats",
+          "label": "コウモリの群れ",
+          "roam": true
+        },
+        {
+          "id": "b2_e3",
+          "x": 7,
+          "y": 6,
+          "group": "mine_golem",
+          "label": "鉱石ゴーレム",
+          "roam": false,
+          "strong": true
+        },
+        {
+          "id": "b2_boss",
+          "x": 7,
+          "y": 2,
+          "group": "mine_boss",
+          "label": "黒鉄の大蛇・ヴォルグ",
+          "roam": false,
+          "isBoss": true,
+          "clearText": "大蛇が倒れ、坑道に静けさが戻った。山道の西の落石も、大蛇が去って崩れたらしい。潮の香りの風が吹いてくる。"
+        }
+      ],
+      "recLevel": 9,
+      "entry": {
+        "x": 2,
+        "y": 11
+      }
+    },
+    "harbor_town": {
+      "id": "harbor_town",
+      "name": "港町 セイラ",
+      "typeLabel": "町",
+      "safe": true,
+      "width": 9,
+      "height": 7,
+      "recLevel": 11,
+      "entry": {
+        "x": 4,
+        "y": 5
+      },
+      "rows": [
+        "#########",
+        "#.......#",
+        "#.......#",
+        "#.......#",
+        "#.......#",
+        "#.......#",
+        "####=####"
+      ],
+      "portals": [
+        {
+          "x": 4,
+          "y": 6,
+          "toMap": "world",
+          "toX": 9,
+          "toY": 5,
+          "label": "エルダ地方へ出る"
+        }
+      ],
+      "npcs": [
+        {
+          "id": "sail_inn",
+          "x": 2,
+          "y": 2,
+          "name": "宿屋「かもめ亭」",
+          "icon": "inn",
+          "kind": "inn",
+          "cost": 45,
+          "text": "「潮風で冷えただろう。魚のスープと、波の音がよく聞こえる部屋があるよ。45Gだ。」"
+        },
+        {
+          "id": "sail_shop",
+          "x": 4,
+          "y": 2,
+          "name": "港の武具店",
+          "icon": "anvil",
+          "kind": "shop",
+          "stockWeapons": [
+            "cutlass",
+            "coral_spear",
+            "anchor_axe",
+            "pearl_staff",
+            "harpoon_bow",
+            "black_iron_sword",
+            "lantern_staff"
+          ],
+          "stockItems": [
+            "potion",
+            "hi_potion",
+            "mana_drop",
+            "revive_leaf"
+          ],
+          "text": "「船乗りの道具は潮に強いが、壊れるときは一瞬さ。それがあんたらの流儀なんだろう？」"
+        },
+        {
+          "id": "sail_harbormaster",
+          "x": 6,
+          "y": 2,
+          "name": "港長マリエ",
+          "icon": "npc",
+          "kind": "talk",
+          "text": "「東の潮騒の洞窟に、大鋏の主が棲みついてから船が出せないの。奥は暗くて、潮だまりには何かが潜んでいるわ。」"
+        },
+        {
+          "id": "sail_fisher",
+          "x": 2,
+          "y": 4,
+          "name": "老漁師ヨハン",
+          "icon": "npc",
+          "kind": "talk",
+          "text": "「刀と銛、杖と弓……海の道具も、二つ使い切れば覚えることがあるらしい。わしの祖父がそう言っとった。」"
+        }
+      ],
+      "chests": [
+        {
+          "id": "hs_chest_1",
+          "x": 6,
+          "y": 4,
+          "rewardType": "item",
+          "rewardId": "hi_potion",
+          "qty": 2,
+          "label": "上薬草の霊薬 x2"
+        }
+      ],
+      "camps": [],
+      "enemies": []
+    },
+    "sea_cave_1": {
+      "id": "sea_cave_1",
+      "name": "潮騒の洞窟 浅瀬",
+      "typeLabel": "洞窟",
+      "safe": false,
+      "width": 15,
+      "height": 13,
+      "rows": [
+        "###############",
+        "#~~~..#...#..~#",
+        "#~~...=.=.=...#",
+        "#....==.=.==..#",
+        "#.~~.=..=..=.~#",
+        "=..=====.====.#",
+        "#..~~...=...~~#",
+        "#.....===.....#",
+        "#.~~..=.=..~~.#",
+        "#.....=.=.....#",
+        "#..#..===..#..#",
+        "#...........=.#",
+        "############=##"
+      ],
+      "portals": [
+        {
+          "x": 0,
+          "y": 5,
+          "toMap": "world",
+          "toX": 3,
+          "toY": 11,
+          "label": "潮風の海岸へ出る"
+        },
+        {
+          "x": 12,
+          "y": 12,
+          "toMap": "sea_cave_2",
+          "toX": 12,
+          "toY": 11,
+          "label": "潮騒の洞窟 深淵へ"
+        }
+      ],
+      "npcs": [],
+      "chests": [
+        {
+          "id": "sc1_chest_1",
+          "x": 12,
+          "y": 1,
+          "rewardType": "weapon",
+          "rewardId": "shell_dagger",
+          "label": "貝刃の短剣"
+        },
+        {
+          "id": "sc1_chest_2",
+          "x": 1,
+          "y": 3,
+          "rewardType": "item",
+          "rewardId": "mana_drop",
+          "qty": 3,
+          "label": "星露の小瓶 x3"
+        },
+        {
+          "id": "sc1_chest_3",
+          "x": 13,
+          "y": 9,
+          "rewardType": "gold",
+          "amount": 400,
+          "label": "400 G"
+        }
+      ],
+      "camps": [
+        {
+          "id": "sc1_camp_1",
+          "x": 1,
+          "y": 11,
+          "name": "潮だまりの焚き火"
+        }
+      ],
+      "enemies": [
+        {
+          "id": "sc1_e1",
+          "x": 3,
+          "y": 9,
+          "group": "sea_jelly",
+          "label": "クラゲの群れ",
+          "roam": true
+        },
+        {
+          "id": "sc1_e2",
+          "x": 9,
+          "y": 3,
+          "group": "sea_fish",
+          "label": "半魚人とクラゲ",
+          "roam": true
+        },
+        {
+          "id": "sc1_e3",
+          "x": 10,
+          "y": 9,
+          "group": "sea_ghost",
+          "label": "彷徨う船乗り",
+          "roam": true
+        },
+        {
+          "id": "sc1_e4",
+          "x": 7,
+          "y": 7,
+          "group": "sea_shell",
+          "label": "貝殻の騎士たち",
+          "roam": false,
+          "strong": true
+        }
+      ],
+      "recLevel": 11,
+      "entry": {
+        "x": 1,
+        "y": 5
+      }
+    },
+    "sea_cave_2": {
+      "id": "sea_cave_2",
+      "name": "潮騒の洞窟 深淵",
+      "typeLabel": "洞窟",
+      "safe": false,
+      "dark": true,
+      "width": 15,
+      "height": 13,
+      "rows": [
+        "###############",
+        "#~~~..===..~~~#",
+        "#~~...===...~~#",
+        "#~....=.=....~#",
+        "#..#..=.=..#..#",
+        "#..#.==.==.#..#",
+        "#....=...=....#",
+        "#~~..=...=..~~#",
+        "#~~..=====..~~#",
+        "#.....=.=.....#",
+        "#.###.=.=.###.#",
+        "#.....=.=.....#",
+        "############=##"
+      ],
+      "portals": [
+        {
+          "x": 12,
+          "y": 12,
+          "toMap": "sea_cave_1",
+          "toX": 12,
+          "toY": 11,
+          "label": "潮騒の洞窟 浅瀬へ戻る"
+        }
+      ],
+      "npcs": [],
+      "chests": [
+        {
+          "id": "sc2_chest_1",
+          "x": 1,
+          "y": 9,
+          "rewardType": "item",
+          "rewardId": "revive_leaf",
+          "qty": 2,
+          "label": "命の若葉 x2"
+        },
+        {
+          "id": "sc2_chest_2",
+          "x": 13,
+          "y": 9,
+          "rewardType": "item",
+          "rewardId": "hi_potion",
+          "qty": 3,
+          "label": "上薬草の霊薬 x3"
+        },
+        {
+          "id": "sc2_chest_3",
+          "x": 5,
+          "y": 1,
+          "rewardType": "gold",
+          "amount": 600,
+          "label": "600 G"
+        }
+      ],
+      "camps": [
+        {
+          "id": "sc2_camp_1",
+          "x": 1,
+          "y": 11,
+          "name": "洞窟の灯"
+        }
+      ],
+      "enemies": [
+        {
+          "id": "sc2_e1",
+          "x": 3,
+          "y": 6,
+          "group": "deep_mix",
+          "label": "半魚人と船乗り",
+          "roam": true
+        },
+        {
+          "id": "sc2_e2",
+          "x": 11,
+          "y": 6,
+          "group": "sea_ghost",
+          "label": "彷徨う船乗り",
+          "roam": true
+        },
+        {
+          "id": "sc2_e3",
+          "x": 7,
+          "y": 6,
+          "group": "deep_eel",
+          "label": "深みの大ウツボ",
+          "roam": false,
+          "strong": true
+        },
+        {
+          "id": "sc2_boss",
+          "x": 7,
+          "y": 2,
+          "group": "sea_boss",
+          "label": "大鋏の主・カルキノス",
+          "roam": false,
+          "isBoss": true,
+          "clearText": "大鋏の主が崩れ落ち、洞窟に穏やかな潮騒が戻った。港から、ふたたび船が出せるだろう。この先の旅路は、まだ霧の向こうにある。"
+        }
+      ],
+      "recLevel": 13,
+      "entry": {
+        "x": 12,
+        "y": 11
+      }
     }
   };
 
@@ -1031,16 +1897,18 @@
   // 次の目的: 上から順に見て、まだ満たしていない最初のものを出す
   // visit: その場所に入ったことがあるか / boss: その印のボスを倒したか
   const OBJECTIVES = [
-    { visit: 'meadow', text: '村の東の出口から、草原へ出よう' },
-    { visit: 'forest', text: '草原を東へ抜けて、霧の深森へ' },
-    { visit: 'shrine', text: '霧の深森の北にある古祠を目指そう' },
+    { zone: 'meadow', text: '村を出て、エルダ草原を歩いてみよう' },
+    { zone: 'forest', text: '草原を東へ抜けて、霧の深森へ' },
+    { visit: 'shrine', text: '霧の深森の北東にある古祠を目指そう' },
     { boss: 's_boss', text: '古祠の奥にいる巨像を倒そう' },
-    { visit: 'mine_town', text: '祭壇の奥の扉から、北の町へ' },
-    { visit: 'mine_b1', text: '町の北にある古坑道へ入ろう' },
+    { zone: 'mountain', text: '森の北の石門を抜けて、ガルナ山道へ' },
+    { visit: 'mine_town', text: '山道にある鉱夫の町ガルナへ' },
+    { visit: 'mine_b1', text: '山道の東にある古坑道へ入ろう' },
     { visit: 'mine_b2', text: '古坑道の奥へ進もう' },
     { boss: 'b2_boss', text: '最深部にいる黒鉄の大蛇を倒そう' },
-    { visit: 'harbor_town', text: '坑道の奥の割れ目から、海辺の町へ' },
-    { visit: 'sea_cave_1', text: '港町の東にある潮騒の洞窟へ' },
+    { zone: 'coast', text: '山道の西の落石の跡を抜けて、海岸へ' },
+    { visit: 'harbor_town', text: '海岸にある港町セイラへ' },
+    { visit: 'sea_cave_1', text: '海岸の南西にある潮騒の洞窟へ' },
     { visit: 'sea_cave_2', text: '洞窟の奥、灯りの届かない深淵へ' },
     { boss: 'sc2_boss', text: '深淵にいる大鋏の主を倒そう' },
     { text: '武器を壊して、上位の記憶を集めよう' }

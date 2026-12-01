@@ -43,6 +43,12 @@
   const itemName = (id) => (seenItem(id) ? ITEMS[id].name : '???（道具）');
   const skillName = (id) => (knownSkill(id) ? SKILLS[id].name : '???');
   const mapName = (id) => MAPS[id].name;
+  const inRect = (rect, x, y) => x >= rect[0] && x <= rect[2] && y >= rect[1] && y <= rect[3];
+  // その位置の地名（地上の地図なら地方の名前）
+  const placeName = (map, x, y) => {
+    const z = (map.zones || []).find((zz) => inRect(zz.rect, x, y));
+    return z ? z.name : map.name;
+  };
 
   // ---------- データからの逆引き ----------
   // 魔物の出る場所: [{ mapId, label, strong, boss }]
@@ -51,7 +57,7 @@
     Object.values(MAPS).forEach((map) => {
       map.enemies.forEach((sym) => {
         if ((ENCOUNTER_GROUPS[sym.group] || []).includes(enemyId)) {
-          out.push({ mapId: map.id, label: symbolLabel(sym), strong: !!sym.strong, boss: !!sym.isBoss });
+          out.push({ mapId: map.id, place: placeName(map, sym.x, sym.y), label: symbolLabel(sym), strong: !!sym.strong, boss: !!sym.isBoss });
         }
       });
     });
@@ -66,7 +72,7 @@
   function enemyName(id) {
     if (seenEnemy(id)) return ENEMIES[id].name;
     const places = enemyPlaces(id);
-    return places.length ? `???（${mapName(places[0].mapId)}の魔物）` : '???';
+    return places.length ? `???（${places[0].place}の魔物）` : '???';
   }
 
   // 道具を落とす確率（武器を落としたときは道具を落とさない）
@@ -83,13 +89,13 @@
         const stock = kind === 'weapon' ? shop.stockWeapons : shop.stockItems;
         if (stock.includes(id)) {
           const price = kind === 'weapon' ? WEAPONS[id].price : ITEMS[id].price;
-          out.push(`${mapName(map.id)}「${shop.name}」で買う（${price} G）`);
+          out.push(`${placeName(map, shop.x, shop.y)}「${shop.name}」で買う（${price} G）`);
         }
       });
       map.chests.forEach((c) => {
         if (c.rewardType === kind && c.rewardId === id) {
           const opened = !!game.flags.chests[c.id];
-          out.push(`${mapName(map.id)}の宝箱${c.qty ? `（${c.qty}個）` : ''}${opened ? '［開けた］' : ''}`);
+          out.push(`${placeName(map, c.x, c.y)}の宝箱${c.qty ? `（${c.qty}個）` : ''}${opened ? '［開けた］' : ''}`);
         }
       });
     });
@@ -189,7 +195,7 @@
     const all = Object.values(ENEMIES);
     const cards = all.map((e) => {
       const places = enemyPlaces(e.id);
-      const placeHtml = list(places.map((p) => `${esc(mapName(p.mapId))}「${esc(p.label)}」${p.boss ? ' <span class="pill accent">ボス</span>' : p.strong ? ' <span class="pill">強敵</span>' : ''}`));
+      const placeHtml = list(places.map((p) => `${esc(p.place)}「${esc(p.label)}」${p.boss ? ' <span class="pill accent">ボス</span>' : p.strong ? ' <span class="pill">強敵</span>' : ''}`));
       if (!seenEnemy(e.id)) return hiddenCard('???', e.isBoss ? 'ボス' : '魔物', line('出る場所', placeHtml));
       const drops = [];
       if (e.dropWeapon && e.dropRate > 0) drops.push(`${esc(weaponName(e.dropWeapon))}（${pct(e.dropRate)}）`);
@@ -288,13 +294,38 @@
   }
 
   // ---------- 場所 ----------
+  // 地上の地図の地方を、ひとつの場所として扱う（その地方の中の人・宝箱・魔物・出口・門だけ）
+  function zonePlace(map, z) {
+    const f = (arr) => (arr || []).filter((e) => inRect(z.rect, e.x, e.y));
+    return { ...map, zone: z, name: z.name, typeLabel: z.typeLabel, safe: false, npcs: f(map.npcs), chests: f(map.chests), camps: f(map.camps), enemies: f(map.enemies), portals: f(map.portals), gates: f(map.gates) };
+  }
+
+  function placeVisited(p) {
+    if (!p.zone) return visited(p.id);
+    return (game.revealed[p.id] || []).some((k) => { const [x, y] = k.split(',').map(Number); return inRect(p.zone.rect, x, y); });
+  }
+
+  // ほかの場所からこの場所へ入る出入口と、この場所にある門
+  function waysInto(place, all) {
+    const out = [];
+    Object.values(MAPS).forEach((m) => m.portals.forEach((p) => {
+      if (p.toMap !== place.id) return;
+      if (place.zone && !inRect(place.zone.rect, p.toX, p.toY)) return;
+      out.push(`${esc(placeName(m, p.x, p.y))}から`);
+    }));
+    (place.gates || []).forEach((gt) => out.push(`「${esc(gt.label)}」を通って（${esc(enemyName(bossEnemyOf(gt.requiresBoss)))}を倒すと開く）`));
+    if (place.zone && out.length === 0) out.push('地上でつながっている');
+    return out;
+  }
+
   function renderPlaces() {
-    const maps = Object.values(MAPS);
+    const maps = Object.values(MAPS).flatMap((m) => (m.zones ? m.zones.map((z) => zonePlace(m, z)) : [m]))
+      .sort((a, b) => ((a.zone ? a.zone.recLevel : a.recLevel) || 1) - ((b.zone ? b.zone.recLevel : b.recLevel) || 1));
     const cards = maps.map((map) => {
-      const ways = maps.flatMap((m) => m.portals.filter((p) => p.toMap === map.id).map((p) => ({ from: m, p })));
-      const wayText = ways.map(({ from, p }) => `${esc(mapName(from.id))}から${p.requiresBoss ? `（${esc(enemyName(bossEnemyOf(p.requiresBoss)))}を倒すと開く）` : ''}`);
-      if (!visited(map.id)) {
-        return hiddenCard(esc(map.name), map.typeLabel, line('行き方', list(wayText)));
+      const wayText = waysInto(map, maps);
+      const rec = (map.zone ? map.zone.recLevel : map.recLevel) || 1;
+      if (!placeVisited(map)) {
+        return hiddenCard(esc(map.name), map.typeLabel, line('推奨', `Lv.${rec}`) + line('行き方', list(wayText)));
       }
       const fac = [];
       map.npcs.forEach((n) => {
@@ -320,7 +351,8 @@
             : `${c.amount} G`;
         return `${esc(what)} ${game.flags.chests[c.id] ? '<span class="pill">開けた</span>' : '<span class="pill accent">まだ</span>'}`;
       });
-      const exits = map.portals.map((p) => `${esc(p.label)}${p.requiresBoss && !game.flags.bosses[p.requiresBoss] ? '（まだ開かない）' : ''}`);
+      const exits = [...map.portals.map((p) => `${esc(p.label)}${p.requiresBoss && !game.flags.bosses[p.requiresBoss] ? '（まだ開かない）' : ''}`),
+        ...(map.gates || []).map((gt) => `${esc(gt.label)}${game.flags.bosses[gt.requiresBoss] ? '（開いた）' : '（まだ開かない）'}`)];
       const notes = [];
       if (map.safe) notes.push('魔物は出ない');
       if (map.dark) notes.push('灯りが届かず、見える範囲が狭い');
@@ -328,13 +360,14 @@
         <div class="card">
           <div class="card-row"><strong>${esc(map.name)}</strong><span class="pill">${esc(map.typeLabel)}</span></div>
           ${notes.length ? `<div class="list-btn-sub">${esc(notes.join('。'))}</div>` : ''}
+          ${line('推奨', `Lv.${rec}`)}
           ${line('施設・人', list(fac))}
           ${map.enemies.length ? line('魔物', list(foes)) : ''}
           ${line('宝箱', list(chests))}
           ${line('出口', list(exits))}
         </div>`;
     }).join('');
-    return count(maps.filter((m) => visited(m.id)).length, maps.length)
+    return count(maps.filter((m) => placeVisited(m)).length, maps.length)
       + '<p class="list-btn-sub">ボス以外の魔物は、宿屋や焚き火で休むと、すべての場所でよみがえる。</p>'
       + cards;
   }
@@ -353,7 +386,7 @@
     const cards = chars.map((c) => {
       let joinAt = '初めから一緒';
       Object.values(MAPS).forEach((map) => map.npcs.forEach((n) => {
-        if (n.kind === 'recruit' && n.charId === c.id) joinAt = `${mapName(map.id)}で仲間になる`;
+        if (n.kind === 'recruit' && n.charId === c.id) joinAt = `${placeName(map, n.x, n.y)}で仲間になる`;
       }));
       if (!recruited(c.id)) return hiddenCard('???', '仲間', line('出会える所', esc(joinAt)));
       const statRow = (src) => Object.keys(STAT_NAMES).map((k) => `<span>${STAT_NAMES[k]} ${src[k]}</span>`).join('');
