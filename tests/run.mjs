@@ -474,12 +474,12 @@ async function runE2E() {
     assert.ok(codexTest.weapons.includes('錆びた旅剣') && codexTest.weapons.includes('青スライムが落とす（28%）'), 'Weapon sources missing');
     assert.ok(!codexTest.weapons.includes('玻璃の短剣'), 'Unseen weapon name should be hidden');
     assert.ok(codexTest.weapons.includes('霧の深森の宝箱'), 'Unseen weapon should still show where to get it');
-    assert.ok(codexTest.monsters.includes('青スライム') && codexTest.monsters.includes('HP 22'), 'Seen monster details missing');
+    assert.ok(codexTest.monsters.includes('青スライム') && codexTest.monsters.includes('HP 53'), 'Seen monster details missing');
     // 青スライム: 錆びた旅剣 28%、薬草の水薬 (1-0.28)*0.28 = 20.2%
     assert.ok(codexTest.monsters.includes('（20.2%）'), 'Item drop rate missing');
     assert.ok(!codexTest.monsters.includes('黒鉄の大蛇'), 'Unseen boss name should be hidden');
     assert.ok(codexTest.monsters.includes('古坑道 最深部「???」'), 'Unseen boss should show only its place');
-    assert.ok(codexTest.items.includes('薬草の水薬') && codexTest.items.includes('25 G'), 'Item shop price missing');
+    assert.ok(codexTest.items.includes('薬草の水薬') && codexTest.items.includes('40 G'), 'Item shop price missing');
     assert.ok(codexTest.places.includes('鍛冶武器屋') && codexTest.places.includes('鉱夫の町 ガルナ'), 'Places tab missing info');
     assert.ok(codexTest.places.includes('を倒すと開く'), 'Locked route hint missing');
     assert.ok(codexTest.party.includes('アレン') && codexTest.party.includes('霧の深森で仲間になる'), 'Party tab missing info');

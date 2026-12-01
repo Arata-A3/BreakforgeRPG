@@ -13,77 +13,77 @@
   const WEAPONS = {
     rusty_sword: {
       id: 'rusty_sword', name: '錆びた旅剣', kind: 'sword', icon: 'sword',
-      atk: 5, matk: 0, maxDur: 5, price: 30, shatterMult: 1.7,
+      atk: 5, matk: 0, maxDur: 5, price: 45, shatterMult: 1.7,
       breakBonus: { atk: 1, maxHp: 1 },
       learnSkill: null, learnTrait: null,
       desc: '誰かが旅の途中で手放した古びた剣。脆いが、握り心地だけは確かで基礎を思い出させてくれる。'
     },
     iron_sword: {
       id: 'iron_sword', name: '鉄の長剣', kind: 'sword', icon: 'sword',
-      atk: 9, matk: 0, maxDur: 10, price: 85, shatterMult: 1.7,
+      atk: 9, matk: 0, maxDur: 10, price: 130, shatterMult: 1.7,
       breakBonus: { atk: 1, maxHp: 2 },
       learnSkill: 'slash_gale', learnTrait: null,
       desc: '王道ともいえる鍛鉄の剣。使い切った先に、風を切る踏み込みの記憶が残る。'
     },
     guardian_blade: {
       id: 'guardian_blade', name: '守人の盾剣', kind: 'sword', icon: 'shield',
-      atk: 7, matk: 0, maxDur: 8, price: 95, shatterMult: 1.6,
+      atk: 7, matk: 0, maxDur: 8, price: 145, shatterMult: 1.6,
       breakBonus: { def: 1, maxHp: 3 },
       learnSkill: 'guard_stance', learnTrait: null,
       desc: '鍔が盾のように広い護衛用の剣。折れる瞬間まで主を守り抜き、身構える術を教える。'
     },
     woodcut_axe: {
       id: 'woodcut_axe', name: '木こりの大斧', kind: 'axe', icon: 'axe',
-      atk: 11, matk: 0, maxDur: 6, price: 90, shatterMult: 1.85,
+      atk: 11, matk: 0, maxDur: 6, price: 135, shatterMult: 1.85,
       breakBonus: { atk: 2 },
       learnSkill: 'helm_splitter', learnTrait: null,
       desc: '大木を倒すための無骨な刃。振るうたびに腕力がつき、鎧ごと叩き割る感覚が刻まれる。'
     },
     berserk_axe: {
       id: 'berserk_axe', name: '荒くれの戦斧', kind: 'axe', icon: 'axe',
-      atk: 15, matk: 0, maxDur: 5, price: 180, shatterMult: 2.2,
+      atk: 15, matk: 0, maxDur: 5, price: 270, shatterMult: 2.2,
       breakBonus: { atk: 2, spd: 1 },
       learnSkill: 'whirlwind', learnTrait: null,
       desc: '荒々しい弧を描く戦斧。砕け散る一撃が凄まじく、周囲を薙ぎ払う技を残す。'
     },
     hunter_spear: {
       id: 'hunter_spear', name: '狩人の長槍', kind: 'spear', icon: 'spear',
-      atk: 9, matk: 0, maxDur: 9, price: 110, shatterMult: 1.75,
+      atk: 9, matk: 0, maxDur: 9, price: 165, shatterMult: 1.75,
       breakBonus: { atk: 1, spd: 1 },
       learnSkill: 'pierce_thrust', learnTrait: null,
       desc: '獣の急所を射抜く細い穂先。間合いを見切る目と鋭い突きが身に付く。'
     },
     knight_lance: {
       id: 'knight_lance', name: '古騎士の槍', kind: 'spear', icon: 'spear',
-      atk: 12, matk: 0, maxDur: 10, price: 210, shatterMult: 1.7,
+      atk: 12, matk: 0, maxDur: 10, price: 315, shatterMult: 1.7,
       breakBonus: { def: 1, atk: 1, maxHp: 3 },
       learnSkill: 'iron_bulwark', learnTrait: null,
       desc: 'かつて森の関所を守った騎士の遺品。折れてなお仲間を護る陣形の記憶を伝える。'
     },
     oak_staff: {
       id: 'oak_staff', name: '楢の旅杖', kind: 'staff', icon: 'staff',
-      atk: 4, matk: 7, maxDur: 7, price: 70, shatterMult: 1.6,
+      atk: 4, matk: 7, maxDur: 7, price: 105, shatterMult: 1.6,
       breakBonus: { matk: 1, maxMp: 2 },
       learnSkill: 'fire_bolt', learnTrait: null,
       desc: '魔力の通りが良い老木の杖。枯れ折れるとき、小さな火花の呪文を心に灯す。'
     },
     sunlight_staff: {
       id: 'sunlight_staff', name: '木漏れ日の杖', kind: 'staff', icon: 'staff',
-      atk: 3, matk: 8, maxDur: 6, price: 130, shatterMult: 1.6,
+      atk: 3, matk: 8, maxDur: 6, price: 195, shatterMult: 1.6,
       breakBonus: { matk: 1, maxMp: 3 },
       learnSkill: 'healing_light', learnTrait: null,
       desc: '朝の露を含んだ白木の杖。砕ける代わりに、傷を癒す柔らかな祈りを授ける。'
     },
     ember_rod: {
       id: 'ember_rod', name: '火種の魔杖', kind: 'staff', icon: 'staff',
-      atk: 4, matk: 12, maxDur: 5, price: 220, shatterMult: 1.9,
+      atk: 4, matk: 12, maxDur: 5, price: 330, shatterMult: 1.9,
       breakBonus: { matk: 2, maxMp: 2 },
       learnSkill: 'crimson_flare', learnTrait: null,
       desc: '先端に消えない熾火を抱えた杖。尽きる瞬間の熱が、敵を焼く炎の術へと変わる。'
     },
     thief_dagger: {
       id: 'thief_dagger', name: '影縫いの短剣', kind: 'dagger', icon: 'dagger',
-      atk: 6, matk: 0, maxDur: 5, price: 75, shatterMult: 1.75,
+      atk: 6, matk: 0, maxDur: 5, price: 115, shatterMult: 1.75,
       breakBonus: { spd: 2 },
       learnSkill: 'twin_fang', learnTrait: null,
       desc: '軽く取り回しやすい暗器。素早い連撃の間合いを身体が覚える。'
@@ -98,7 +98,7 @@
     },
     yew_bow: {
       id: 'yew_bow', name: 'イチイの狩弓', kind: 'bow', icon: 'bow',
-      atk: 9, matk: 0, maxDur: 8, price: 115, shatterMult: 1.7,
+      atk: 9, matk: 0, maxDur: 8, price: 175, shatterMult: 1.7,
       breakBonus: { spd: 1, atk: 1 },
       learnSkill: 'aimed_shot', learnTrait: null,
       desc: 'しなやかな枝を張った弓。弦が切れる頃には、風を読む鋭さが宿る。'
@@ -113,21 +113,21 @@
     },
     miner_pick: {
       id: 'miner_pick', name: '坑夫のつるはし', kind: 'axe', icon: 'pick',
-      atk: 16, matk: 0, maxDur: 8, price: 240, shatterMult: 1.9,
+      atk: 16, matk: 0, maxDur: 8, price: 360, shatterMult: 1.9,
       breakBonus: { atk: 2, def: 1 },
       learnSkill: 'rock_crush', learnTrait: null,
       desc: '岩盤を穿ち続けた重いつるはし。刃が欠けるたびに、硬いものの割り方を腕が覚えていく。'
     },
     black_iron_sword: {
       id: 'black_iron_sword', name: '黒鉄の剣', kind: 'sword', icon: 'sword',
-      atk: 18, matk: 0, maxDur: 12, price: 360, shatterMult: 1.8,
+      atk: 18, matk: 0, maxDur: 12, price: 540, shatterMult: 1.8,
       breakBonus: { atk: 2, maxHp: 4 },
       learnSkill: 'cross_slash', learnTrait: null,
       desc: 'ガルナの鉱石で鍛えた黒い刀身。重く粘り強いが、最後は澄んだ音を立てて折れる。'
     },
     starsteel_spear: {
       id: 'starsteel_spear', name: '星鉄の槍', kind: 'spear', icon: 'spear',
-      atk: 19, matk: 0, maxDur: 10, price: 400, shatterMult: 1.8,
+      atk: 19, matk: 0, maxDur: 10, price: 600, shatterMult: 1.8,
       breakBonus: { atk: 1, spd: 2 },
       learnSkill: null,
       learnTrait: { id: 'trait_first_strike', name: '先駆け', desc: '行動の順番を決めるとき、素早さが5高いものとして扱われる' },
@@ -135,7 +135,7 @@
     },
     lantern_staff: {
       id: 'lantern_staff', name: '灯火の杖', kind: 'staff', icon: 'staff',
-      atk: 5, matk: 17, maxDur: 8, price: 380, shatterMult: 1.8,
+      atk: 5, matk: 17, maxDur: 8, price: 570, shatterMult: 1.8,
       breakBonus: { matk: 2, maxMp: 3 },
       learnSkill: 'thunder_chain', learnTrait: null,
       desc: '坑夫の道を照らしてきたランタン付きの杖。燃え尽きる光が、走る雷の術に変わる。'
@@ -166,22 +166,22 @@
 
   const ITEMS = {
     potion: {
-      id: 'potion', name: '薬草の水薬', price: 25,
+      id: 'potion', name: '薬草の水薬', price: 40,
       kind: 'heal_hp', power: 28,
       desc: '仲間1人のHPを28回復する。'
     },
     hi_potion: {
-      id: 'hi_potion', name: '上薬草の霊薬', price: 70,
+      id: 'hi_potion', name: '上薬草の霊薬', price: 105,
       kind: 'heal_hp', power: 70,
       desc: '仲間1人のHPを70回復する。'
     },
     mana_drop: {
-      id: 'mana_drop', name: '星露の小瓶', price: 45,
+      id: 'mana_drop', name: '星露の小瓶', price: 70,
       kind: 'heal_mp', power: 15,
       desc: '仲間1人のMPを15回復する。'
     },
     revive_leaf: {
-      id: 'revive_leaf', name: '命の若葉', price: 90,
+      id: 'revive_leaf', name: '命の若葉', price: 135,
       kind: 'revive', power: 30,
       desc: '倒れた仲間1人をHP30で蘇生する。'
     }
@@ -370,57 +370,57 @@
   const ENEMIES = {
     slime: {
       id: 'slime', name: '青スライム', art: 'slime',
-      maxHp: 22, atk: 7, def: 1, spd: 5, exp: 8, gold: 12,
+      maxHp: 53, atk: 12, def: 1, spd: 5, exp: 14, gold: 20,
       dropWeapon: 'rusty_sword', dropRate: 0.28, dropItem: 'potion'
     },
     goblin: {
       id: 'goblin', name: '野良ゴブリン', art: 'goblin',
-      maxHp: 32, atk: 11, def: 2, spd: 8, exp: 14, gold: 20,
+      maxHp: 77, atk: 19, def: 2, spd: 8, exp: 24, gold: 34,
       dropWeapon: 'thief_dagger', dropRate: 0.25, dropItem: 'potion'
     },
     wolf: {
       id: 'wolf', name: '霧森の狼', art: 'wolf',
-      maxHp: 44, atk: 15, def: 3, spd: 12, exp: 22, gold: 28,
+      maxHp: 92, atk: 23, def: 3, spd: 12, exp: 34, gold: 43,
       dropWeapon: 'hunter_spear', dropRate: 0.22, dropItem: 'mana_drop'
     },
     wisp: {
       id: 'wisp', name: '古祠の鬼火', art: 'wisp',
-      maxHp: 48, atk: 17, def: 5, spd: 10, exp: 28, gold: 38,
+      maxHp: 101, atk: 26, def: 5, spd: 10, exp: 43, gold: 59,
       dropWeapon: 'sunlight_staff', dropRate: 0.25, dropItem: 'mana_drop'
     },
     hobgoblin: {
       id: 'hobgoblin', name: '重装ゴブリン', art: 'goblin',
-      maxHp: 64, atk: 20, def: 6, spd: 7, exp: 36, gold: 48,
+      maxHp: 160, atk: 30, def: 6, spd: 7, exp: 63, gold: 84,
       dropWeapon: 'guardian_blade', dropRate: 0.28, dropItem: 'hi_potion'
     },
     boss_grana: {
       id: 'boss_grana', name: '錆びた巨像・グラナ', art: 'golem', isBoss: true,
-      maxHp: 195, atk: 26, def: 8, spd: 6, exp: 120, gold: 250,
+      maxHp: 761, atk: 45, def: 8, spd: 6, exp: 294, gold: 613,
       dropWeapon: 'forge_hammer', dropRate: 1.0, dropItem: 'hi_potion'
     },
     cave_bat: {
       id: 'cave_bat', name: '坑道コウモリ', art: 'bat',
-      maxHp: 52, atk: 22, def: 4, spd: 16, exp: 34, gold: 36,
+      maxHp: 125, atk: 37, def: 4, spd: 16, exp: 58, gold: 61,
       dropWeapon: null, dropRate: 0, dropItem: 'mana_drop'
     },
     kobold: {
       id: 'kobold', name: '坑掘りコボルド', art: 'kobold',
-      maxHp: 70, atk: 25, def: 8, spd: 9, exp: 42, gold: 50,
+      maxHp: 168, atk: 43, def: 8, spd: 9, exp: 71, gold: 85,
       dropWeapon: 'miner_pick', dropRate: 0.12, dropItem: 'potion'
     },
     rock_lizard: {
       id: 'rock_lizard', name: '岩肌トカゲ', art: 'lizard',
-      maxHp: 100, atk: 31, def: 12, spd: 7, exp: 56, gold: 60,
+      maxHp: 280, atk: 50, def: 12, spd: 7, exp: 106, gold: 114,
       dropWeapon: 'black_iron_sword', dropRate: 0.08, dropItem: 'hi_potion'
     },
     ore_golem: {
       id: 'ore_golem', name: '鉱石ゴーレム', art: 'golem',
-      maxHp: 170, atk: 36, def: 16, spd: 5, exp: 90, gold: 95,
+      maxHp: 561, atk: 64, def: 16, spd: 5, exp: 194, gold: 204,
       dropWeapon: 'mithril_bow', dropRate: 0.08, dropItem: 'hi_potion'
     },
     boss_volg: {
       id: 'boss_volg', name: '黒鉄の大蛇・ヴォルグ', art: 'serpent', isBoss: true, actions: 2,
-      maxHp: 520, atk: 34, def: 12, spd: 11, exp: 420, gold: 600,
+      maxHp: 1040, atk: 43, def: 12, spd: 11, exp: 630, gold: 900,
       dropWeapon: 'volg_fang', dropRate: 1.0, dropItem: null
     }
   };
@@ -525,7 +525,7 @@
       enemies: [
         { id: 'm_e1', x: 4, y: 5, group: 'meadow_weak', label: '青スライム', roam: true },
         { id: 'm_e2', x: 9, y: 4, group: 'meadow_mix', label: 'ゴブリン', roam: true },
-        { id: 'm_e3', x: 11, y: 8, group: 'meadow_strong', label: 'ゴブリンの群れ', roam: true, strong: true }
+        { id: 'm_e3', x: 11, y: 8, group: 'meadow_strong', label: 'ゴブリンの群れ', roam: false, strong: true }
       ]
     },
 
