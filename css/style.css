@@ -1349,3 +1349,19 @@ button:disabled {
 @media (max-width: 899px) and (min-height: 700px) and (max-height: 859px) and (orientation: portrait) {
   .map-grid { max-width: 296px; }
 }
+
+/* 画面下の通知: 暗い窓の地に明るい文字。橙の縁で目立たせる（v0.12 までは文字が暗く読めなかった） */
+.toast {
+  color: var(--text);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px var(--line), 0 6px 20px rgba(0, 0, 0, 0.5);
+  max-width: min(92vw, 420px);
+  text-align: center;
+  line-height: 1.45;
+  padding: 10px 16px;
+}
+.toast[hidden] { display: none; }
+/* ポップオーバーの初期の見た目（画面いっぱい・真ん中）を打ち消して、画面の下の真ん中に出す */
+.toast[popover] { inset: auto; margin: 0; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); overflow: visible; }
+/* ポップオーバーが使えないときは、開いているダイアログの中の下側に出す */
+.toast.in-dialog { position: absolute; bottom: 12px; }

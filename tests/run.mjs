@@ -804,7 +804,33 @@ async function runE2E() {
       console.log('[PASS] Dialog ignores taps right after opening (rapid tapping while walking)');
     }
 
-    // 17. Responsive viewports check (360x640, 844x390, 1366x768)
+    // 17. 画面下の通知: 明るい文字で読める／ダイアログが開いていても手前に見える
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+    await loadSave(cdp, { pos: { mapId: 'village', x: 6, y: 5 } });
+    const toastTest = await cdp.eval(`
+      const lum = (c) => { const [r, g, b] = c.match(/\\d+(\\.\\d+)?/g).slice(0, 3).map(Number).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+      document.getElementById('btn-settings').click();
+      await new Promise(r => setTimeout(r, 60));
+      document.getElementById('m-save-now').click();
+      await new Promise(r => setTimeout(r, 60));
+      const el = document.getElementById('toast');
+      const r = el.getBoundingClientRect();
+      const st = getComputedStyle(el);
+      return {
+        text: el.textContent, visible: !el.hidden && r.width > 0,
+        // ダイアログより後からポップオーバー（いちばん手前の層）として開いていれば、ダイアログの上に出る
+        onTop: el.matches(':popover-open') && el.parentElement === document.body,
+        textLum: lum(st.color), bgLum: lum(getComputedStyle(document.documentElement).getPropertyValue('--panel').trim().replace(/^#(..)(..)(..)$/, (m, a, b, c) => 'rgb(' + [a, b, c].map(h => parseInt(h, 16)).join(',') + ')'))
+      };
+    `);
+    assert.equal(toastTest.text, 'セーブしました');
+    assert.equal(toastTest.visible, true, 'Toast should be visible');
+    assert.equal(toastTest.onTop, true, 'Toast should be shown above an open dialog');
+    const contrast = (Math.max(toastTest.textLum, toastTest.bgLum) + 0.05) / (Math.min(toastTest.textLum, toastTest.bgLum) + 0.05);
+    assert.ok(contrast >= 7, `Toast text should be readable (contrast ${contrast.toFixed(1)})`);
+    console.log('[PASS] Toast is readable and shown above dialogs');
+
+    // 18. Responsive viewports check (360x640, 844x390, 1366x768)
     for (const [w, h, mobile, name] of [
       [360, 640, true, '360x640'],
       [844, 390, true, '844x390'],
