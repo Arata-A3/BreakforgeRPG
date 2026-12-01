@@ -2,7 +2,6 @@
   'use strict';
 
   const APP_VERSION = '0.11';
-  const SAVE_KEY = 'breakforge_rpg_save';
   const SAVE_VERSION = 2;
 
   const {
@@ -74,7 +73,10 @@
         { text: '村で話を聞いたり仲間を探したりしてから、東の草原へ向かおう。', cls: 'muted' }
       ],
       // 戦闘の途中の状態（再読み込みしたら続きから再開する）
-      battle: null
+      battle: null,
+      // 最後に保存した版と時刻（版が上がったときに、上がる前のセーブを残すため）
+      appVersion: APP_VERSION,
+      savedAt: 0
     };
     return g;
   }
@@ -98,13 +100,15 @@
   function saveGame(showNotify = false) {
     if (resetting || !game) return;
     game.battle = battle ? serializeBattle() : null;
+    game.appVersion = APP_VERSION;
+    game.savedAt = Date.now();
+    let ok = false;
     try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify(game));
-      if (showNotify) showToast('セーブしました');
+      ok = window.SaveStore.save(JSON.stringify(game));
     } catch (err) {
       console.error(err);
-      if (showNotify) showToast('セーブに失敗しました');
     }
+    if (showNotify) showToast(ok ? 'セーブしました' : 'セーブに失敗しました');
   }
 
   function sanitizeState() {
@@ -166,28 +170,42 @@
     game.saveVersion = SAVE_VERSION;
   }
 
-  function loadGame() {
-    let raw = null;
-    try { raw = localStorage.getItem(SAVE_KEY); } catch (e) { console.error(e); }
+  // 読み込み: 主の保存先 → 副の保存先 → 予備 の順に、読めるものを使う（js/save-store.js）
+  async function loadGame() {
     game = makeDefaultGame();
-    if (!raw) {
-      revealAround(game.pos.mapId, game.pos.x, game.pos.y);
-      return;
-    }
-    try {
-      const parsed = JSON.parse(raw);
-      if (!parsed || typeof parsed !== 'object') throw new Error('Invalid save');
-      const def = makeDefaultGame();
-      Object.keys(def).forEach((k) => {
-        if (parsed[k] !== undefined) game[k] = parsed[k];
-      });
-      sanitizeState();
-    } catch (err) {
-      try { localStorage.setItem(SAVE_KEY + '_corrupted', raw); } catch (e) {}
-      game = makeDefaultGame();
-      setTimeout(() => showToast('セーブデータが破損していたため初期化しました'), 50);
+    let res = { raw: null, source: 'none', corruptRaw: null };
+    try { res = await window.SaveStore.load(); } catch (e) { console.error(e); }
+    if (res.corruptRaw) window.SaveStore.keepCorrupt(res.corruptRaw);
+    if (res.raw) {
+      try {
+        applySaveRaw(res.raw);
+        if (res.source !== 'main') {
+          setTimeout(() => showToast('冒険の記録を予備から戻しました'), 60);
+          saveGame();
+        }
+      } catch (err) {
+        console.error(err);
+        window.SaveStore.keepCorrupt(res.raw);
+        game = makeDefaultGame();
+        setTimeout(() => showToast('冒険の記録を読み込めなかったため、最初から始めます'), 60);
+      }
+    } else if (res.corruptRaw) {
+      setTimeout(() => showToast('冒険の記録を読み込めなかったため、最初から始めます'), 60);
     }
     revealAround(game.pos.mapId, game.pos.x, game.pos.y);
+  }
+
+  // セーブの文字列を今のゲームに入れる。版が上がっていたら、上がる前のセーブを別に残す
+  function applySaveRaw(raw) {
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') throw new Error('Invalid save');
+    if (parsed.appVersion !== APP_VERSION) window.SaveStore.keepPreUpdate(raw);
+    const def = makeDefaultGame();
+    game = def;
+    Object.keys(def).forEach((k) => {
+      if (parsed[k] !== undefined) game[k] = parsed[k];
+    });
+    sanitizeState();
   }
 
   // ---------- Toast ----------
@@ -1905,10 +1923,19 @@
         <div class="list-btn-sub">押している間は歩き続け、人・宝箱・魔物・出口などに出会ったら止まる。</div>
       </div>
       <div class="card">
-        <strong>データ管理</strong>
-        <div class="card-row">
+        <strong>冒険の記録</strong>
+        <div class="list-btn-sub">記録は自動で保存し、予備も残しています。ブラウザのデータを消すときや、別の端末で続けるときは、先に書き出しておいてください。</div>
+        <div class="settings-grid">
           <button type="button" class="btn-sm primary" id="m-save-now">今すぐセーブ</button>
-          <button type="button" class="btn-sm danger" id="m-reset-all">最初からやり直す</button>
+          <button type="button" class="btn-sm" id="m-export-file">ファイルに書き出す</button>
+          <button type="button" class="btn-sm" id="m-export-copy">セーブコードをコピー</button>
+          <button type="button" class="btn-sm" id="m-import">書き出した記録を読み込む</button>
+        </div>
+      </div>
+      <div class="card">
+        <strong>最初からやり直す</strong>
+        <div class="card-row">
+          <button type="button" class="btn-sm danger" id="m-reset-all">冒険の記録を消して最初から</button>
         </div>
       </div>
     `;
@@ -1921,10 +1948,13 @@
       };
     });
     $('m-save-now').onclick = () => saveGame(true);
-    $('m-reset-all').onclick = () => {
-      if (!confirm('冒険の記録をすべて削除して最初から始めますか？')) return;
+    $('m-export-file').onclick = exportSaveFile;
+    $('m-export-copy').onclick = copySaveCode;
+    $('m-import').onclick = openImportModal;
+    $('m-reset-all').onclick = async () => {
+      if (!confirm('冒険の記録をすべて削除して最初から始めますか？（書き出したファイルは消えません）')) return;
       resetting = true;
-      [SAVE_KEY, SAVE_KEY + '_corrupted'].forEach((k) => localStorage.removeItem(k));
+      await window.SaveStore.clearAll();
       location.reload();
     };
   }
@@ -2051,6 +2081,8 @@
 
     // Keyboard & Space guard
     window.addEventListener('keydown', (e) => {
+      const typing = e.target && /^(TEXTAREA|INPUT)$/.test(e.target.tagName);
+      if (typing) return;
       if (e.code === 'Space') {
         e.preventDefault();
         if (document.activeElement && document.activeElement !== document.body) {
@@ -2073,9 +2105,79 @@
     document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); });
   }
 
-  function init() {
+  // ---------- セーブの書き出し・読み込み ----------
+  function currentSaveCode() {
+    saveGame();
+    return window.SaveStore.toCode(JSON.stringify(game));
+  }
+
+  function exportSaveFile() {
+    const code = currentSaveCode();
+    const d = new Date();
+    const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}`;
+    const blob = new Blob([code], { type: 'text/plain' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `BreakforgeRPG-セーブ-${stamp}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    showToast('冒険の記録をファイルに書き出しました');
+  }
+
+  async function copySaveCode() {
+    const code = currentSaveCode();
+    try {
+      await navigator.clipboard.writeText(code);
+      showToast('セーブコードをコピーしました');
+    } catch (e) {
+      // コピーできない環境では、選んでコピーできるように見せる
+      openModal('セーブコード', `
+        <div class="list-btn-sub">下の文字を全部選んでコピーし、メモなどに残してください。</div>
+        <textarea class="save-code" readonly>${esc(code)}</textarea>`);
+    }
+  }
+
+  function openImportModal() {
+    openModal('冒険の記録を読み込む', `
+      <div class="card">
+        <div>書き出したファイルを選ぶか、セーブコードを貼り付けてください。</div>
+        <div class="list-btn-sub">読み込むと、今の冒険はその記録に置き換わります。</div>
+      </div>
+      <label class="btn-sm file-pick">ファイルを選ぶ<input type="file" id="m-import-file" accept=".txt,text/plain" hidden></label>
+      <textarea class="save-code" id="m-import-text" placeholder="BFRPG1: で始まるセーブコード"></textarea>
+      <div class="card-row">
+        <button type="button" class="btn-sm primary" id="m-import-go">読み込む</button>
+        <button type="button" class="btn-sm" id="m-import-back">戻る</button>
+      </div>`);
+    $('m-import-back').onclick = openSettingsModal;
+    $('m-import-file').onchange = async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (file) $('m-import-text').value = await file.text();
+    };
+    $('m-import-go').onclick = () => {
+      const raw = window.SaveStore.fromCode($('m-import-text').value);
+      if (!raw) { showToast('セーブコードを読めませんでした'); return; }
+      if (!confirm('今の冒険を、読み込んだ記録に置き換えますか？')) return;
+      const backup = JSON.stringify(game);
+      try {
+        battle = null;
+        applySaveRaw(raw);
+        saveGame();
+        resetting = true;
+        location.reload();
+      } catch (err) {
+        console.error(err);
+        applySaveRaw(backup);
+        showToast('読み込めませんでした。今の冒険はそのままです');
+      }
+    };
+  }
+
+  async function init() {
     hydrateIcons(document);
-    loadGame();
+    await loadGame();
+    window.SaveStore.requestPersist();
     const verBtn = $('btn-version');
     verBtn.textContent = 'v' + APP_VERSION;
     if (window.VersionHistory) {
@@ -2093,5 +2195,5 @@
     navigator.serviceWorker.register('sw.js').catch((err) => console.warn(err));
   }
 
-  init();
+  init().catch((err) => console.error(err));
 })();

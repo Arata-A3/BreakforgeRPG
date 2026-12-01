@@ -43,7 +43,7 @@ function startServer() {
 }
 
 function runStaticChecks() {
-  const files = ['index.html', 'version.json', 'css/style.css', 'js/version-history.js', 'js/icons.js', 'js/data.js', 'js/codex.js', 'js/app.js'];
+  const files = ['index.html', 'version.json', 'css/style.css', 'js/version-history.js', 'js/icons.js', 'js/data.js', 'js/save-store.js', 'js/codex.js', 'js/app.js'];
   for (const f of files) {
     const content = fs.readFileSync(path.join(ROOT, f), 'utf8');
     const matches = content.match(/\p{Extended_Pictographic}/gu);
@@ -701,7 +701,80 @@ async function runE2E() {
     }
     console.log('[PASS] Tabbed dialogs keep their size when switching tabs');
 
-    // 15. Responsive viewports check (360x640, 844x390, 1366x768)
+    // 15. セーブを消えにくくする: 主の保存先が消えた・壊れたら副から戻す／版が上がる前の記録／書き出しと読み込み／やり直しで予備も消える
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+    await loadSave(cdp, { pos: { mapId: 'village', x: 6, y: 5 }, gold: 777, appVersion: '0.1' });
+    const saveA = await cdp.eval(`
+      const pre = localStorage.getItem('breakforge_rpg_save_preupdate');
+      // 1歩動いて保存（主と副に書かれる）
+      document.querySelector('.dpad-btn[data-dir="-1,0"]').click();
+      await new Promise(r => setTimeout(r, 300));
+      const main = JSON.parse(localStorage.getItem('breakforge_rpg_save'));
+      return { preHasOld: !!pre && JSON.parse(pre).appVersion === '0.1', gold: main.gold, x: main.pos.x, ver: main.appVersion };
+    `);
+    assert.equal(saveA.preHasOld, true, 'Save before a version update should be kept');
+    assert.equal(saveA.gold, 777);
+    assert.equal(saveA.x, 5);
+    // 主の保存先を消して開き直す → 副から戻る
+    await cdp.eval(`localStorage.removeItem('breakforge_rpg_save'); window.onbeforeunload = null; return true;`);
+    await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: `try { if (!sessionStorage.getItem('bf_once')) { sessionStorage.setItem('bf_once', '1'); localStorage.removeItem('breakforge_rpg_save'); } } catch (e) {}` }).then(async ({ identifier }) => {
+      await cdp.send('Page.reload');
+      await new Promise((r) => setTimeout(r, 900));
+      await cdp.send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+    });
+    const restored = await cdp.eval(`
+      return { gold: document.getElementById('ui-gold').textContent, toast: document.getElementById('toast').textContent, main: !!localStorage.getItem('breakforge_rpg_save') };
+    `);
+    assert.equal(restored.gold, '777', 'Save should be restored from the second store');
+    assert.ok(restored.toast.includes('予備から戻しました'), 'Restore toast: ' + restored.toast);
+    assert.equal(restored.main, true, 'Restored save should be written back to the main store');
+    // 主の保存先が壊れていても副から戻る
+    await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: `try { if (!sessionStorage.getItem('bf_twice')) { sessionStorage.setItem('bf_twice', '1'); localStorage.setItem('breakforge_rpg_save', '{broken'); } } catch (e) {}` }).then(async ({ identifier }) => {
+      await cdp.send('Page.reload');
+      await new Promise((r) => setTimeout(r, 900));
+      await cdp.send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+    });
+    const fromBroken = await cdp.eval(`return { gold: document.getElementById('ui-gold').textContent, corrupt: localStorage.getItem('breakforge_rpg_save_corrupted') };`);
+    assert.equal(fromBroken.gold, '777', 'Broken main save should fall back to the second store');
+    assert.equal(fromBroken.corrupt, '{broken', 'Broken save should be kept aside');
+    // 書き出したセーブコードを、別の状態で読み込む
+    const code = await cdp.eval(`return window.SaveStore.toCode(localStorage.getItem('breakforge_rpg_save'));`);
+    assert.ok(code.startsWith('BFRPG1:'), 'Save code prefix');
+    await loadSave(cdp, { pos: { mapId: 'village', x: 6, y: 5 }, gold: 5 });
+    const imported = await cdp.eval(`
+      window.confirm = () => true;
+      document.getElementById('btn-settings').click();
+      await new Promise(r => setTimeout(r, 450));
+      document.getElementById('m-import').click();
+      await new Promise(r => setTimeout(r, 450));
+      document.getElementById('m-import-text').value = ${JSON.stringify(code)};
+      setTimeout(() => document.getElementById('m-import-go').click(), 0);
+      return true;
+    `);
+    await new Promise((r) => setTimeout(r, 1200));
+    const importedGold = await cdp.eval(`return JSON.parse(localStorage.getItem('breakforge_rpg_save')).gold;`);
+    assert.equal(importedGold, 777, 'Imported save should replace the current one');
+    // 最初からやり直すと、主・副・予備がすべて消える
+    const cleared = await cdp.eval(`
+      window.confirm = () => true;
+      const idbKeys = () => new Promise((res) => { const rq = indexedDB.open('breakforgerpg', 1); rq.onsuccess = () => { const k = rq.result.transaction('saves').objectStore('saves').getAllKeys(); k.onsuccess = () => { res(k.result); rq.result.close(); }; }; rq.onerror = () => res(['error']); });
+      const before = await idbKeys();
+      document.getElementById('btn-settings').click();
+      await new Promise(r => setTimeout(r, 450));
+      setTimeout(() => document.getElementById('m-reset-all').click(), 0);
+      return { before: before.length };
+    `);
+    await new Promise((r) => setTimeout(r, 1500));
+    const afterReset = await cdp.eval(`
+      const keys = await new Promise((res) => { const rq = indexedDB.open('breakforgerpg', 1); rq.onsuccess = () => { const k = rq.result.transaction('saves').objectStore('saves').getAllKeys(); k.onsuccess = () => { res(k.result); rq.result.close(); }; }; rq.onerror = () => res(['error']); });
+      return { gold: document.getElementById('ui-gold').textContent, idb: keys };
+    `);
+    assert.ok(cleared.before >= 1, 'Second store should have had saves before reset');
+    assert.equal(afterReset.gold, '50', 'Reset should start a new game');
+    assert.ok(afterReset.idb.every((k) => k === 'breakforge_rpg_save'), 'Reset should clear backups in the second store: ' + JSON.stringify(afterReset.idb));
+    console.log('[PASS] Save survives a missing/broken main store, keeps pre-update copy, export/import, reset clears all');
+
+    // 16. Responsive viewports check (360x640, 844x390, 1366x768)
     for (const [w, h, mobile, name] of [
       [360, 640, true, '360x640'],
       [844, 390, true, '844x390'],
