@@ -1365,3 +1365,41 @@ button:disabled {
 .toast[popover] { inset: auto; margin: 0; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); overflow: visible; }
 /* ポップオーバーが使えないときは、開いているダイアログの中の下側に出す */
 .toast.in-dialog { position: absolute; bottom: 12px; }
+
+/* =====================================================================
+   地上の地図・世界地図・推奨レベル・タップで歩く（v0.16）
+   ===================================================================== */
+:root { --t-sand: #6b6145; }
+.tile.sand { background: var(--t-sand); }
+.tile.goto { cursor: pointer; }
+.tile.goto:hover { outline: 1px solid rgba(255, 179, 92, 0.5); outline-offset: -1px; }
+.area-side-top { display: inline-flex; align-items: center; gap: 6px; }
+.rec-badge { padding: 0 6px; border-radius: 4px; font-size: 11px; font-weight: 800; border: 1px solid; white-space: nowrap; }
+.rec-badge.rec-ok { color: var(--hp); border-color: rgba(107, 224, 168, 0.5); background: rgba(107, 224, 168, 0.1); }
+.rec-badge.rec-near { color: var(--warn); border-color: rgba(255, 200, 97, 0.6); background: rgba(255, 200, 97, 0.12); }
+.rec-badge.rec-low { color: var(--danger); border-color: rgba(255, 122, 133, 0.6); background: rgba(255, 122, 133, 0.12); }
+/* この場所の全体地図: 大きな地図は横にも動かせる */
+.full-map-wrap { overflow: auto; max-width: 100%; }
+.full-map { width: max-content; }
+.full-map .tile { width: var(--fm-cell, 22px); height: var(--fm-cell, 22px); aspect-ratio: auto; font-size: calc(var(--fm-cell, 22px) * 0.55); }
+button.tile { border: none; }
+/* 世界地図の縮図 */
+.world-mini { display: grid; gap: 1px; padding: 4px; background: var(--map-bg); border: 1px solid var(--line); border-radius: 4px; }
+.wm { display: block; aspect-ratio: 1; border-radius: 1px; }
+.wm.fog { background: var(--fog); }
+.wm.floor { background: var(--t-grass); }
+.wm.road { background: #8a7656; }
+.wm.sand { background: var(--t-sand); }
+.wm.wall { background: var(--t-wall); }
+.wm.tree { background: #1f4a37; }
+.wm.water { background: var(--t-water); }
+.wm.entrance { background: var(--violet); }
+.wm.gate { background: var(--danger); }
+.wm.me { background: var(--accent); box-shadow: 0 0 0 2px rgba(255, 179, 92, 0.5); }
+.wm-key { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+.wm-key.me { background: var(--accent); } .wm-key.entrance { background: var(--violet); } .wm-key.gate { background: var(--danger); }
+.wm-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 5px 6px; border-radius: 5px; }
+.wm-row + .wm-row { border-top: 1px solid rgba(62, 98, 114, 0.5); }
+.wm-row.here { background: var(--accent-soft); }
+.wm-name { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; font-weight: 700; }
+@media (min-width: 900px) and (min-height: 560px) { .rec-badge { font-size: 13px; } }

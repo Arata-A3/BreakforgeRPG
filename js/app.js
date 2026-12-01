@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '0.15';
+  const APP_VERSION = '0.16';
   const SAVE_VERSION = 2;
 
   const {
@@ -58,8 +58,8 @@
     const g = {
       saveVersion: SAVE_VERSION,
       settings: { holdWalk: true },
-      pos: { mapId: 'village', x: 6, y: 5 },
-      respawn: { mapId: 'village', x: 3, y: 3, label: 'エルダ村・炉端亭' },
+      pos: { mapId: 'village', x: 4, y: 5 },
+      respawn: { mapId: 'village', x: 4, y: 5, label: 'エルダ村・炉端亭' },
       gold: 50,
       stepCount: 0,
       party: [hero],
@@ -121,8 +121,8 @@
     // 画面の明るさの設定は v0.8 でなくした（色はゲーム独自の1種類）
     delete game.settings.theme;
     if (typeof game.settings.holdWalk !== 'boolean') game.settings.holdWalk = true;
-    if (!game.pos || !MAPS[game.pos.mapId]) game.pos = def.pos;
-    if (!game.respawn || !MAPS[game.respawn.mapId]) game.respawn = def.respawn;
+    game.pos = migratePos(game.pos, def.pos);
+    game.respawn = { ...migratePos(game.respawn, def.respawn), label: (game.respawn && game.respawn.label) || def.respawn.label };
     if (!Number.isFinite(game.gold) || game.gold < 0) game.gold = 0;
     if (!Array.isArray(game.party) || game.party.length === 0) game.party = def.party;
     if (!game.bag || typeof game.bag !== 'object') game.bag = def.bag;
@@ -446,7 +446,7 @@
   }
 
   function isWalkableTile(ch) {
-    return ch === '.' || ch === '=';
+    return ch === '.' || ch === '=' || ch === ':';
   }
 
   function revealAround(mapId, cx, cy) {
@@ -454,6 +454,12 @@
     if (!map) return;
     if (!game.revealed[mapId]) game.revealed[mapId] = [];
     const set = new Set(game.revealed[mapId]);
+    // 町など魔物の出ない小さな場所は、入ったら全部見える
+    if (map.safe) {
+      for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) set.add(`${x},${y}`);
+      game.revealed[mapId] = [...set];
+      return;
+    }
     // 灯りの届かない場所（dark）は、見える範囲が狭い
     const reach = map.dark ? 2 : 3;
     for (let dy = -2; dy <= 2; dy++) {
@@ -485,6 +491,8 @@
   }
 
   function findEntityAt(map, x, y) {
+    const gate = (map.gates || []).find((gt) => gt.x === x && gt.y === y && !isPortalOpen(gt));
+    if (gate) return { kind: 'gate', data: gate };
     const portal = map.portals.find((p) => p.x === x && p.y === y);
     if (portal) return { kind: 'portal', data: portal };
     const npc = map.npcs.find((n) => n.x === x && n.y === y && !(n.kind === 'recruit' && game.flags.recruited[n.charId]));
@@ -518,7 +526,7 @@
 
     // Check blocking NPC or active chest/enemy on target
     const targetEnt = findEntityAt(map, nx, ny);
-    if (targetEnt && targetEnt.kind === 'portal' && !isPortalOpen(targetEnt.data)) {
+    if (targetEnt && (targetEnt.kind === 'gate' || (targetEnt.kind === 'portal' && !isPortalOpen(targetEnt.data)))) {
       addExploreLog(targetEnt.data.lockedText || '先へは進めないようだ。', 'muted');
       renderExplore();
       return;
@@ -564,6 +572,8 @@
         if (tx <= 0 || tx >= map.width - 1 || ty <= 0 || ty >= map.height - 1) continue;
         if (!isWalkableTile(map.rows[ty][tx])) continue;
         if (map.portals.some((p) => p.x === tx && p.y === ty)) continue;
+        if ((map.gates || []).some((gt) => gt.x === tx && gt.y === ty)) continue;
+        if (e.zone && !inZone(map, e.zone, tx, ty)) continue;
         if (map.npcs.some((n) => n.x === tx && n.y === ty)) continue;
         if (map.camps.some((c) => c.x === tx && c.y === ty)) continue;
         if (map.chests.some((c) => c.x === tx && c.y === ty)) continue;
@@ -596,6 +606,11 @@
   }
 
   function interactEntity(ent) {
+    if (ent.kind === 'gate') {
+      addExploreLog(ent.data.lockedText || '先へは進めないようだ。', 'muted');
+      renderExplore();
+      return;
+    }
     if (ent.kind === 'portal') {
       const p = ent.data;
       if (!isPortalOpen(p)) {
@@ -713,6 +728,7 @@
     const visited = (mapId) => (game.revealed[mapId] || []).length > 0;
     const next = OBJECTIVES.find((o) => {
       if (o.visit) return !visited(o.visit);
+      if (o.zone) return !zoneVisited('world', o.zone);
       if (o.boss) return !game.flags.bosses[o.boss];
       return true;
     });
@@ -720,9 +736,11 @@
   }
 
   // ---------- 全体地図 ----------
-  function openMapModal() {
+  function openMapModal(tab = 'here') {
     if (battle) return;
     stopHoldWalk();
+    stopAutoWalk();
+    if (tab === 'world') { openWorldMapModal(); return; }
     const map = MAPS[game.pos.mapId];
     const revealedSet = new Set(game.revealed[map.id] || []);
     let cells = '';
@@ -733,18 +751,209 @@
           continue;
         }
         const { tileCls, terrainIcon, entHtml, isHero } = tileParts(map, x, y);
-        cells += `<div class="tile ${tileCls}${isHero ? ' hero-tile' : ''}">${entHtml || terrainIcon}</div>`;
+        const canGo = !isHero && (isWalkableTile(map.rows[y][x]) || entHtml);
+        cells += canGo
+          ? `<button type="button" class="tile ${tileCls}" data-map-goto="${x},${y}" aria-label="ここへ歩く">${entHtml || terrainIcon}</button>`
+          : `<div class="tile ${tileCls}${isHero ? ' hero-tile' : ''}">${entHtml || terrainIcon}</div>`;
       }
     }
     const legend = [
       ['hero', '', '一行'], ['npc', 'ent-npc', '人・施設'], ['door', 'ent-portal', '出口'], ['chest', 'ent-chest', '宝箱'],
       ['flame', 'ent-camp', '焚き火'], ['skull', 'ent-enemy', '魔物'], ['horns', 'ent-strong', '強敵'], ['crown', 'ent-boss', 'ボス']
     ].map(([icon, cls, label]) => `<span class="${cls}">${iconSvg(icon)}<span class="map-legend-label">${label}</span></span>`).join('');
-    openModal(`${map.name} の地図`, `
-      <div class="full-map" style="grid-template-columns: repeat(${map.width}, 1fr)">${cells}</div>
+    openModal('地図', `
+      ${mapTabs('here')}
+      <div class="list-btn-sub">${esc(map.name)}。行きたいマスを押すと、そこまで歩きます。</div>
+      <div class="full-map-wrap"><div class="full-map" style="grid-template-columns: repeat(${map.width}, var(--fm-cell)); --fm-cell: ${fullMapCell(map)}px">${cells}</div></div>
       <div class="map-legend full-map-legend">${legend}</div>
       <div class="card"><div class="card-row"><strong>次の目的</strong></div><div>${esc(currentObjective())}</div></div>
-    `);
+    `, { fixedSize: true });
+    bindMapTabs();
+    $('modal-body').querySelectorAll('[data-map-goto]').forEach((btn) => {
+      btn.onclick = () => {
+        const [x, y] = btn.dataset.mapGoto.split(',').map(Number);
+        closeModal();
+        startAutoWalk(x, y);
+      };
+    });
+    // 今いるマスが見えるように動かす
+    const hero = $('modal-body').querySelector('.full-map .hero-tile');
+    if (hero) hero.scrollIntoView({ block: 'center', inline: 'center' });
+  }
+
+  // ---------- 地方（地上の地図の中の区分け）と推奨レベル ----------
+  function zoneById(map, zoneId) {
+    return (map.zones || []).find((z) => z.id === zoneId) || null;
+  }
+
+  function inZone(map, zoneId, x, y) {
+    const z = zoneById(map, zoneId);
+    if (!z) return true;
+    const [x1, y1, x2, y2] = z.rect;
+    return x >= x1 && x <= x2 && y >= y1 && y <= y2;
+  }
+
+  // その位置の名前・種類・推奨レベル（地上なら地方、それ以外は場所そのもの）
+  function placeAt(map, x, y) {
+    const z = (map.zones || []).find((zz) => { const [x1, y1, x2, y2] = zz.rect; return x >= x1 && x <= x2 && y >= y1 && y <= y2; });
+    return z ? { name: z.name, typeLabel: z.typeLabel, recLevel: z.recLevel, zoneId: z.id }
+      : { name: map.name, typeLabel: map.typeLabel, recLevel: map.recLevel || 1, zoneId: null };
+  }
+
+  function zoneVisited(mapId, zoneId) {
+    const map = MAPS[mapId];
+    return (game.revealed[mapId] || []).some((k) => { const [x, y] = k.split(',').map(Number); return inZone(map, zoneId, x, y) && !!zoneById(map, zoneId); });
+  }
+
+  function partyAvgLevel() {
+    return Math.round(game.party.reduce((s, m) => s + m.lv, 0) / Math.max(1, game.party.length));
+  }
+
+  // 推奨レベルの札: 仲間の平均レベルが足りなければ黄、2以上足りなければ赤
+  function recClass(recLevel) {
+    const diff = partyAvgLevel() - recLevel;
+    return diff >= 0 ? 'rec-ok' : diff >= -1 ? 'rec-near' : 'rec-low';
+  }
+
+  function renderRecBadge(el, recLevel) {
+    if (!el) return;
+    el.textContent = `推奨 Lv.${recLevel}`;
+    el.className = 'rec-badge ' + recClass(recLevel);
+    el.title = `仲間の平均 Lv.${partyAvgLevel()}`;
+  }
+
+  // なくなった場所（草原・森）のセーブは地上の地図の同じ地方へ。歩けない位置や地図の外なら、その場所の入口へ
+  function migratePos(pos, fallback) {
+    const OLD = { meadow: { mapId: 'world', x: 12, y: 23 }, forest: { mapId: 'world', x: 26, y: 20 } };
+    if (!pos || typeof pos !== 'object') return { ...fallback };
+    if (OLD[pos.mapId]) return { ...OLD[pos.mapId] };
+    const map = MAPS[pos.mapId];
+    if (!map) return { ...fallback };
+    const ok = Number.isInteger(pos.x) && Number.isInteger(pos.y) && map.rows[pos.y] && isWalkableTile(map.rows[pos.y][pos.x])
+      && !findEntityAtStatic(map, pos.x, pos.y);
+    return ok ? { mapId: map.id, x: pos.x, y: pos.y } : { mapId: map.id, x: map.entry.x, y: map.entry.y };
+  }
+
+  // 人の上には立てない（セーブを直すときに使う。旗を見ない簡単な版）
+  function findEntityAtStatic(map, x, y) {
+    return map.npcs.some((n) => n.x === x && n.y === y);
+  }
+
+  // ---------- タップで行き先へ歩く ----------
+  let autoWalk = null;
+  const AUTO_STEP_INTERVAL = 140; // 自動で歩くときの1歩の間隔（ミリ秒）
+
+  // 見えているマスだけを通って、行き先までの道を探す（人・宝箱・出口・魔物のマスは、行き先でなければ通らない）
+  function findPath(map, from, to) {
+    const revealed = new Set(game.revealed[map.id] || []);
+    const key = (x, y) => x + ',' + y;
+    const goal = key(to.x, to.y);
+    const prev = new Map([[key(from.x, from.y), null]]);
+    const q = [[from.x, from.y]];
+    while (q.length) {
+      const [x, y] = q.shift();
+      if (key(x, y) === goal) break;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx, ny = y + dy, k = key(nx, ny);
+        if (prev.has(k) || !revealed.has(k) || !map.rows[ny] || !isWalkableTile(map.rows[ny][nx])) continue;
+        if (k !== goal && findEntityAt(map, nx, ny)) continue;
+        prev.set(k, [x, y]);
+        q.push([nx, ny]);
+      }
+    }
+    if (!prev.has(goal)) return null;
+    const steps = [];
+    let cur = [to.x, to.y];
+    while (cur && key(cur[0], cur[1]) !== key(from.x, from.y)) {
+      const p = prev.get(key(cur[0], cur[1]));
+      steps.unshift([cur[0] - p[0], cur[1] - p[1]]);
+      cur = p;
+    }
+    return steps;
+  }
+
+  function startAutoWalk(x, y) {
+    stopAutoWalk();
+    stopHoldWalk();
+    if (battle || $('modal-dialog').open) return;
+    const map = MAPS[game.pos.mapId];
+    const steps = findPath(map, game.pos, { x, y });
+    if (!steps || steps.length === 0) {
+      showToast('そこへは行けないようだ');
+      return;
+    }
+    autoWalk = { steps, timer: null, mapId: map.id };
+    const tick = () => {
+      if (!autoWalk) return;
+      const [dx, dy] = autoWalk.steps.shift();
+      const last = autoWalk.steps.length === 0;
+      const ok = holdStep(dx, dy);
+      if (!ok || last) { stopAutoWalk(); return; }
+      autoWalk.timer = setTimeout(tick, AUTO_STEP_INTERVAL);
+    };
+    tick();
+  }
+
+  function stopAutoWalk() {
+    if (autoWalk) clearTimeout(autoWalk.timer);
+    autoWalk = null;
+  }
+
+  // ---------- 世界地図 ----------
+  function mapTabs(cur) {
+    return `<div class="tab-row sticky-tabs"><button type="button" class="tab-btn ${cur === 'here' ? 'active' : ''}" data-map-tab="here">この場所</button><button type="button" class="tab-btn ${cur === 'world' ? 'active' : ''}" data-map-tab="world">世界地図</button></div>`;
+  }
+
+  function bindMapTabs() {
+    $('modal-body').querySelectorAll('[data-map-tab]').forEach((btn) => {
+      btn.onclick = () => { openMapModal(btn.dataset.mapTab); $('modal-body').scrollTop = 0; };
+    });
+  }
+
+  // 全体地図のマスの大きさ: 大きな地図は小さく（横は中で動かせる）
+  function fullMapCell(map) {
+    return map.width > 20 ? 18 : 26;
+  }
+
+  function openWorldMapModal() {
+    const world = MAPS.world;
+    const revealed = new Set(game.revealed.world || []);
+    const here = game.pos.mapId === 'world' ? { x: game.pos.x, y: game.pos.y } : null;
+    // 地上の縮図（見つけたマスだけ色を付ける）。町やダンジョンの入口と今いる所に印
+    let cells = '';
+    for (let y = 0; y < world.height; y++) {
+      for (let x = 0; x < world.width; x++) {
+        const ch = world.rows[y][x];
+        if (!revealed.has(x + ',' + y)) { cells += '<i class="wm fog"></i>'; continue; }
+        const portal = world.portals.find((p) => p.x === x && p.y === y);
+        const gate = (world.gates || []).find((gt) => gt.x === x && gt.y === y);
+        const cls = here && here.x === x && here.y === y ? 'me'
+          : portal ? 'entrance' : gate ? (isPortalOpen(gate) ? 'road' : 'gate')
+            : ch === '#' ? 'wall' : ch === 'T' ? 'tree' : ch === '~' ? 'water' : ch === '=' ? 'road' : ch === ':' ? 'sand' : 'floor';
+        cells += `<i class="wm ${cls}"></i>`;
+      }
+    }
+    // 地方と場所の一覧（推奨レベル・行ったか・今いる所）
+    const curPlace = placeAt(MAPS[game.pos.mapId], game.pos.x, game.pos.y);
+    const visitedMap = (id) => (game.revealed[id] || []).length > 0;
+    const entries = [
+      ...world.zones.map((z) => ({ name: z.name, type: z.typeLabel, rec: z.recLevel, seen: zoneVisited('world', z.id), here: game.pos.mapId === 'world' && curPlace.zoneId === z.id })),
+      ...Object.values(MAPS).filter((m) => m.id !== 'world').map((m) => ({ name: m.name, type: m.typeLabel, rec: m.recLevel || 1, seen: visitedMap(m.id), here: game.pos.mapId === m.id }))
+    ].sort((a, b) => a.rec - b.rec);
+    const list = entries.map((e) => `
+      <div class="wm-row ${e.here ? 'here' : ''}">
+        <span class="wm-name">${e.seen ? esc(e.name) : '???'}<span class="pill">${esc(e.type)}</span>${e.here ? '<span class="pill accent">今ここ</span>' : ''}</span>
+        <span class="rec-badge ${recClass(e.rec)}">推奨 Lv.${e.rec}</span>
+      </div>`).join('');
+    openModal('地図', `
+      ${mapTabs('world')}
+      <div class="list-btn-sub">エルダ地方の地上。行ったことのある所だけが見える。仲間の平均は Lv.${partyAvgLevel()}。</div>
+      <div class="world-mini" style="grid-template-columns: repeat(${world.width}, 1fr)">${cells}</div>
+      <div class="map-legend full-map-legend"><span><i class="wm-key me"></i><span class="map-legend-label">今いる所</span></span><span><i class="wm-key entrance"></i><span class="map-legend-label">町・ダンジョンの入口</span></span><span><i class="wm-key gate"></i><span class="map-legend-label">閉じた門</span></span></div>
+      <div class="card"><div class="card-row"><strong>地方と場所</strong><span class="list-btn-sub">推奨レベルの低い順</span></div>${list}
+        <div class="list-btn-sub">推奨レベルより仲間の平均が低いと黄、2 以上低いと赤になる。</div></div>
+    `, { fixedSize: true });
+    bindMapTabs();
   }
 
   // ---------- Battle System ----------
@@ -1349,6 +1558,7 @@
     else if (ch === 'T') { tileCls = 'tree'; terrainIcon = iconSvg('tree'); }
     else if (ch === '~') { tileCls = 'water'; terrainIcon = iconSvg('wave'); }
     else if (ch === '=') { tileCls = 'road'; }
+    else if (ch === ':') { tileCls = 'sand'; }
 
     const isHero = mx === game.pos.x && my === game.pos.y;
     const ent = findEntityAt(map, mx, my);
@@ -1358,7 +1568,8 @@
     } else if (ent) {
       let eCls = 'ent-npc';
       let eIcon = 'npc';
-      if (ent.kind === 'portal') {
+      if (ent.kind === 'gate') { eCls = 'ent-portal locked'; eIcon = 'lock'; }
+      else if (ent.kind === 'portal') {
         const open = isPortalOpen(ent.data);
         eCls = open ? 'ent-portal' : 'ent-portal locked';
         eIcon = open ? 'door' : 'lock';
@@ -1378,8 +1589,10 @@
   function renderExplore() {
     renderHeader();
     const map = MAPS[game.pos.mapId];
-    $('ui-area-type').textContent = map.typeLabel;
-    $('ui-area-name').textContent = map.name;
+    const place = placeAt(map, game.pos.x, game.pos.y);
+    $('ui-area-type').textContent = place.typeLabel;
+    $('ui-area-name').textContent = place.name;
+    renderRecBadge($('ui-area-rec'), place.recLevel);
 
     const revealedSet = new Set(game.revealed[map.id] || []);
     const walkableTotal = map.rows.reduce((sum, r) => sum + [...r].filter(isWalkableTile).length, 0);
@@ -1422,6 +1635,8 @@
           const dx = mx - game.pos.x;
           const dy = my - game.pos.y;
           gridHtml += `<button type="button" class="${classes}" data-step="${dx},${dy}" aria-label="移動">${entHtml || terrainIcon}</button>`;
+        } else if (!isHero && (isWalkableTile(ch) || entHtml)) {
+          gridHtml += `<button type="button" class="${classes} goto" data-goto="${mx},${my}" aria-label="ここへ歩く">${entHtml || terrainIcon}</button>`;
         } else {
           gridHtml += `<div class="${classes}">${entHtml || terrainIcon}</div>`;
         }
@@ -2011,6 +2226,7 @@
     // 移動: クリックで1歩。長押しで歩き続ける設定のときは、押した瞬間に1歩目を出し、押している間は歩き続ける
     const dirOf = (el) => (el.dataset.dir || el.dataset.step).split(',').map(Number);
     const onStepClick = (el) => {
+      stopAutoWalk();
       if (Date.now() < suppressStepClickUntil) return;
       const [dx, dy] = dirOf(el);
       movePlayer(dx, dy);
@@ -2026,7 +2242,12 @@
     });
     $('map-grid').addEventListener('click', (e) => {
       const btn = e.target.closest('[data-step]');
-      if (btn) onStepClick(btn);
+      if (btn) { stopAutoWalk(); onStepClick(btn); return; }
+      const go = e.target.closest('[data-goto]');
+      if (go) {
+        const [x, y] = go.dataset.goto.split(',').map(Number);
+        startAutoWalk(x, y);
+      }
     });
     $('map-grid').addEventListener('pointerdown', (e) => {
       const btn = e.target.closest('[data-step]');
@@ -2239,6 +2460,8 @@
     bindEvents();
     renderExplore();
     if (game.battle) restoreBattle(game.battle);
+    // 読み込みで直した所（前の版の場所の移し替えなど）を、すぐ保存に反映する（戦闘を戻したあとに保存する）
+    saveGame();
     registerServiceWorker();
   }
 
