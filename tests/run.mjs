@@ -489,7 +489,7 @@ async function runE2E() {
     console.log('[PASS] Codex tabs, hidden entries, drop rates & sources');
 
     // 10. 探索画面: 4人そろっても、移動ボタンとメニューが1画面に収まる
-    for (const [w, h] of [[360, 640], [390, 844], [844, 390], [667, 375]]) {
+    for (const [w, h] of [[360, 640], [375, 667], [390, 844], [412, 915], [375, 812], [844, 390], [667, 375]]) {
       await cdp.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: true });
       await loadSave(cdp, {
         pos: { mapId: 'village', x: 6, y: 5 },
