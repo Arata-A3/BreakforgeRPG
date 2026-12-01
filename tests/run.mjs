@@ -194,6 +194,8 @@ async function runE2E() {
     await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true });
 
     cdp.baseUrl = url;
+    // テストでは、ダイアログを開いた直後のタップ止めを 0 にする（働きは専用のテストで確かめる）
+    await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.__bfModalGuardMs = 0;' });
     await cdp.send('Page.navigate', { url });
     await new Promise((r) => setTimeout(r, 700));
 
@@ -774,7 +776,35 @@ async function runE2E() {
     assert.ok(afterReset.idb.every((k) => k === 'breakforge_rpg_save'), 'Reset should clear backups in the second store: ' + JSON.stringify(afterReset.idb));
     console.log('[PASS] Save survives a missing/broken main store, keeps pre-update copy, export/import, reset clears all');
 
-    // 16. Responsive viewports check (360x640, 844x390, 1366x768)
+    // 16. 連続タップで話しかけても、開いた直後のタップでダイアログが閉じない
+    {
+      const { identifier } = await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.__bfModalGuardMs = 400;' });
+      await loadSave(cdp, { pos: { mapId: 'village', x: 6, y: 3 } });
+      const guard = await cdp.eval(`
+        const dlg = document.getElementById('modal-dialog');
+        const wait = (ms) => new Promise(r => setTimeout(r, ms));
+        // 北の村長に向かって歩くと会話が開く。続けて背景（ダイアログの外）と「閉じる」を素早くタップ
+        document.querySelector('.dpad-btn[data-dir="0,-1"]').click();
+        const opened = dlg.open;
+        await wait(60);
+        dlg.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        const okBtn = document.getElementById('m-close-ok');
+        if (okBtn) okBtn.click();
+        await wait(60);
+        const stillOpen = dlg.open;
+        await wait(450);
+        dlg.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        await wait(30);
+        return { opened, stillOpen, closedLater: !dlg.open };
+      `);
+      await cdp.send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+      assert.equal(guard.opened, true, 'Talking should open the dialog');
+      assert.equal(guard.stillOpen, true, 'Taps right after opening must not close the dialog');
+      assert.equal(guard.closedLater, true, 'Tapping outside later should close the dialog');
+      console.log('[PASS] Dialog ignores taps right after opening (rapid tapping while walking)');
+    }
+
+    // 17. Responsive viewports check (360x640, 844x390, 1366x768)
     for (const [w, h, mobile, name] of [
       [360, 640, true, '360x640'],
       [844, 390, true, '844x390'],

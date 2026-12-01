@@ -17,6 +17,10 @@
   let battle = null;
   let resetting = false;
   let toastTimer = null;
+  // ダイアログを開いた時刻と、開いた直後にタップを受け付けない長さ（ミリ秒）
+  let modalOpenedAt = 0;
+  // 自動テストでは window.__bfModalGuardMs で短くできる（ふだんは 400）
+  const MODAL_TAP_GUARD = typeof window.__bfModalGuardMs === 'number' ? window.__bfModalGuardMs : 400;
   // 長押しで歩き続ける: 押している向きとタイマー
   let holdWalk = null;
   let suppressStepClickUntil = 0;
@@ -370,6 +374,15 @@
       }
     });
     return notes.join('');
+  }
+
+  // 仲間ごとに、得意かどうか・壊すと上がる能力・覚えるものを並べる（店・図鑑で使う。押せない表示用）
+  function memberGainRows(wDef) {
+    return `<div class="member-gain-list">${game.party.map((m) => `
+      <div class="member-gain-row">
+        <span class="eq-name">${esc(CHARACTER_DEFS[m.id].name)}${isFavWeapon(m, wDef) ? '<span class="fav-tag">得意</span>' : ''}</span>
+        <span class="gain-row"><span class="gain-label">壊すと</span>${gainChips(m, wDef)}${learnNotes(m, wDef)}</span>
+      </div>`).join('')}</div>`;
   }
 
   function favMembers(wDef) {
@@ -1549,9 +1562,16 @@
     const dlg = $('modal-dialog');
     dlg.classList.toggle('fixed-size', !!opts.fixedSize);
     if (!dlg.open) {
+      // 開いた直後のタップは受け付けない（連続タップで歩いていて話しかけたとき、次のタップで閉じてしまわないように）
+      modalOpenedAt = Date.now();
+      stopHoldWalk();
       if (dlg.showModal) dlg.showModal();
       else dlg.setAttribute('open', '');
     }
+  }
+
+  function modalJustOpened() {
+    return Date.now() - modalOpenedAt < MODAL_TAP_GUARD;
   }
 
   function closeModal() {
@@ -1626,7 +1646,8 @@
               <strong>${iconSvg(w.icon)} ${esc(w.name)} <span class="pill">${KIND_LABELS[w.kind]}</span></strong>
               <button type="button" class="btn-sm primary" data-buy-wep="${id}" ${game.gold < w.price ? 'disabled' : ''}>${w.price} G</button>
             </div>
-            <div class="list-btn-sub">攻+${w.atk}${w.matk ? ` 魔+${w.matk}` : ''} / 耐${w.maxDur}${w.learnSkill ? ` / 破壊習得: ${SKILLS[w.learnSkill].name}` : ''}</div>
+            <div class="wep-meta"><span class="wep-stat">攻+${w.atk}${w.matk ? ` 魔+${w.matk}` : ''}</span><span class="dur-num">耐久 ${w.maxDur}</span><span class="fav-line">得意: ${favMembers(w).length ? esc(favMembers(w).map((m) => CHARACTER_DEFS[m.id].name).join('・')) : '仲間の中にいない'}</span></div>
+            ${memberGainRows(w)}
           </div>
         `;
       }).join('');
@@ -1905,7 +1926,7 @@
 
   // 図鑑（中身は js/codex.js）。タブを切り替えても、同じダイアログの中で描き直す
   function openCodexModal(tab = 'weapons') {
-    openModal(`図鑑（壊した武器 ${game.codex.brokenTotal} 本）`, window.Codex.render(tab, game), { fixedSize: true });
+    openModal(`図鑑（壊した武器 ${game.codex.brokenTotal} 本）`, window.Codex.render(tab, game, { memberGainRows }), { fixedSize: true });
     $('modal-body').scrollTop = 0;
     $('modal-body').querySelectorAll('[data-cx-tab]').forEach((btn) => {
       btn.onclick = () => openCodexModal(btn.dataset.cxTab);
@@ -1998,6 +2019,12 @@
     $('btn-menu-codex').addEventListener('click', () => openCodexModal());
     $('btn-settings').addEventListener('click', () => openSettingsModal());
     $('modal-close').addEventListener('click', closeModal);
+    // 開いた直後のタップは、ダイアログの中でも外でも受け付けない（先に捕まえて止める）
+    ['pointerdown', 'pointerup', 'click'].forEach((type) => {
+      $('modal-dialog').addEventListener(type, (e) => {
+        if (modalJustOpened()) { e.preventDefault(); e.stopPropagation(); }
+      }, true);
+    });
     $('modal-dialog').addEventListener('click', (e) => { if (e.target === $('modal-dialog')) closeModal(); });
 
     // Battle events

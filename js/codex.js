@@ -29,6 +29,7 @@
   const mult = (x) => `${Math.round(x * 100) / 100}倍`;
 
   let game = null;
+  let helpers = {};
 
   // ---------- 見つけたかどうか ----------
   const seenWeapon = (id) => game.codex.seenWeapons.includes(id);
@@ -156,6 +157,7 @@
           <div class="list-btn-sub">${esc(w.desc)}</div>
           ${line('性能', `攻+${w.atk}${w.matk ? ` 魔+${w.matk}` : ''} / 耐久 ${w.maxDur} / 砕撃 ${mult(w.shatterMult)}`)}
           ${line('壊すたび', `${esc(bonus)}（得意武器なら${mult(RULES.favMult)}、端数切り上げ）`)}
+          ${helpers.memberGainRows ? line('仲間ごと', helpers.memberGainRows(w)) : ''}
           ${line('初めて壊す', learn)}
           ${line('得意な仲間', fans.length ? esc(fans.join('・')) : 'なし')}
           ${line('手に入れ方', list(src.map(esc)))}
@@ -427,8 +429,9 @@
   };
 
   // 図鑑の中身（タブの列＋選んだタブの中身）を返す
-  function render(tab, state) {
+  function render(tab, state, helperFns = {}) {
     game = state;
+    helpers = helperFns;
     const cur = RENDERERS[tab] ? tab : 'weapons';
     const tabs = TABS.map((t) => `<button type="button" class="tab-btn ${t.id === cur ? 'active' : ''}" data-cx-tab="${t.id}">${esc(t.label)}</button>`).join('');
     return `<div class="tab-row cx-tabs">${tabs}</div>${RENDERERS[cur]()}`;
