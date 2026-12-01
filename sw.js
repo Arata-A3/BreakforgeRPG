@@ -8,6 +8,7 @@ const FILES = [
   'js/version-history.js',
   'js/icons.js',
   'js/data.js',
+  'js/save-store.js',
   'js/codex.js',
   'js/app.js',
   'version.json',
