@@ -1271,3 +1271,8 @@ button:disabled {
 .settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .save-code { width: 100%; min-height: 110px; resize: vertical; padding: 8px; border-radius: 6px; border: 2px solid var(--line); background: var(--track); color: var(--text); font: 12px/1.4 ui-monospace, Consolas, monospace; word-break: break-all; user-select: text; -webkit-user-select: text; }
 .file-pick { display: inline-flex; justify-content: center; cursor: pointer; }
+
+/* 店・図鑑: 仲間ごとの「得意・壊すと上がる・覚える」の行 */
+.member-gain-list { display: flex; flex-direction: column; gap: 3px; }
+.member-gain-row { display: grid; grid-template-columns: minmax(5.5em, auto) 1fr; align-items: center; gap: 6px; padding: 3px 6px; border-radius: 5px; background: rgba(255, 255, 255, 0.03); }
+.cx-line .member-gain-row { grid-template-columns: minmax(4.8em, auto) 1fr; }
