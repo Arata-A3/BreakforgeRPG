@@ -620,7 +620,10 @@ async function runE2E() {
       const statRows = document.querySelectorAll('#modal-body .stat-row').length;
       const memSeg = parseFloat(document.querySelector('#modal-body .stat-row .seg-mem').style.width);
       const brokenText = q('#modal-body').textContent;
-      return { heroRow, gardRow, gardWeapon, menuLabel, partyTitle, statRows, memSeg, brokenText };
+      const firstStat = document.querySelector('#modal-body .stat-row .stat-name').textContent;
+      const groupHeads = [...document.querySelectorAll('#modal-body .stat-group-head')].map(e => e.textContent);
+      const hpAfterRight = getComputedStyle(document.querySelector('#modal-body .hp-bar'), '::after').right;
+      return { heroRow, gardRow, gardWeapon, menuLabel, partyTitle, statRows, memSeg, brokenText, firstStat, groupHeads, hpAfterRight };
     `);
     assert.ok(bagTest.heroRow.includes('得意') && bagTest.heroRow.includes('力+2') && bagTest.heroRow.includes('最大HP+2'), 'Hero row: ' + bagTest.heroRow);
     assert.ok(!bagTest.gardRow.includes('得意') && bagTest.gardRow.includes('力+1') && bagTest.gardRow.includes('最大HP+1'), 'Gard row: ' + bagTest.gardRow);
@@ -630,6 +633,10 @@ async function runE2E() {
     assert.equal(bagTest.statRows, 6, 'Party screen should show 6 stat bars');
     assert.ok(bagTest.memSeg > 0, 'Weapon-memory segment should be drawn');
     assert.ok(bagTest.brokenText.includes('錆びた旅剣') && bagTest.brokenText.includes('2回'), 'Broken weapon record missing');
+    assert.equal(bagTest.firstStat, '最大HP', 'HP should be listed first');
+    // 最大HP: アレン 34+6x2+4=50、ガルド 44+8x2=60 → 端 60。攻撃: ガルド 11+3x2+鉄の長剣9=26 → 端 30
+    assert.deepEqual(bagTest.groupHeads, ['HP・MP端 = 60', '攻撃・魔力・守り・素早さ端 = 30'], 'Group scales: ' + JSON.stringify(bagTest.groupHeads));
+    assert.equal(bagTest.hpAfterRight, '-2px', 'Gauge separators should overflow to the right so no dark line is left at the end');
     // 戦闘中のバッグ: 手番の仲間の得意・上がる量が出て、一覧が画面内に収まる
     for (const [w, h, mobile] of [[360, 640, true], [844, 390, true], [1366, 650, false]]) {
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile });

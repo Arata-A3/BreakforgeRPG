@@ -1252,3 +1252,17 @@ button:disabled {
 .app-dialog.fixed-size .dialog-body { flex: 1 1 auto; min-height: 0; max-height: none; }
 /* タブの列は、下まで動かしても上に残す */
 .sticky-tabs { position: sticky; top: -12px; z-index: 1; margin: -12px -14px 0; padding: 12px 14px 8px; background: var(--panel-hi); border-bottom: 2px solid var(--line); }
+
+/* 目盛りの区切り線: 線は区切りの「後ろ」に描くので、模様を線1本分（2px）だけ右へはみ出させ、
+   右端の線を枠の外（overflow: hidden で見えない所）に出す。満タンのとき右端に黒い筋が残らないように */
+.hp-bar, .enemy-hp-bar, .dur-gauge { overflow: hidden; }
+.hp-bar::after, .enemy-hp-bar::after, .dur-gauge::after { inset: 0 -2px 0 0; }
+
+/* 能力の棒: 組の見出しと、目盛りの縦線（端の値に合わせた間隔） */
+.stat-group-head { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); margin-top: 4px; border-bottom: 1px solid var(--line); padding-bottom: 2px; }
+.stat-bar { position: relative; }
+.stat-bar::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(90deg, transparent 0 calc(var(--tick, 10%) - 1px), rgba(217, 230, 230, 0.2) calc(var(--tick, 10%) - 1px) var(--tick, 10%));
+}
+@media (min-width: 900px) and (min-height: 560px) { .stat-group-head { font-size: 12px; } }
