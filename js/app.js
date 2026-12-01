@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '0.10';
+  const APP_VERSION = '0.11';
   const SAVE_KEY = 'breakforge_rpg_save';
   const SAVE_VERSION = 2;
 
@@ -1678,9 +1678,33 @@
     return { grow: grow * factor, mem: mem * factor, equip, total, unarmed: factor < 1 };
   }
 
-  const STAT_ROWS = [
-    ['atk', '攻撃'], ['matk', '魔力'], ['def', '守り'], ['spd', '素早さ'], ['maxHp', '最大HP'], ['maxMp', '最大MP']
+  // 能力の棒は2つの組に分け、組ごとに同じ尺度で描く（HP・MP の組と、攻撃・魔力・守り・素早さの組）
+  const STAT_GROUPS = [
+    { label: 'HP・MP', rows: [['maxHp', '最大HP'], ['maxMp', '最大MP']] },
+    { label: '攻撃・魔力・守り・素早さ', rows: [['atk', '攻撃'], ['matk', '魔力'], ['def', '守り'], ['spd', '素早さ']] }
   ];
+
+  // 組の棒の端の値: 仲間の中で一番高い値を、10 の倍数に切り上げる（例: 55 → 60、9 → 10、80 → 80）
+  function statGroupScale(rows) {
+    const top = Math.max(1, ...game.party.flatMap((o) => rows.map(([key]) => statParts(o, key).total)));
+    return Math.ceil(top / 10) * 10;
+  }
+
+  function statRowHtml(m, key, label, scale, tick) {
+    const p = statParts(m, key);
+    const w = (v) => `${Math.min(100, (v / scale) * 100)}%`;
+    const detail = [`成長 ${Math.round(p.grow)}`, p.mem ? `記憶 +${Math.round(p.mem)}` : '', p.equip ? `装備 +${p.equip}` : '', p.unarmed ? '素手' : '']
+      .filter(Boolean).join(' / ');
+    return `
+        <div class="stat-row">
+          <span class="stat-name">${label}</span>
+          <span class="stat-bar" role="meter" aria-label="${label}" aria-valuemin="0" aria-valuemax="${scale}" aria-valuenow="${p.total}" style="--tick:${(tick / scale) * 100}%">
+            <i class="seg-grow" style="width:${w(p.grow)}"></i><i class="seg-mem" style="width:${w(p.mem)}"></i><i class="seg-equip" style="width:${w(p.equip)}"></i>
+          </span>
+          <span class="stat-val">${p.total}</span>
+          <span class="stat-detail">${esc(detail)}</span>
+        </div>`;
+  }
 
   function openPartyModal(selectedId = game.party[0].id) {
     const tabs = game.party.map((m) =>
@@ -1692,22 +1716,13 @@
     const need = nextLevelExp(m.lv);
     const expPct = Math.max(0, Math.min(100, Math.round((m.exp / need) * 100)));
 
-    // 能力の棒: 長さは仲間どうしで比べられるよう、同じ能力の中で一番高い仲間に合わせる
-    const statBars = STAT_ROWS.map(([key, label]) => {
-      const p = statParts(m, key);
-      const scale = Math.max(1, ...game.party.map((o) => statParts(o, key).total)) * 1.08;
-      const w = (v) => `${(v / scale) * 100}%`;
-      const detail = [`成長 ${Math.round(p.grow)}`, p.mem ? `記憶 +${Math.round(p.mem)}` : '', p.equip ? `装備 +${p.equip}` : '', p.unarmed ? '素手' : '']
-        .filter(Boolean).join(' / ');
-      return `
-        <div class="stat-row">
-          <span class="stat-name">${label}</span>
-          <span class="stat-bar" role="meter" aria-label="${label}" aria-valuenow="${p.total}">
-            <i class="seg-grow" style="width:${w(p.grow)}"></i><i class="seg-mem" style="width:${w(p.mem)}"></i><i class="seg-equip" style="width:${w(p.equip)}"></i>
-          </span>
-          <span class="stat-val">${p.total}</span>
-          <span class="stat-detail">${esc(detail)}</span>
-        </div>`;
+    // 能力の棒: 組ごとに同じ尺度。端の値は仲間の中で一番高い値を 10 の倍数に切り上げたもの
+    const statBars = STAT_GROUPS.map((group) => {
+      const scale = statGroupScale(group.rows);
+      // 目盛りの縦線: 端が 100 までは 10 ごと、それより大きいときは端の 10 分の 1 ごと
+      const tick = scale <= 100 ? 10 : scale / 10;
+      const rowsHtml = group.rows.map(([key, label]) => statRowHtml(m, key, label, scale, tick)).join('');
+      return `<div class="stat-group-head"><span>${esc(group.label)}</span><span>端 = ${scale}</span></div>${rowsHtml}`;
     }).join('');
 
     // 壊した武器の記録（多い順）
@@ -1753,7 +1768,7 @@
           <span class="stat-legend"><span><i class="seg-grow"></i>レベルで成長</span><span><i class="seg-mem"></i>武器の記憶</span><span><i class="seg-equip"></i>装備</span></span>
         </div>
         ${statBars}
-        <div class="list-btn-sub">棒の長さは、仲間の中で一番高い人を基準にしている。</div>
+        <div class="list-btn-sub">棒の端は、組ごとに仲間の中で一番高い値を 10 の倍数に切り上げた数。細い縦線は目盛り。</div>
       </div>
       <div class="card">
         <div class="card-row"><strong>装備</strong><span class="list-btn-sub">得意: ${esc(cdef.favDesc)}</span></div>
