@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '0.12';
+  const APP_VERSION = '0.13';
   const SAVE_VERSION = 2;
 
   const {
@@ -213,12 +213,32 @@
   }
 
   // ---------- Toast ----------
+  // 画面下の通知。ダイアログはブラウザのいちばん手前の層（top layer）に出るので、
+  // 通知もポップオーバーとして手前の層に出し、ダイアログの裏に隠れないようにする。
+  // ポップオーバーが使えない古いブラウザでは、ダイアログが開いていればその中の下側に出す。
   function showToast(msg) {
     const el = $('toast');
+    const dlg = $('modal-dialog');
     el.textContent = msg;
     el.hidden = false;
+    if (typeof el.showPopover === 'function') {
+      if (el.parentElement !== document.body) document.body.appendChild(el);
+      el.classList.remove('in-dialog');
+      try {
+        // 出し直すと、あとから開いたダイアログよりも手前に来る
+        if (el.matches(':popover-open')) el.hidePopover();
+        el.showPopover();
+      } catch (e) { /* 出せなくても文字は入っている */ }
+    } else {
+      const inDialog = !!(dlg && dlg.open);
+      (inDialog ? dlg : document.body).appendChild(el);
+      el.classList.toggle('in-dialog', inDialog);
+    }
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { el.hidden = true; }, 2200);
+    toastTimer = setTimeout(() => {
+      el.hidden = true;
+      if (typeof el.hidePopover === 'function') { try { el.hidePopover(); } catch (e) { /* 先へ */ } }
+    }, 2200);
   }
 
   // ---------- Stats & Weapons ----------
