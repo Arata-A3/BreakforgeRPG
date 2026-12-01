@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '0.14';
+  const APP_VERSION = '0.15';
   const SAVE_VERSION = 2;
 
   const {
@@ -882,6 +882,9 @@
       if (hasTrait(m, 'trait_mana_spring') && m.mp < st.maxMp) {
         m.mp = Math.min(st.maxMp, m.mp + 2);
       }
+      if (hasTrait(m, 'trait_regen') && m.hp < st.maxHp) {
+        m.hp = Math.min(st.maxHp, m.hp + Math.max(1, Math.round(st.maxHp * 0.05)));
+      }
       const spd = st.spd + (hasTrait(m, 'trait_first_strike') ? 5 : 0);
       actors.push({ side: 'ally', id: m.id, spd: spd + Math.random() * 2 });
     });
@@ -963,6 +966,9 @@
     // Passive guard trait
     if (hasTrait(target, 'trait_guard_aura')) {
       dmg = Math.max(1, dmg - 1);
+    }
+    if (hasTrait(target, 'trait_calm')) {
+      dmg = Math.max(1, Math.round(dmg * 0.9));
     }
     const gMult = battle.guardState[target.id] || 1.0;
     dmg = Math.max(1, Math.round(dmg * gMult * battle.partyGuardMult));

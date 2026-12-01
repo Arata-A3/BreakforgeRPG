@@ -161,6 +161,56 @@
       learnSkill: null,
       learnTrait: { id: 'trait_fang', name: '蛇の眼', desc: '会心の一撃が出る確率が15%上がる' },
       desc: '坑道の主の牙。四度振るえば砕けるが、その一瞬は何よりも鋭い。'
+    },
+    cutlass: {
+      id: 'cutlass', name: '船乗りの曲刀', kind: 'sword', icon: 'sword',
+      atk: 24, matk: 0, maxDur: 9, price: 780, shatterMult: 1.8,
+      breakBonus: { atk: 2, spd: 1 },
+      learnSkill: 'wave_slash', learnTrait: null,
+      desc: '甲板で振るうために反りを深くした刀。折れるとき、寄せては返す波の太刀筋を残す。'
+    },
+    coral_spear: {
+      id: 'coral_spear', name: '珊瑚の銛', kind: 'spear', icon: 'spear',
+      atk: 26, matk: 0, maxDur: 10, price: 840, shatterMult: 1.8,
+      breakBonus: { atk: 2, def: 1 },
+      learnSkill: 'tide_thrust', learnTrait: null,
+      desc: '赤い珊瑚を穂先にした漁師の銛。潮の満ち引きに合わせた突きが身に付く。'
+    },
+    anchor_axe: {
+      id: 'anchor_axe', name: '錨の大斧', kind: 'axe', icon: 'axe',
+      atk: 32, matk: 0, maxDur: 6, price: 900, shatterMult: 2.4,
+      breakBonus: { atk: 3, maxHp: 5 },
+      learnSkill: 'anchor_drop', learnTrait: null,
+      desc: '古い錨を打ち直した大斧。重すぎてすぐ傷むが、砕ける一撃は船ごと沈めるほど。'
+    },
+    pearl_staff: {
+      id: 'pearl_staff', name: '真珠の杖', kind: 'staff', icon: 'staff',
+      atk: 6, matk: 24, maxDur: 8, price: 870, shatterMult: 1.8,
+      breakBonus: { matk: 2, maxMp: 4 },
+      learnSkill: 'tidal_wave', learnTrait: null,
+      desc: '大粒の真珠をはめた杖。割れた真珠から、海そのものを呼ぶ術がこぼれ出る。'
+    },
+    harpoon_bow: {
+      id: 'harpoon_bow', name: '銛打ちの弓', kind: 'bow', icon: 'bow',
+      atk: 27, matk: 0, maxDur: 9, price: 810, shatterMult: 1.9,
+      breakBonus: { atk: 1, spd: 2 },
+      learnSkill: 'harpoon_volley', learnTrait: null,
+      desc: '小さな銛を矢の代わりに放つ、港の狩人の弓。続けざまに放つ手さばきが残る。'
+    },
+    shell_dagger: {
+      id: 'shell_dagger', name: '貝刃の短剣', kind: 'dagger', icon: 'dagger',
+      atk: 22, matk: 6, maxDur: 5, price: 0, shatterMult: 2.3,
+      breakBonus: { spd: 2, def: 1, maxHp: 3 },
+      learnSkill: null,
+      learnTrait: { id: 'trait_regen', name: '潮騒の息吹', desc: '戦闘中、毎ラウンドの初めにHPが最大の5%回復する' },
+      desc: '貝殻の騎士が持っていた薄い刃。砕けると、波の音のような静かな力が体に満ちる。'
+    },
+    karkinos_claw: {
+      id: 'karkinos_claw', name: '大鋏', kind: 'axe', icon: 'axe',
+      atk: 38, matk: 0, maxDur: 5, price: 0, shatterMult: 2.6,
+      breakBonus: { atk: 3, def: 2, maxHp: 6 },
+      learnSkill: 'crushing_claw', learnTrait: null,
+      desc: '洞窟の主の片方の鋏。握りにくいが、どんな殻も挟み砕く。'
     }
   };
 
@@ -303,6 +353,41 @@
       id: 'core_breaker', name: '芯砕き', mp: 10, target: 'enemy', type: 'phys_pierce',
       power: 2.3, critBonus: 0.15, usesDurability: true,
       desc: '鉱脈の芯を見抜くように急所を打ち砕く。守りを貫き、会心も出やすい（耐久-1）。'
+    },
+    wave_slash: {
+      id: 'wave_slash', name: '波返し', mp: 8, target: 'all_enemies', type: 'phys',
+      power: 1.25, usesDurability: true,
+      desc: '寄せて返す波のように、敵全体を斬り払う（耐久-1）。'
+    },
+    tide_thrust: {
+      id: 'tide_thrust', name: '潮突き', mp: 7, target: 'enemy', type: 'phys_pierce',
+      power: 2.0, usesDurability: true,
+      desc: '引き潮の勢いで、守りを貫く鋭い突きを放つ（耐久-1）。'
+    },
+    anchor_drop: {
+      id: 'anchor_drop', name: '錨落とし', mp: 10, target: 'enemy', type: 'phys_pierce',
+      power: 2.4, usesDurability: true,
+      desc: '錨を落とすように振り下ろす、守りを貫く重い一撃（耐久-1）。'
+    },
+    tidal_wave: {
+      id: 'tidal_wave', name: '大波', mp: 12, target: 'all_enemies', type: 'magic',
+      power: 1.8, flat: 14, usesDurability: false,
+      desc: '大きな波を呼び、敵全体に魔法ダメージを与える。'
+    },
+    harpoon_volley: {
+      id: 'harpoon_volley', name: '銛の連射', mp: 9, target: 'enemy', type: 'phys_multi',
+      hits: 3, power: 0.85, usesDurability: true,
+      desc: '小さな銛を続けざまに3回放つ（耐久-1）。'
+    },
+    crushing_claw: {
+      id: 'crushing_claw', name: '挟み砕き', mp: 12, target: 'enemy', type: 'phys_pierce',
+      power: 2.8, critBonus: 0.2, usesDurability: true,
+      desc: '大鋏で挟んで砕く。守りを貫き、会心も出やすい（耐久-1）。'
+    },
+    maelstrom: {
+      id: 'maelstrom', name: '渦潮', mp: 14, target: 'all_enemies', type: 'phys_pierce',
+      power: 1.5, usesDurability: true,
+      desc: '刀と銛を渦のように振るい、守りを貫いて敵全体を巻き込む（耐久-1）。'
     }
   };
 
@@ -325,6 +410,11 @@
     {
       id: 'c_mana_spring', weapons: ['lantern_staff', 'prayer_staff'],
       trait: { id: 'trait_mana_spring', name: '魔泉', desc: '戦闘中、毎ラウンドの初めにMPが2回復する' }
+    },
+    { id: 'c_maelstrom', weapons: ['cutlass', 'coral_spear'], skill: 'maelstrom' },
+    {
+      id: 'c_calm', weapons: ['pearl_staff', 'harpoon_bow'],
+      trait: { id: 'trait_calm', name: '凪', desc: '魔物から受けるダメージが10%減る' }
     }
   ];
 
@@ -422,6 +512,36 @@
       id: 'boss_volg', name: '黒鉄の大蛇・ヴォルグ', art: 'serpent', isBoss: true, actions: 2,
       maxHp: 1040, atk: 43, def: 12, spd: 11, exp: 630, gold: 900,
       dropWeapon: 'volg_fang', dropRate: 1.0, dropItem: null
+    },
+    jelly: {
+      id: 'jelly', name: '浮かびクラゲ', art: 'jelly',
+      maxHp: 255, atk: 54, def: 10, spd: 12, exp: 95, gold: 95,
+      dropWeapon: null, dropRate: 0, dropItem: 'mana_drop'
+    },
+    fishman: {
+      id: 'fishman', name: '磯の半魚人', art: 'fishman',
+      maxHp: 340, atk: 65, def: 14, spd: 11, exp: 115, gold: 122,
+      dropWeapon: 'coral_spear', dropRate: 0.1, dropItem: 'hi_potion'
+    },
+    ghost_sailor: {
+      id: 'ghost_sailor', name: '彷徨う船乗り', art: 'wisp',
+      maxHp: 306, atk: 68, def: 8, spd: 14, exp: 115, gold: 128,
+      dropWeapon: 'cutlass', dropRate: 0.1, dropItem: 'potion'
+    },
+    shell_knight: {
+      id: 'shell_knight', name: '貝殻の騎士', art: 'crab',
+      maxHp: 448, atk: 62, def: 26, spd: 6, exp: 156, gold: 168,
+      dropWeapon: 'shell_dagger', dropRate: 0.08, dropItem: 'hi_potion'
+    },
+    deep_eel: {
+      id: 'deep_eel', name: '深みの大ウツボ', art: 'serpent',
+      maxHp: 882, atk: 82, def: 16, spd: 15, exp: 264, gold: 264,
+      dropWeapon: 'harpoon_bow', dropRate: 0.08, dropItem: 'revive_leaf'
+    },
+    boss_karkinos: {
+      id: 'boss_karkinos', name: '大鋏の主・カルキノス', art: 'crab', isBoss: true, actions: 2,
+      maxHp: 1850, atk: 55, def: 24, spd: 9, exp: 1080, gold: 1440,
+      dropWeapon: 'karkinos_claw', dropRate: 1.0, dropItem: null
     }
   };
 
@@ -439,7 +559,14 @@
     mine_lizards: ['rock_lizard', 'rock_lizard'],
     mine_mix: ['kobold', 'rock_lizard'],
     mine_golem: ['ore_golem', 'kobold'],
-    mine_boss: ['boss_volg']
+    mine_boss: ['boss_volg'],
+    sea_jelly: ['jelly', 'jelly', 'jelly'],
+    sea_fish: ['fishman', 'jelly'],
+    sea_ghost: ['ghost_sailor', 'fishman'],
+    sea_shell: ['shell_knight', 'shell_knight'],
+    deep_mix: ['fishman', 'ghost_sailor'],
+    deep_eel: ['deep_eel', 'jelly'],
+    sea_boss: ['boss_karkinos']
   };
 
   // Map tile legend:
@@ -718,7 +845,7 @@
       id: 'mine_b2', name: '古坑道 最深部', typeLabel: '坑道', safe: false, dark: true,
       width: 15, height: 13,
       rows: [
-        '###############',
+        '#######=#######',
         '#.....===.....#',
         '#.....===.....#',
         '#..#...=...#..#',
@@ -733,7 +860,11 @@
         '###############'
       ],
       portals: [
-        { x: 1, y: 11, toMap: 'mine_b1', toX: 13, toY: 2, label: '古坑道 上層へ戻る' }
+        { x: 1, y: 11, toMap: 'mine_b1', toX: 13, toY: 2, label: '古坑道 上層へ戻る' },
+        {
+          x: 7, y: 0, toMap: 'harbor_town', toX: 6, toY: 9, label: '港町セイラへ',
+          requiresBoss: 'b2_boss', lockedText: '岩の割れ目から潮の香りがする。大蛇がふさいでいて、先へは進めない。'
+        }
       ],
       npcs: [],
       chests: [
@@ -750,7 +881,133 @@
         { id: 'b2_e3', x: 7, y: 6, group: 'mine_golem', label: '鉱石ゴーレム', roam: false, strong: true },
         {
           id: 'b2_boss', x: 7, y: 2, group: 'mine_boss', label: '黒鉄の大蛇・ヴォルグ', roam: false, isBoss: true,
-          clearText: '大蛇が倒れ、坑道に静けさが戻った。ガルナの炉に、ふたたび火が入るだろう。この先の旅路は、まだ霧の向こうにある。'
+          clearText: '大蛇が倒れ、坑道に静けさが戻った。奥の岩の割れ目から、潮の香りの風が吹き込んでくる。'
+        }
+      ]
+    },
+    harbor_town: {
+      id: 'harbor_town', name: '港町 セイラ', typeLabel: '町', safe: true,
+      width: 15, height: 11,
+      rows: [
+        '~~~~~~~~~~~~~~~',
+        '~~~=~~~~~~~=~~~',
+        '#..=.......=..#',
+        '#..=========..#',
+        '#..=...T...=..#',
+        '#..=.......====',
+        '#..=========..#',
+        '#.....=.......#',
+        '#..T..=....T..#',
+        '#.....=.......#',
+        '######=########'
+      ],
+      portals: [
+        { x: 6, y: 10, toMap: 'mine_b2', toX: 7, toY: 1, label: '古坑道 最深部へ戻る' },
+        { x: 14, y: 5, toMap: 'sea_cave_1', toX: 1, toY: 5, label: '潮騒の洞窟へ' }
+      ],
+      npcs: [
+        {
+          id: 'sail_inn', x: 2, y: 4, name: '宿屋「かもめ亭」', icon: 'inn', kind: 'inn',
+          cost: 45, text: '「潮風で冷えただろう。魚のスープと、波の音がよく聞こえる部屋があるよ。45Gだ。」'
+        },
+        {
+          id: 'sail_shop', x: 12, y: 4, name: '港の武具店', icon: 'anvil', kind: 'shop',
+          stockWeapons: ['cutlass', 'coral_spear', 'anchor_axe', 'pearl_staff', 'harpoon_bow', 'black_iron_sword', 'lantern_staff'],
+          stockItems: ['potion', 'hi_potion', 'mana_drop', 'revive_leaf'],
+          text: '「船乗りの道具は潮に強いが、壊れるときは一瞬さ。それがあんたらの流儀なんだろう？」'
+        },
+        {
+          id: 'sail_harbormaster', x: 11, y: 1, name: '港長マリエ', icon: 'npc', kind: 'talk',
+          text: '「東の潮騒の洞窟に、大鋏の主が棲みついてから船が出せないの。奥は暗くて、潮だまりには何かが潜んでいるわ。」'
+        },
+        {
+          id: 'sail_fisher', x: 8, y: 8, name: '老漁師ヨハン', icon: 'npc', kind: 'talk',
+          text: '「刀と銛、杖と弓……海の道具も、二つ使い切れば覚えることがあるらしい。わしの祖父がそう言っとった。」'
+        }
+      ],
+      chests: [
+        { id: 'hs_chest_1', x: 3, y: 1, rewardType: 'item', rewardId: 'hi_potion', qty: 2, label: '上薬草の霊薬 x2' }
+      ],
+      camps: [],
+      enemies: []
+    },
+
+    sea_cave_1: {
+      id: 'sea_cave_1', name: '潮騒の洞窟 浅瀬', typeLabel: '洞窟', safe: false,
+      width: 15, height: 13,
+      rows: [
+        '###############',
+        '#~~~..#...#..~#',
+        '#~~...=.=.=...#',
+        '#....==.=.==..#',
+        '#.~~.=..=..=.~#',
+        '=..=====.====.#',
+        '#..~~...=...~~#',
+        '#.....===.....#',
+        '#.~~..=.=..~~.#',
+        '#.....=.=.....#',
+        '#..#..===..#..#',
+        '#...........=.#',
+        '############=##'
+      ],
+      portals: [
+        { x: 0, y: 5, toMap: 'harbor_town', toX: 13, toY: 5, label: '港町セイラへ戻る' },
+        { x: 12, y: 12, toMap: 'sea_cave_2', toX: 12, toY: 11, label: '潮騒の洞窟 深淵へ' }
+      ],
+      npcs: [],
+      chests: [
+        { id: 'sc1_chest_1', x: 12, y: 1, rewardType: 'weapon', rewardId: 'shell_dagger', label: '貝刃の短剣' },
+        { id: 'sc1_chest_2', x: 1, y: 3, rewardType: 'item', rewardId: 'mana_drop', qty: 3, label: '星露の小瓶 x3' },
+        { id: 'sc1_chest_3', x: 13, y: 9, rewardType: 'gold', amount: 400, label: '400 G' }
+      ],
+      camps: [
+        { id: 'sc1_camp_1', x: 1, y: 11, name: '潮だまりの焚き火' }
+      ],
+      enemies: [
+        { id: 'sc1_e1', x: 3, y: 9, group: 'sea_jelly', label: 'クラゲの群れ', roam: true },
+        { id: 'sc1_e2', x: 9, y: 3, group: 'sea_fish', label: '半魚人とクラゲ', roam: true },
+        { id: 'sc1_e3', x: 10, y: 9, group: 'sea_ghost', label: '彷徨う船乗り', roam: true },
+        { id: 'sc1_e4', x: 7, y: 7, group: 'sea_shell', label: '貝殻の騎士たち', roam: false, strong: true }
+      ]
+    },
+
+    sea_cave_2: {
+      id: 'sea_cave_2', name: '潮騒の洞窟 深淵', typeLabel: '洞窟', safe: false, dark: true,
+      width: 15, height: 13,
+      rows: [
+        '###############',
+        '#~~~..===..~~~#',
+        '#~~...===...~~#',
+        '#~....=.=....~#',
+        '#..#..=.=..#..#',
+        '#..#.==.==.#..#',
+        '#....=...=....#',
+        '#~~..=...=..~~#',
+        '#~~..=====..~~#',
+        '#.....=.=.....#',
+        '#.###.=.=.###.#',
+        '#.....=.=.....#',
+        '############=##'
+      ],
+      portals: [
+        { x: 12, y: 12, toMap: 'sea_cave_1', toX: 12, toY: 11, label: '潮騒の洞窟 浅瀬へ戻る' }
+      ],
+      npcs: [],
+      chests: [
+        { id: 'sc2_chest_1', x: 1, y: 9, rewardType: 'item', rewardId: 'revive_leaf', qty: 2, label: '命の若葉 x2' },
+        { id: 'sc2_chest_2', x: 13, y: 9, rewardType: 'item', rewardId: 'hi_potion', qty: 3, label: '上薬草の霊薬 x3' },
+        { id: 'sc2_chest_3', x: 5, y: 1, rewardType: 'gold', amount: 600, label: '600 G' }
+      ],
+      camps: [
+        { id: 'sc2_camp_1', x: 1, y: 11, name: '洞窟の灯' }
+      ],
+      enemies: [
+        { id: 'sc2_e1', x: 3, y: 6, group: 'deep_mix', label: '半魚人と船乗り', roam: true },
+        { id: 'sc2_e2', x: 11, y: 6, group: 'sea_ghost', label: '彷徨う船乗り', roam: true },
+        { id: 'sc2_e3', x: 7, y: 6, group: 'deep_eel', label: '深みの大ウツボ', roam: false, strong: true },
+        {
+          id: 'sc2_boss', x: 7, y: 2, group: 'sea_boss', label: '大鋏の主・カルキノス', roam: false, isBoss: true,
+          clearText: '大鋏の主が崩れ落ち、洞窟に穏やかな潮騒が戻った。港から、ふたたび船が出せるだろう。この先の旅路は、まだ霧の向こうにある。'
         }
       ]
     }
@@ -782,6 +1039,10 @@
     { visit: 'mine_b1', text: '町の北にある古坑道へ入ろう' },
     { visit: 'mine_b2', text: '古坑道の奥へ進もう' },
     { boss: 'b2_boss', text: '最深部にいる黒鉄の大蛇を倒そう' },
+    { visit: 'harbor_town', text: '坑道の奥の割れ目から、海辺の町へ' },
+    { visit: 'sea_cave_1', text: '港町の東にある潮騒の洞窟へ' },
+    { visit: 'sea_cave_2', text: '洞窟の奥、灯りの届かない深淵へ' },
+    { boss: 'sc2_boss', text: '深淵にいる大鋏の主を倒そう' },
     { text: '武器を壊して、上位の記憶を集めよう' }
   ];
 

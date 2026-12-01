@@ -830,7 +830,34 @@ async function runE2E() {
     assert.ok(contrast >= 7, `Toast text should be readable (contrast ${contrast.toFixed(1)})`);
     console.log('[PASS] Toast is readable and shown above dialogs');
 
-    // 18. Responsive viewports check (360x640, 844x390, 1366x768)
+    // 18. 坑道の奥の割れ目は、大蛇を倒すまで通れない／倒すと港町、町の東から潮騒の洞窟へ
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+    await loadSave(cdp, { pos: { mapId: 'mine_b2', x: 7, y: 1 }, flags: { chests: {}, recruited: { hero: true }, bosses: { s_boss: true } } });
+    const seaLocked = await cdp.eval(`
+      document.querySelector('.dpad-btn[data-dir="0,-1"]').click();
+      await new Promise(r => setTimeout(r, 50));
+      return { area: document.getElementById('ui-area-name').textContent, log: document.getElementById('explore-log').textContent };
+    `);
+    assert.equal(seaLocked.area, '古坑道 最深部', 'Harbor exit should be locked before the boss');
+    assert.ok(seaLocked.log.includes('潮の香り'), 'Locked harbor exit message missing');
+    await loadSave(cdp, { pos: { mapId: 'mine_b2', x: 7, y: 1 }, flags: { chests: {}, recruited: { hero: true }, bosses: { s_boss: true, b2_boss: true } }, revealed: Object.fromEntries(['village', 'meadow', 'forest', 'shrine', 'mine_town', 'mine_b1', 'mine_b2'].map((m) => [m, ['1,1']])) });
+    const seaOpen = await cdp.eval(`
+      const step = (dir, n) => { for (let i = 0; i < n; i++) document.querySelector('.dpad-btn[data-dir="' + dir + '"]').click(); };
+      step('0,-1', 1);
+      await new Promise(r => setTimeout(r, 50));
+      const town = document.getElementById('ui-area-name').textContent;
+      const objective = document.getElementById('ui-objective').textContent;
+      // 町の通りを北へ、東へ進んで、東の出口から洞窟へ
+      step('0,-1', 3); step('1,0', 5); step('0,-1', 1); step('1,0', 3);
+      await new Promise(r => setTimeout(r, 50));
+      return { town, objective, cave: document.getElementById('ui-area-name').textContent };
+    `);
+    assert.equal(seaOpen.town, '港町 セイラ', 'Harbor town should open after the mine boss');
+    assert.equal(seaOpen.objective, '港町の東にある潮騒の洞窟へ');
+    assert.equal(seaOpen.cave, '潮騒の洞窟 浅瀬', 'Town should lead to the sea cave');
+    console.log('[PASS] Harbor region unlocks after the mine boss and leads to the sea cave');
+
+    // 19. Responsive viewports check (360x640, 844x390, 1366x768)
     for (const [w, h, mobile, name] of [
       [360, 640, true, '360x640'],
       [844, 390, true, '844x390'],
