@@ -1,0 +1,177 @@
+{
+  "styles": {
+    "pixel": "Top-down 16-bit JRPG pixel art. Every picture is drawn on an exact 16x16 pixel grid and scaled up so each pixel is a crisp square block of the same size. Small limited palette, no anti-aliasing, no gradients, no blur, no text, no letters, no numbers, no labels, no borders around the cells.",
+    "pixelSprite": "Each object is centered in its cell, seen from a slightly top-down front view like a classic JRPG map sprite, with a 1-pixel dark outline, and fills most of its 16x16 grid.",
+    "pixelTile": "Each tile is a square ground texture seen from directly above that fills its whole cell edge to edge and repeats seamlessly when placed next to itself.",
+    "illust": "Fantasy creature illustrations for a JRPG battle screen. Painterly cel-shaded style with clean bold dark outlines, soft lighting from the upper left, full body visible, facing slightly to the left, centered in its cell with some empty space around it. No ground, no shadow on the floor, no scenery, no text, no frames.",
+    "background": "The background of the whole image is one flat pure magenta color (#FF00FF) with no texture and no shading. Do not use magenta or pink anywhere in the pictures themselves. Arrange the pictures in a grid of {cols} columns and {rows} rows with equal-sized cells and clear magenta gaps between the cells. Order: left to right, then top to bottom."
+  },
+  "sheets": [
+    {
+      "id": "terrain",
+      "title": "地形のチップ",
+      "kind": "tile",
+      "style": ["pixel", "pixelTile"],
+      "aspect": "1:1",
+      "cols": 4,
+      "rows": 4,
+      "cells": [
+        ["grass", "short green meadow grass with a few darker tufts"],
+        ["grass_flowers", "the same green meadow grass with three tiny white and yellow flowers"],
+        ["road", "packed light brown dirt road with small pebbles"],
+        ["sand", "pale beige beach sand with tiny specks"],
+        ["water", "deep blue sea water with small white wave highlights"],
+        ["tree", "one round leafy green tree crown seen from above, on the green meadow grass, the crown fills most of the tile"],
+        ["mountain", "gray-brown rocky mountain cliff with jagged ridges, impassable"],
+        ["town_floor", "warm gray cobblestone town square paving"],
+        ["town_wall", "town wall of stacked tan stone bricks with a darker top edge"],
+        ["shrine_floor", "old mossy green-gray stone floor slabs of an ancient forest shrine"],
+        ["shrine_wall", "ancient shrine wall of dark mossy stone blocks with ivy"],
+        ["cave_floor", "dark brown mine tunnel floor with gravel"],
+        ["cave_wall", "rough dark mine rock wall with a few small orange ore glints"],
+        ["seacave_floor", "wet blue-gray sea cave rock floor with small puddles"],
+        ["seacave_wall", "dark teal sea cave rock wall with barnacles"],
+        ["seacave_water", "dark teal tide pool water inside a cave with faint ripples"]
+      ]
+    },
+    {
+      "id": "people",
+      "title": "地図の人と魔物の印",
+      "kind": "sprite",
+      "style": ["pixel", "pixelSprite"],
+      "aspect": "4:3",
+      "cols": 4,
+      "rows": 3,
+      "cells": [
+        ["hero", "a young swordsman hero with short brown hair, blue tunic and a sword on his back"],
+        ["gard", "a big burly forest-ranger warrior with a green cloak, a beard and a large axe"],
+        ["lila", "a young forest mage girl with long silver hair, a green robe and a wooden staff"],
+        ["seth", "a slim ruins scout with a dark hood, a scarf and a short dagger"],
+        ["villager", "a friendly villager in simple beige clothes"],
+        ["innkeeper", "a cheerful innkeeper woman with an apron holding a key"],
+        ["blacksmith", "a stocky blacksmith with a leather apron holding a hammer"],
+        ["merchant", "a traveling merchant with a big backpack and a hat"],
+        ["monster", "a dark purple shadow monster blob with glowing eyes"],
+        ["strong_monster", "a dark red shadow monster with two horns and glowing eyes, bigger and scarier"],
+        ["boss_monster", "a black shadow monster wearing a golden crown with glowing red eyes"],
+        ["chest", "a closed wooden treasure chest with gold metal bands"]
+      ]
+    },
+    {
+      "id": "places",
+      "title": "地図の入口・門などの印",
+      "kind": "sprite",
+      "style": ["pixel", "pixelSprite"],
+      "aspect": "1:1",
+      "cols": 3,
+      "rows": 3,
+      "cells": [
+        ["campfire", "a small campfire with crossed logs and bright flames"],
+        ["town_gate", "a small town entrance gate with a wooden arch and a little roof"],
+        ["cave_entrance", "a dark cave entrance in a rocky hillside"],
+        ["shrine_entrance", "an ancient stone shrine doorway with two pillars"],
+        ["stairs_down", "stone stairs going down into darkness"],
+        ["stairs_up", "stone stairs going up toward light"],
+        ["exit", "a wooden signpost with an arrow board"],
+        ["stone_gate", "a heavy closed stone gate with a carved seal"],
+        ["rockfall", "a pile of large fallen boulders blocking the way"]
+      ]
+    },
+    {
+      "id": "weapons1",
+      "title": "武器のアイコン 1",
+      "kind": "sprite",
+      "style": ["pixel", "pixelSprite"],
+      "aspect": "1:1",
+      "cols": 4,
+      "rows": 4,
+      "note": "Draw each weapon as an inventory icon, diagonal from lower left to upper right.",
+      "cells": [
+        ["w_rusty_sword", "a rusty old travel sword with a brown-orange rusted blade"],
+        ["w_iron_sword", "a plain iron longsword with a silver blade"],
+        ["w_guardian_blade", "a sword with a small round shield built into the guard"],
+        ["w_woodcut_axe", "a large woodcutter's axe with a wooden handle"],
+        ["w_berserk_axe", "a rough jagged battle axe with a red-wrapped handle"],
+        ["w_hunter_spear", "a hunter's long spear with a simple iron tip"],
+        ["w_knight_lance", "an old knight's lance with a faded blue pennant"],
+        ["w_oak_staff", "a plain oak walking staff with a knotted top"],
+        ["w_sunlight_staff", "a staff with a glowing warm yellow leaf crystal on top"],
+        ["w_ember_rod", "a short magic rod with a glowing orange ember on top"],
+        ["w_thief_dagger", "a dark shadowy dagger with a black blade"],
+        ["w_crystal_dagger", "a dagger with a clear pale blue glass blade"],
+        ["w_yew_bow", "a simple wooden hunting bow made of yew"],
+        ["w_forge_hammer", "an old blacksmith's heavy hammer"],
+        ["w_miner_pick", "a miner's pickaxe"],
+        ["w_black_iron_sword", "a sword with a heavy black iron blade"]
+      ]
+    },
+    {
+      "id": "weapons2",
+      "title": "武器と道具のアイコン 2",
+      "kind": "sprite",
+      "style": ["pixel", "pixelSprite"],
+      "aspect": "1:1",
+      "cols": 4,
+      "rows": 4,
+      "note": "Draw each weapon as an inventory icon, diagonal from lower left to upper right. Draw the last four as small item icons standing upright.",
+      "cells": [
+        ["w_starsteel_spear", "a spear with a sparkling pale silver star-metal tip"],
+        ["w_lantern_staff", "a staff with a small glowing lantern hanging from the top"],
+        ["w_prayer_staff", "a priest's ringed staff with metal rings on top"],
+        ["w_mithril_bow", "an elegant bow of shining silver-blue magic metal"],
+        ["w_volg_fang", "a dagger made from a huge curved black serpent fang"],
+        ["w_cutlass", "a sailor's curved cutlass with a brass guard"],
+        ["w_coral_spear", "a harpoon spear with a red-orange coral tip"],
+        ["w_anchor_axe", "a big axe shaped like a ship's iron anchor"],
+        ["w_pearl_staff", "a staff with a large white pearl on top"],
+        ["w_harpoon_bow", "a sturdy bow with a harpoon-like arrow and rope"],
+        ["w_shell_dagger", "a dagger with a blade made of a sharp spiral seashell"],
+        ["w_karkinos_claw", "a huge red crab claw used as a weapon"],
+        ["i_potion", "a small round glass bottle of green herbal potion with a cork"],
+        ["i_hi_potion", "a bigger fancy glass bottle of bright green potion with a golden cap"],
+        ["i_mana_drop", "a tiny vial of glowing light blue starlight liquid"],
+        ["i_revive_leaf", "a fresh glowing green leaf with a tiny sparkle"]
+      ]
+    },
+    {
+      "id": "enemies1",
+      "title": "敵の絵 1",
+      "kind": "illust",
+      "style": ["illust"],
+      "aspect": "1:1",
+      "cols": 3,
+      "rows": 3,
+      "cells": [
+        ["slime", "a cute round blue slime with big eyes"],
+        ["goblin", "a scrawny green goblin with pointy ears and a crude club"],
+        ["wolf", "a gray wolf of a misty forest, crouching and snarling"],
+        ["wisp", "a floating pale blue will-o'-wisp flame spirit with a face, from an old shrine"],
+        ["hobgoblin", "a heavily armored big goblin with an iron helmet and a shield"],
+        ["boss_grana", "a huge rusted ancient stone-and-iron colossus golem with moss and glowing eyes"],
+        ["cave_bat", "a brown cave bat with spread wings"],
+        ["kobold", "a small dog-headed kobold miner with a helmet lamp and a pickaxe"],
+        ["rock_lizard", "a stocky lizard with gray rocky scales on its back"]
+      ]
+    },
+    {
+      "id": "enemies2",
+      "title": "敵の絵 2",
+      "kind": "illust",
+      "style": ["illust"],
+      "aspect": "1:1",
+      "cols": 3,
+      "rows": 3,
+      "note": "Leave the last cell (bottom right) completely empty magenta.",
+      "cells": [
+        ["ore_golem", "a golem made of dark rock with glowing orange ore crystals"],
+        ["boss_volg", "a gigantic black-iron serpent with metallic scales and yellow eyes, coiled and menacing"],
+        ["jelly", "a floating translucent pale blue jellyfish with long tentacles"],
+        ["fishman", "a fishman of the rocky shore holding a trident, green-blue scales and fins"],
+        ["ghost_sailor", "a pale ghost of a drowned sailor with a tattered coat and a lantern"],
+        ["shell_knight", "a knight-like crab in a thick spiked shell armor"],
+        ["deep_eel", "a huge dark green moray eel from the deep with an open mouth"],
+        ["boss_karkinos", "a giant ancient red-orange crab king with enormous claws and barnacles"]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,162 @@
+# Gemini に渡すプロンプト
+
+`python tools/art/art.py prompts` で sheets.json から作り直す。手で書き換えない。
+
+1 つずつ Gemini に貼って画像を作り、気に入ったものを `art/raw/<保存する名前>` に PNG で保存する。
+保存したら `python tools/art/art.py build` を動かす。
+
+## 地形のチップ
+
+保存する名前: `art/raw/terrain.png`
+
+```text
+Create one image with aspect ratio 1:1. Top-down 16-bit JRPG pixel art. Every picture is drawn on an exact 16x16 pixel grid and scaled up so each pixel is a crisp square block of the same size. Small limited palette, no anti-aliasing, no gradients, no blur, no text, no letters, no numbers, no labels, no borders around the cells. Each tile is a square ground texture seen from directly above that fills its whole cell edge to edge and repeats seamlessly when placed next to itself. The background of the whole image is one flat pure magenta color (#FF00FF) with no texture and no shading. Do not use magenta or pink anywhere in the pictures themselves. Arrange the pictures in a grid of 4 columns and 4 rows with equal-sized cells and clear magenta gaps between the cells. Order: left to right, then top to bottom.
+
+Draw these 16 pictures:
+1. short green meadow grass with a few darker tufts
+2. the same green meadow grass with three tiny white and yellow flowers
+3. packed light brown dirt road with small pebbles
+4. pale beige beach sand with tiny specks
+5. deep blue sea water with small white wave highlights
+6. one round leafy green tree crown seen from above, on the green meadow grass, the crown fills most of the tile
+7. gray-brown rocky mountain cliff with jagged ridges, impassable
+8. warm gray cobblestone town square paving
+9. town wall of stacked tan stone bricks with a darker top edge
+10. old mossy green-gray stone floor slabs of an ancient forest shrine
+11. ancient shrine wall of dark mossy stone blocks with ivy
+12. dark brown mine tunnel floor with gravel
+13. rough dark mine rock wall with a few small orange ore glints
+14. wet blue-gray sea cave rock floor with small puddles
+15. dark teal sea cave rock wall with barnacles
+16. dark teal tide pool water inside a cave with faint ripples
+```
+
+## 地図の人と魔物の印
+
+保存する名前: `art/raw/people.png`
+
+```text
+Create one image with aspect ratio 4:3. Top-down 16-bit JRPG pixel art. Every picture is drawn on an exact 16x16 pixel grid and scaled up so each pixel is a crisp square block of the same size. Small limited palette, no anti-aliasing, no gradients, no blur, no text, no letters, no numbers, no labels, no borders around the cells. Each object is centered in its cell, seen from a slightly top-down front view like a classic JRPG map sprite, with a 1-pixel dark outline, and fills most of its 16x16 grid. The background of the whole image is one flat pure magenta color (#FF00FF) with no texture and no shading. Do not use magenta or pink anywhere in the pictures themselves. Arrange the pictures in a grid of 4 columns and 3 rows with equal-sized cells and clear magenta gaps between the cells. Order: left to right, then top to bottom.
+
+Draw these 12 pictures:
+1. a young swordsman hero with short brown hair, blue tunic and a sword on his back
+2. a big burly forest-ranger warrior with a green cloak, a beard and a large axe
+3. a young forest mage girl with long silver hair, a green robe and a wooden staff
+4. a slim ruins scout with a dark hood, a scarf and a short dagger
+5. a friendly villager in simple beige clothes
+6. a cheerful innkeeper woman with an apron holding a key
+7. a stocky blacksmith with a leather apron holding a hammer
+8. a traveling merchant with a big backpack and a hat
+9. a dark purple shadow monster blob with glowing eyes
+10. a dark red shadow monster with two horns and glowing eyes, bigger and scarier
+11. a black shadow monster wearing a golden crown with glowing red eyes
+12. a closed wooden treasure chest with gold metal bands
+```
+
+## 地図の入口・門などの印
+
+保存する名前: `art/raw/places.png`
+
+```text
+Create one image with aspect ratio 1:1. Top-down 16-bit JRPG pixel art. Every picture is drawn on an exact 16x16 pixel grid and scaled up so each pixel is a crisp square block of the same size. Small limited palette, no anti-aliasing, no gradients, no blur, no text, no letters, no numbers, no labels, no borders around the cells. Each object is centered in its cell, seen from a slightly top-down front view like a classic JRPG map sprite, with a 1-pixel dark outline, and fills most of its 16x16 grid. The background of the whole image is one flat pure magenta color (#FF00FF) with no texture and no shading. Do not use magenta or pink anywhere in the pictures themselves. Arrange the pictures in a grid of 3 columns and 3 rows with equal-sized cells and clear magenta gaps between the cells. Order: left to right, then top to bottom.
+
+Draw these 9 pictures:
+1. a small campfire with crossed logs and bright flames
+2. a small town entrance gate with a wooden arch and a little roof
+3. a dark cave entrance in a rocky hillside
+4. an ancient stone shrine doorway with two pillars
+5. stone stairs going down into darkness
+6. stone stairs going up toward light
+7. a wooden signpost with an arrow board
+8. a heavy closed stone gate with a carved seal
+9. a pile of large fallen boulders blocking the way
+```
+
+## 武器のアイコン 1
+
+保存する名前: `art/raw/weapons1.png`
+
+```text
+Create one image with aspect ratio 1:1. Top-down 16-bit JRPG pixel art. Every picture is drawn on an exact 16x16 pixel grid and scaled up so each pixel is a crisp square block of the same size. Small limited palette, no anti-aliasing, no gradients, no blur, no text, no letters, no numbers, no labels, no borders around the cells. Each object is centered in its cell, seen from a slightly top-down front view like a classic JRPG map sprite, with a 1-pixel dark outline, and fills most of its 16x16 grid. Draw each weapon as an inventory icon, diagonal from lower left to upper right. The background of the whole image is one flat pure magenta color (#FF00FF) with no texture and no shading. Do not use magenta or pink anywhere in the pictures themselves. Arrange the pictures in a grid of 4 columns and 4 rows with equal-sized cells and clear magenta gaps between the cells. Order: left to right, then top to bottom.
+
+Draw these 16 pictures:
+1. a rusty old travel sword with a brown-orange rusted blade
+2. a plain iron longsword with a silver blade
+3. a sword with a small round shield built into the guard
+4. a large woodcutter's axe with a wooden handle
+5. a rough jagged battle axe with a red-wrapped handle
+6. a hunter's long spear with a simple iron tip
+7. an old knight's lance with a faded blue pennant
+8. a plain oak walking staff with a knotted top
+9. a staff with a glowing warm yellow leaf crystal on top
+10. a short magic rod with a glowing orange ember on top
+11. a dark shadowy dagger with a black blade
+12. a dagger with a clear pale blue glass blade
+13. a simple wooden hunting bow made of yew
+14. an old blacksmith's heavy hammer
+15. a miner's pickaxe
+16. a sword with a heavy black iron blade
+```
+
+## 武器と道具のアイコン 2
+
+保存する名前: `art/raw/weapons2.png`
+
+```text
+Create one image with aspect ratio 1:1. Top-down 16-bit JRPG pixel art. Every picture is drawn on an exact 16x16 pixel grid and scaled up so each pixel is a crisp square block of the same size. Small limited palette, no anti-aliasing, no gradients, no blur, no text, no letters, no numbers, no labels, no borders around the cells. Each object is centered in its cell, seen from a slightly top-down front view like a classic JRPG map sprite, with a 1-pixel dark outline, and fills most of its 16x16 grid. Draw each weapon as an inventory icon, diagonal from lower left to upper right. Draw the last four as small item icons standing upright. The background of the whole image is one flat pure magenta color (#FF00FF) with no texture and no shading. Do not use magenta or pink anywhere in the pictures themselves. Arrange the pictures in a grid of 4 columns and 4 rows with equal-sized cells and clear magenta gaps between the cells. Order: left to right, then top to bottom.
+
+Draw these 16 pictures:
+1. a spear with a sparkling pale silver star-metal tip
+2. a staff with a small glowing lantern hanging from the top
+3. a priest's ringed staff with metal rings on top
+4. an elegant bow of shining silver-blue magic metal
+5. a dagger made from a huge curved black serpent fang
+6. a sailor's curved cutlass with a brass guard
+7. a harpoon spear with a red-orange coral tip
+8. a big axe shaped like a ship's iron anchor
+9. a staff with a large white pearl on top
+10. a sturdy bow with a harpoon-like arrow and rope
+11. a dagger with a blade made of a sharp spiral seashell
+12. a huge red crab claw used as a weapon
+13. a small round glass bottle of green herbal potion with a cork
+14. a bigger fancy glass bottle of bright green potion with a golden cap
+15. a tiny vial of glowing light blue starlight liquid
+16. a fresh glowing green leaf with a tiny sparkle
+```
+
+## 敵の絵 1
+
+保存する名前: `art/raw/enemies1.png`
+
+```text
+Create one image with aspect ratio 1:1. Fantasy creature illustrations for a JRPG battle screen. Painterly cel-shaded style with clean bold dark outlines, soft lighting from the upper left, full body visible, facing slightly to the left, centered in its cell with some empty space around it. No ground, no shadow on the floor, no scenery, no text, no frames. The background of the whole image is one flat pure magenta color (#FF00FF) with no texture and no shading. Do not use magenta or pink anywhere in the pictures themselves. Arrange the pictures in a grid of 3 columns and 3 rows with equal-sized cells and clear magenta gaps between the cells. Order: left to right, then top to bottom.
+
+Draw these 9 pictures:
+1. a cute round blue slime with big eyes
+2. a scrawny green goblin with pointy ears and a crude club
+3. a gray wolf of a misty forest, crouching and snarling
+4. a floating pale blue will-o'-wisp flame spirit with a face, from an old shrine
+5. a heavily armored big goblin with an iron helmet and a shield
+6. a huge rusted ancient stone-and-iron colossus golem with moss and glowing eyes
+7. a brown cave bat with spread wings
+8. a small dog-headed kobold miner with a helmet lamp and a pickaxe
+9. a stocky lizard with gray rocky scales on its back
+```
+
+## 敵の絵 2
+
+保存する名前: `art/raw/enemies2.png`
+
+```text
+Create one image with aspect ratio 1:1. Fantasy creature illustrations for a JRPG battle screen. Painterly cel-shaded style with clean bold dark outlines, soft lighting from the upper left, full body visible, facing slightly to the left, centered in its cell with some empty space around it. No ground, no shadow on the floor, no scenery, no text, no frames. Leave the last cell (bottom right) completely empty magenta. The background of the whole image is one flat pure magenta color (#FF00FF) with no texture and no shading. Do not use magenta or pink anywhere in the pictures themselves. Arrange the pictures in a grid of 3 columns and 3 rows with equal-sized cells and clear magenta gaps between the cells. Order: left to right, then top to bottom.
+
+Draw these 8 pictures:
+1. a golem made of dark rock with glowing orange ore crystals
+2. a gigantic black-iron serpent with metallic scales and yellow eyes, coiled and menacing
+3. a floating translucent pale blue jellyfish with long tentacles
+4. a fishman of the rocky shore holding a trident, green-blue scales and fins
+5. a pale ghost of a drowned sailor with a tattered coat and a lantern
+6. a knight-like crab in a thick spiked shell armor
+7. a huge dark green moray eel from the deep with an open mouth
+8. a giant ancient red-orange crab king with enormous claws and barnacles
+```

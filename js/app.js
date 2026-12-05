@@ -8,7 +8,7 @@
     RULES, OBJECTIVES, KIND_LABELS, WEAPONS, ITEMS, SKILLS, COMBOS, CHARACTER_DEFS,
     ENEMIES, ENCOUNTER_GROUPS, MAPS
   } = window.GameData;
-  const { iconSvg, enemySvg, hydrateIcons } = window.Icons;
+  const { iconSvg, hydrateIcons, hasChip, chipStyle, chipHtml, weaponIcon, itemIcon, enemyArt } = window.Icons;
 
   const COMBO_SKILL_IDS = new Set(COMBOS.filter((c) => c.skill).map((c) => c.skill));
   const comboTag = (skillId) => (COMBO_SKILL_IDS.has(skillId) ? ' <span class="pill accent">上位</span>' : '');
@@ -750,17 +750,17 @@
           cells += '<div class="tile fog"></div>';
           continue;
         }
-        const { tileCls, terrainIcon, entHtml, isHero } = tileParts(map, x, y);
+        const { tileCls, tileStyle, terrainIcon, entHtml, isHero } = tileParts(map, x, y);
         const canGo = !isHero && (isWalkableTile(map.rows[y][x]) || entHtml);
         cells += canGo
-          ? `<button type="button" class="tile ${tileCls}" data-map-goto="${x},${y}" aria-label="ここへ歩く">${entHtml || terrainIcon}</button>`
-          : `<div class="tile ${tileCls}${isHero ? ' hero-tile' : ''}">${entHtml || terrainIcon}</div>`;
+          ? `<button type="button" class="tile ${tileCls}" style="${tileStyle}" data-map-goto="${x},${y}" aria-label="ここへ歩く">${entHtml || terrainIcon}</button>`
+          : `<div class="tile ${tileCls}${isHero ? ' hero-tile' : ''}" style="${tileStyle}">${entHtml || terrainIcon}</div>`;
       }
     }
     const legend = [
       ['hero', '', '一行'], ['npc', 'ent-npc', '人・施設'], ['door', 'ent-portal', '出口'], ['chest', 'ent-chest', '宝箱'],
       ['flame', 'ent-camp', '焚き火'], ['skull', 'ent-enemy', '魔物'], ['horns', 'ent-strong', '強敵'], ['crown', 'ent-boss', 'ボス']
-    ].map(([icon, cls, label]) => `<span class="${cls}">${iconSvg(icon)}<span class="map-legend-label">${label}</span></span>`).join('');
+    ].map(([icon, cls, label]) => `<span class="${cls}">${chipHtml(LEGEND_CHIPS[icon] || '', 'chip-icon') || iconSvg(icon)}<span class="map-legend-label">${label}</span></span>`).join('');
     openModal('地図', `
       ${mapTabs('here')}
       <div class="list-btn-sub">${esc(map.name)}。行きたいマスを押すと、そこまで歩きます。</div>
@@ -1550,6 +1550,44 @@
   }
 
   // 1マス分の見た目（地形・人や物の印）。探索のマップと全体地図で使う
+  // マスの絵（js/sprites.js）。場所ごとに床と壁の絵を変える。絵が無ければ色と SVG で出す
+  const MAP_TILESET = {
+    village: 'town', mine_town: 'town', harbor_town: 'town', shrine: 'shrine',
+    mine_b1: 'cave', mine_b2: 'cave', sea_cave_1: 'seacave', sea_cave_2: 'seacave'
+  };
+  const BASE_CHIPS = { '.': 'grass', '=': 'road', ':': 'sand', '~': 'water', T: 'tree', '#': 'mountain' };
+  const TILESET_CHIPS = {
+    town: { '.': 'town_floor', '#': 'town_wall' },
+    shrine: { '.': 'shrine_floor', '#': 'shrine_wall' },
+    cave: { '.': 'cave_floor', '#': 'cave_wall' },
+    seacave: { '.': 'seacave_floor', '#': 'seacave_wall', '~': 'seacave_water' }
+  };
+  const DUNGEON_DEPTH = { mine_b1: 1, mine_b2: 2, sea_cave_1: 1, sea_cave_2: 2 };
+  const NPC_CHIPS = { inn: 'innkeeper', anvil: 'blacksmith', bag: 'merchant', npc: 'villager' };
+
+  function terrainChip(map, ch, x, y) {
+    const set = MAP_TILESET[map.id];
+    const special = set && TILESET_CHIPS[set][ch];
+    if (special) return hasChip(special) ? special : null;
+    let name = BASE_CHIPS[ch];
+    if (name === 'grass' && ((x * 7 + y * 13 + x * y) % 9) === 0 && hasChip('grass_flowers')) name = 'grass_flowers';
+    return name && hasChip(name) ? name : null;
+  }
+
+  function portalChip(map, p) {
+    if (p.toMap === 'world') return 'exit';
+    const set = MAP_TILESET[p.toMap];
+    if (set === 'town') return 'town_gate';
+    if (set === 'shrine') return 'shrine_entrance';
+    if (map.id === 'world') return 'cave_entrance';
+    return (DUNGEON_DEPTH[p.toMap] || 0) > (DUNGEON_DEPTH[map.id] || 0) ? 'stairs_down' : 'stairs_up';
+  }
+
+  const LEGEND_CHIPS = {
+    hero: 'hero', npc: 'villager', door: 'exit', chest: 'chest', flame: 'campfire',
+    skull: 'monster', horns: 'strong_monster', crown: 'boss_monster'
+  };
+
   function tileParts(map, mx, my) {
     const ch = map.rows[my][mx];
     let tileCls = 'floor';
@@ -1559,31 +1597,46 @@
     else if (ch === '~') { tileCls = 'water'; terrainIcon = iconSvg('wave'); }
     else if (ch === '=') { tileCls = 'road'; }
     else if (ch === ':') { tileCls = 'sand'; }
+    const tChip = terrainChip(map, ch, mx, my);
+    let tileStyle = '';
+    if (tChip) {
+      tileCls += ' chip-bg';
+      tileStyle = chipStyle(tChip);
+      terrainIcon = '';
+    }
 
     const isHero = mx === game.pos.x && my === game.pos.y;
     const ent = findEntityAt(map, mx, my);
     let entHtml = '';
     if (isHero) {
-      entHtml = `<span class="tile-entity">${iconSvg('hero')}</span>`;
+      const chip = chipHtml('hero');
+      entHtml = `<span class="tile-entity${chip ? ' has-chip' : ''}">${chip || iconSvg('hero')}</span>`;
     } else if (ent) {
       let eCls = 'ent-npc';
       let eIcon = 'npc';
-      if (ent.kind === 'gate') { eCls = 'ent-portal locked'; eIcon = 'lock'; }
+      let eChip = null;
+      if (ent.kind === 'gate') { eCls = 'ent-portal locked'; eIcon = 'lock'; eChip = ent.data.chip; }
       else if (ent.kind === 'portal') {
         const open = isPortalOpen(ent.data);
         eCls = open ? 'ent-portal' : 'ent-portal locked';
         eIcon = open ? 'door' : 'lock';
+        if (open) eChip = portalChip(map, ent.data);
       }
-      else if (ent.kind === 'chest') { eCls = 'ent-chest'; eIcon = 'chest'; }
-      else if (ent.kind === 'camp') { eCls = 'ent-camp'; eIcon = 'flame'; }
-      else if (ent.kind === 'npc') { eCls = 'ent-npc'; eIcon = ent.data.icon || 'npc'; }
+      else if (ent.kind === 'chest') { eCls = 'ent-chest'; eIcon = 'chest'; eChip = 'chest'; }
+      else if (ent.kind === 'camp') { eCls = 'ent-camp'; eIcon = 'flame'; eChip = 'campfire'; }
+      else if (ent.kind === 'npc') {
+        eIcon = ent.data.icon || 'npc';
+        eChip = ent.data.kind === 'recruit' ? ent.data.charId : NPC_CHIPS[eIcon];
+      }
       else if (ent.kind === 'enemy') {
         eCls = ent.data.isBoss ? 'ent-boss' : ent.data.strong ? 'ent-strong' : 'ent-enemy';
         eIcon = ent.data.isBoss ? 'crown' : ent.data.strong ? 'horns' : 'skull';
+        eChip = ent.data.isBoss ? 'boss_monster' : ent.data.strong ? 'strong_monster' : 'monster';
       }
-      entHtml = `<span class="tile-entity ${eCls}">${iconSvg(eIcon)}</span>`;
+      const chip = eChip ? chipHtml(eChip) : '';
+      entHtml = `<span class="tile-entity ${eCls}${chip ? ' has-chip' : ''}">${chip || iconSvg(eIcon)}</span>`;
     }
-    return { tileCls, terrainIcon, entHtml, isHero };
+    return { tileCls, tileStyle, terrainIcon, entHtml, isHero };
   }
 
   function renderExplore() {
@@ -1625,7 +1678,7 @@
           continue;
         }
         const ch = map.rows[my][mx];
-        const { tileCls, terrainIcon, entHtml } = tileParts(map, mx, my);
+        const { tileCls, tileStyle, terrainIcon, entHtml } = tileParts(map, mx, my);
         const isHero = mx === game.pos.x && my === game.pos.y;
         const dist = Math.abs(mx - game.pos.x) + Math.abs(my - game.pos.y);
         const isAdj = dist === 1 && isWalkableTile(ch);
@@ -1634,11 +1687,11 @@
         if (isAdj) {
           const dx = mx - game.pos.x;
           const dy = my - game.pos.y;
-          gridHtml += `<button type="button" class="${classes}" data-step="${dx},${dy}" aria-label="移動">${entHtml || terrainIcon}</button>`;
+          gridHtml += `<button type="button" class="${classes}" style="${tileStyle}" data-step="${dx},${dy}" aria-label="移動">${entHtml || terrainIcon}</button>`;
         } else if (!isHero && (isWalkableTile(ch) || entHtml)) {
-          gridHtml += `<button type="button" class="${classes} goto" data-goto="${mx},${my}" aria-label="ここへ歩く">${entHtml || terrainIcon}</button>`;
+          gridHtml += `<button type="button" class="${classes} goto" style="${tileStyle}" data-goto="${mx},${my}" aria-label="ここへ歩く">${entHtml || terrainIcon}</button>`;
         } else {
-          gridHtml += `<div class="${classes}">${entHtml || terrainIcon}</div>`;
+          gridHtml += `<div class="${classes}" style="${tileStyle}">${entHtml || terrainIcon}</div>`;
         }
       }
     }
@@ -1670,7 +1723,7 @@
       const cls = ['enemy-card', sel ? 'selected' : '', f.hp <= 0 ? 'defeated' : ''].filter(Boolean).join(' ');
       return `
         <button type="button" class="${cls}" data-foe="${f.uid}">
-          ${enemySvg(f.art)}
+          ${enemyArt(f.defId, f.art)}
           <span class="enemy-name">${esc(f.name)}</span>
           <div class="enemy-hp-bar"><div class="enemy-hp-fill" style="width:${pct}%"></div></div>
           <span class="enemy-hp-text">HP ${f.hp}/${f.maxHp}</span>
@@ -1780,7 +1833,7 @@
         return `
           <button type="button" class="list-btn" data-use-item="${id}">
             <div>
-              <div><strong>${esc(it.name)}</strong> <span class="pill">x${q}</span></div>
+              <div><strong>${itemIcon(id)} ${esc(it.name)}</strong> <span class="pill">x${q}</span></div>
               <div class="list-btn-sub">${esc(it.desc)}（1ターン消費）</div>
             </div>
           </button>
@@ -1884,7 +1937,7 @@
         return `
           <div class="card">
             <div class="card-row">
-              <strong>${iconSvg(w.icon)} ${esc(w.name)} <span class="pill">${KIND_LABELS[w.kind]}</span></strong>
+              <strong>${weaponIcon(w)} ${esc(w.name)} <span class="pill">${KIND_LABELS[w.kind]}</span></strong>
               <button type="button" class="btn-sm primary" data-buy-wep="${id}" ${game.gold < w.price ? 'disabled' : ''}>${w.price} G</button>
             </div>
             <div class="wep-meta"><span class="wep-stat">攻+${w.atk}${w.matk ? ` 魔+${w.matk}` : ''}</span><span class="dur-num">耐久 ${w.maxDur}</span><span class="fav-line">得意: ${favMembers(w).length ? esc(favMembers(w).map((m) => CHARACTER_DEFS[m.id].name).join('・')) : '仲間の中にいない'}</span></div>
@@ -1897,7 +1950,7 @@
         return `
           <div class="card">
             <div class="card-row">
-              <strong>${esc(it.name)}（所持 ${game.bag.items[id] || 0}）</strong>
+              <strong>${itemIcon(id)} ${esc(it.name)}（所持 ${game.bag.items[id] || 0}）</strong>
               <button type="button" class="btn-sm primary" data-buy-item="${id}" ${game.gold < it.price ? 'disabled' : ''}>${it.price} G</button>
             </div>
             <div class="list-btn-sub">${esc(it.desc)}</div>
@@ -2019,7 +2072,7 @@
     const comboDone = COMBOS.filter((c) => isComboMet(m, c)).length;
 
     const weaponHtml = st.wDef
-      ? `<div class="card-row"><strong>${iconSvg(st.wDef.icon)} ${esc(st.wDef.name)}${isFavWeapon(m, st.wDef) ? '<span class="fav-tag">得意</span>' : ''}</strong><span class="dur-num">耐久 ${st.wInst.dur}<small>/${st.wDef.maxDur}</small></span></div>
+      ? `<div class="card-row"><strong>${weaponIcon(st.wDef)} ${esc(st.wDef.name)}${isFavWeapon(m, st.wDef) ? '<span class="fav-tag">得意</span>' : ''}</strong><span class="dur-num">耐久 ${st.wInst.dur}<small>/${st.wDef.maxDur}</small></span></div>
          ${durGaugeHtml(st.wInst.dur, st.wDef.maxDur)}
          <div class="gain-row"><span class="gain-label">壊すと</span>${gainChips(m, st.wDef)}${learnNotes(m, st.wDef)}</div>`
       : `<div class="list-btn-sub">素手（攻撃は力の${Math.round(RULES.unarmedRate * 100)}%。耐久を使わない）。バッグから武器を持たせられる。</div>`;
@@ -2095,7 +2148,7 @@
             return `
               <div class="card wep-card">
                 <div class="card-row">
-                  <strong>${iconSvg(wDef.icon)} ${esc(wDef.name)} <span class="pill">${KIND_LABELS[wDef.kind]}</span></strong>
+                  <strong>${weaponIcon(wDef)} ${esc(wDef.name)} <span class="pill">${KIND_LABELS[wDef.kind]}</span></strong>
                   <span class="list-btn-sub">${owner ? `${CHARACTER_DEFS[owner.id].name}が装備` : '未装備'}</span>
                 </div>
                 <div class="wep-meta"><span class="wep-stat">攻+${wDef.atk}${wDef.matk ? ` 魔+${wDef.matk}` : ''}</span><span class="dur-num">耐久 ${w.dur}<small>/${wDef.maxDur}</small></span><span class="fav-line">得意: ${favs.length ? esc(favs.join('・')) : '仲間の中にいない'}</span></div>
@@ -2117,7 +2170,7 @@
             ).join('');
             return `
               <div class="card">
-                <div class="card-row"><strong>${esc(it.name)} x${q}</strong></div>
+                <div class="card-row"><strong>${itemIcon(id)} ${esc(it.name)} x${q}</strong></div>
                 <div class="list-btn-sub">${esc(it.desc)}</div>
                 <div class="tab-row">${useBtns}</div>
               </div>

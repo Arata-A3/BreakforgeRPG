@@ -1403,3 +1403,29 @@ button.tile { border: none; }
 .wm-row.here { background: var(--accent-soft); }
 .wm-name { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; font-weight: 700; }
 @media (min-width: 900px) and (min-height: 560px) { .rec-badge { font-size: 13px; } }
+
+/* 画像生成AIで描いた絵（js/sprites.js）。16x16 ドットの絵を 1 枚の画像から切り出して、くっきり拡大する */
+.chip {
+  display: inline-block;
+  background-image: var(--chip-url);
+  background-size: var(--chip-size);
+  background-position: var(--sx) var(--sy);
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}
+.chip-icon { width: 1.4em; height: 1.4em; vertical-align: -0.35em; }
+.tile-entity.has-chip { filter: none; }
+.tile-entity .chip { width: 100%; height: 100%; }
+.tile.chip-bg {
+  background-image: var(--chip-url);
+  background-size: var(--chip-size);
+  background-position: var(--sx) var(--sy);
+  background-repeat: no-repeat;
+  background-origin: border-box;
+  image-rendering: pixelated;
+}
+.has-chips .map-grid, .has-chips .full-map { gap: 0; }
+.has-chips .map-grid .tile, .has-chips .full-map .tile { border-radius: 0; }
+.has-chips .tile.hero-tile { box-shadow: inset 0 0 0 2px var(--accent); }
+.has-chips .tile.adj { border-color: transparent; box-shadow: inset 0 0 0 1px rgba(255, 179, 92, 0.55); }
+.enemy-img { object-fit: contain; }

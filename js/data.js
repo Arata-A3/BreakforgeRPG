@@ -820,6 +820,7 @@
       "gates": [
         {
           "id": "gate_stone",
+          "chip": "stone_gate",
           "x": 30,
           "y": 14,
           "requiresBoss": "s_boss",
@@ -828,6 +829,7 @@
         },
         {
           "id": "gate_rocks",
+          "chip": "rockfall",
           "x": 20,
           "y": 8,
           "requiresBoss": "b2_boss",

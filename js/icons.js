@@ -72,5 +72,42 @@
     });
   }
 
-  window.Icons = { iconSvg, enemySvg, hydrateIcons };
+  // 画像生成AIで描いた絵（js/sprites.js）。無いものは SVG で出す
+  const SPR = window.BF_SPRITES || { chips: {}, enemies: {} };
+  const chipPos = (i, n) => (n > 1 ? `${(i / (n - 1)) * 100}%` : '0%');
+  if (SPR.url) {
+    const rootStyle = document.documentElement.style;
+    rootStyle.setProperty('--chip-url', `url("${new URL(SPR.url, document.baseURI).href}")`);
+    rootStyle.setProperty('--chip-size', `${SPR.cols * 100}% ${SPR.rows * 100}%`);
+    document.documentElement.classList.add('has-chips');
+  }
+
+  function hasChip(name) {
+    return !!(SPR.url && SPR.chips[name]);
+  }
+
+  function chipStyle(name) {
+    const [c, r] = SPR.chips[name];
+    return `--sx:${chipPos(c, SPR.cols)};--sy:${chipPos(r, SPR.rows)}`;
+  }
+
+  // 16x16 ドットの絵。無ければ空の文字列
+  function chipHtml(name, cls = '') {
+    return hasChip(name) ? `<span class="chip ${cls}" style="${chipStyle(name)}" aria-hidden="true"></span>` : '';
+  }
+
+  function weaponIcon(w) {
+    return chipHtml(`w_${w.id}`, 'chip-icon') || iconSvg(w.icon);
+  }
+
+  function itemIcon(id) {
+    return chipHtml(`i_${id}`, 'chip-icon');
+  }
+
+  function enemyArt(id, artKey) {
+    const url = SPR.enemies && SPR.enemies[id];
+    return url ? `<img class="enemy-art enemy-img" src="${url}" alt="" draggable="false">` : enemySvg(artKey);
+  }
+
+  window.Icons = { iconSvg, enemySvg, hydrateIcons, hasChip, chipStyle, chipHtml, weaponIcon, itemIcon, enemyArt };
 })();
