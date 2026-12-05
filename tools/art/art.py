@@ -104,6 +104,15 @@ def find_cells(img, sheet):
     rgb = np.asarray(img.convert('RGB'))
     fg = ~magenta_mask(rgb)
     h, w = fg.shape
+    if sheet['kind'] != 'tile':
+        # マスの間に引かれた線（端から端まで続く細い線）を背景として扱う。印や敵の絵は横いっぱいには広がらない
+        for axis, size in ((1, w), (0, h)):
+            line = fg.sum(axis=axis) > size * 0.8
+            line = np.convolve(line, np.ones(7), mode='same') > 0   # JPEG のにじみの分だけ太らせる
+            if axis == 1:
+                fg[line, :] = False
+            else:
+                fg[:, line] = False
     cols = split_axis(fg.sum(axis=0), sheet['cols'], w)
     rows = split_axis(fg.sum(axis=1), sheet['rows'], h)
     cells = []
@@ -175,7 +184,16 @@ def cut_sprite(rgb, fg, box):
     ox, oy = (side - w) // 2, side - h
     sq_rgb[oy:oy + h, ox:ox + w] = rgb[r0 + y0:r0 + y1, c0 + x0:c0 + x1]
     sq_fg[oy:oy + h, ox:ox + w] = sub_fg[y0:y1, x0:x1]
-    col, cover = box_average(sq_rgb, sq_fg, SPRITE_FIT)
+    # 縁の点はマゼンタと混ざって紫になっている。形（透明かどうか）は縁を少し削った形で決め、
+    # 色はさらに紫がかった点を除いて平均する
+    k = max(3, (side // SPRITE_FIT) // 2 * 2 + 1)
+    shape = np.asarray(Image.fromarray((sq_fg * 255).astype(np.uint8), 'L').filter(ImageFilter.MinFilter(3))) > 0
+    r, g, b = (sq_rgb[..., i] for i in range(3))
+    pinkish = (np.minimum(r, b) > g + 45) & (np.abs(r - b) < 110)
+    inner = np.asarray(Image.fromarray((shape * 255).astype(np.uint8), 'L').filter(ImageFilter.MinFilter(k))) > 0
+    color_w = shape & ~(pinkish & ~inner)
+    col, _ = box_average(sq_rgb, color_w.astype(np.float64) + shape * 1e-6, SPRITE_FIT)
+    _, cover = box_average(sq_rgb, shape.astype(np.float64), SPRITE_FIT)
     pad = (CELL - SPRITE_FIT) // 2
     full = np.zeros((CELL, CELL, 3), np.float64)
     a = np.zeros((CELL, CELL), np.uint8)
