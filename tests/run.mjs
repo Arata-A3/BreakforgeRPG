@@ -17,6 +17,7 @@ const MIME = {
   '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.webp': 'image/webp',
   '.webmanifest': 'application/manifest+json'
 };
 
@@ -43,7 +44,7 @@ function startServer() {
 }
 
 function runStaticChecks() {
-  const files = ['index.html', 'version.json', 'css/style.css', 'js/version-history.js', 'js/icons.js', 'js/data.js', 'js/save-store.js', 'js/codex.js', 'js/app.js'];
+  const files = ['index.html', 'version.json', 'css/style.css', 'js/version-history.js', 'js/sprites.js', 'js/icons.js', 'js/data.js', 'js/save-store.js', 'js/codex.js', 'js/app.js'];
   for (const f of files) {
     const content = fs.readFileSync(path.join(ROOT, f), 'utf8');
     const matches = content.match(/\p{Extended_Pictographic}/gu);

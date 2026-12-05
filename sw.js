@@ -6,6 +6,7 @@ const FILES = [
   'index.html',
   'css/style.css',
   'js/version-history.js',
+  'js/sprites.js',
   'js/icons.js',
   'js/data.js',
   'js/save-store.js',
@@ -19,9 +20,13 @@ const FILES = [
   'apple-touch-icon.png'
 ];
 
+// 絵の画像の一覧は js/sprites.js から読む（tools/art/art.py build で作る）
+importScripts('js/sprites.js');
+const ART_FILES = (self.BF_SPRITES && self.BF_SPRITES.files) || [];
+
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE)
-    .then((cache) => cache.addAll(FILES.map((f) => new Request(f, { cache: 'no-cache' }))))
+    .then((cache) => cache.addAll(FILES.concat(ART_FILES).map((f) => new Request(f, { cache: 'no-cache' }))))
     .then(() => self.skipWaiting()));
 });
 

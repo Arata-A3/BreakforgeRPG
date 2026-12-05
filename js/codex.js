@@ -7,7 +7,7 @@
     RULES, KIND_LABELS, WEAPONS, ITEMS, SKILLS, COMBOS, CHARACTER_DEFS,
     ENEMIES, ENCOUNTER_GROUPS, MAPS
   } = window.GameData;
-  const { iconSvg, enemySvg } = window.Icons;
+  const { iconSvg, weaponIcon, itemIcon, enemyArt } = window.Icons;
 
   const TABS = [
     { id: 'weapons', label: '武器' },
@@ -157,7 +157,7 @@
       return `
         <div class="card">
           <div class="card-row">
-            <strong>${iconSvg(w.icon)} ${esc(w.name)} <span class="pill">${KIND_LABELS[w.kind]}</span></strong>
+            <strong>${weaponIcon(w)} ${esc(w.name)} <span class="pill">${KIND_LABELS[w.kind]}</span></strong>
             <span class="pill ${broken.length ? 'accent' : ''}">${broken.length ? '記憶刻済' : '未破壊'}</span>
           </div>
           <div class="list-btn-sub">${esc(w.desc)}</div>
@@ -181,7 +181,7 @@
       if (!seenItem(it.id)) return hiddenCard('???', '道具', line('手に入れ方', list(src.map(esc))));
       return `
         <div class="card">
-          <div class="card-row"><strong>${esc(it.name)}</strong><span class="pill">所持 ${game.bag.items[it.id] || 0}</span></div>
+          <div class="card-row"><strong>${itemIcon(it.id)} ${esc(it.name)}</strong><span class="pill">所持 ${game.bag.items[it.id] || 0}</span></div>
           <div class="list-btn-sub">${esc(it.desc)}</div>
           ${line('使い方', '戦闘中は1ターン使う。探索中はバッグからいつでも使える')}
           ${line('手に入れ方', list(src.map(esc)))}
@@ -205,7 +205,7 @@
       return `
         <div class="card">
           <div class="cx-monster">
-            <div class="cx-art">${enemySvg(e.art)}</div>
+            <div class="cx-art">${enemyArt(e.id, e.art)}</div>
             <div class="cx-monster-main">
               <div class="card-row"><strong>${esc(e.name)}</strong>${tags.map((t) => `<span class="pill accent">${esc(t)}</span>`).join('')}</div>
               <div class="cx-stats">

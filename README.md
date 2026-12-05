@@ -33,6 +33,8 @@ https://arata-a3.github.io/BreakforgeRPG/ （スマホはホーム画面に追�
 - [css/style.css](css/style.css) — 見た目（ゲーム独自の色1種類）・スマホ縦横・PC 2列の配置
 - [js/data.js](js/data.js) — 武器・技・仲間・敵・4エリアのマップデータ
 - [js/icons.js](js/icons.js) — 細線 SVG アイコン・敵シルエット
+- [js/sprites.js](js/sprites.js) — 画像生成AIで描いた絵の一覧（`tools/art/art.py build` で作る。手で書き換えない）
+- [tools/art/](tools/art/) — 絵のプロンプト（[prompts.md](tools/art/prompts.md)）と、生成した画像を切り分けて `img/` にまとめるスクリプト
 - [js/save-store.js](js/save-store.js) — セーブを消えにくくする保存（localStorage と IndexedDB の2か所、予備3世代、更新前の記録、書き出し・読み込み用のセーブコード）
 - [js/codex.js](js/codex.js) — 図鑑（data.js から逆引きして表示）
 - [js/app.js](js/app.js) — 探索・バトル・武器破壊成長・自動セーブ
@@ -52,3 +54,13 @@ python -m http.server 8000
 # 自動テスト（Node.js + Google Chrome）
 node tests/run.mjs
 ```
+
+## 絵（地図のチップ・印・アイコン・敵）の入れ方
+
+地図のマス・印・武器と道具のアイコンは 16x16 ドットのドット絵、敵はイラストで、どちらも画像生成AI（Gemini）で描く。絵が無いものは今までの SVG で出る。
+
+1. [tools/art/prompts.md](tools/art/prompts.md) のプロンプトを 1 つずつ Gemini に貼って画像を作る。
+2. できた画像を、プロンプトの上に書いてある名前で `art/raw/` に PNG で保存する（例: `art/raw/terrain.png`）。
+3. `python tools/art/art.py build` を動かす。マゼンタの背景を抜いて 1 つずつ切り分け、`img/sprites.png`（ドット絵をまとめた 1 枚）・`img/enemies/*.webp`・`js/sprites.js` を作る。オフライン用の保存にも自動で入る。
+
+描く物や説明を変えるときは [tools/art/sheets.json](tools/art/sheets.json) を直し、`python tools/art/art.py prompts` でプロンプトを作り直す。
