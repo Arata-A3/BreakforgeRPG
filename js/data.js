@@ -1893,7 +1893,10 @@
     pierceDefFactor: 0.15,  // 守りを貫く技
     hybridDefFactor: 0.3,   // 力と魔力の技
     magicDefFactor: 0.25,   // 魔法
-    takenDefFactor: 0.55    // 敵の攻撃で、こちらの守りが効く割合
+    takenDefFactor: 0.55,   // 敵の攻撃で、こちらの守りが効く割合
+    innBattles: 5,          // 宿屋に泊まったあと、効果が続く戦闘の回数
+    innStatMult: 1.1,       // 宿屋の効果: 攻撃・魔力・守りの倍率
+    innRewardMult: 1.5      // 宿屋の効果: 経験値とお金の倍率
   };
 
   // 次の目的: 上から順に見て、まだ満たしていない最初のものを出す

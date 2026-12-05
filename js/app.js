@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '0.22';
+  const APP_VERSION = '0.23';
   const SAVE_VERSION = 2;
 
   const {
@@ -61,6 +61,7 @@
       pos: { mapId: 'village', x: 4, y: 5 },
       respawn: { mapId: 'village', x: 4, y: 5, label: 'エルダ村・炉端亭' },
       gold: 50,
+      innBuff: 0,
       stepCount: 0,
       party: [hero],
       bag: {
@@ -279,7 +280,12 @@
       ? baseMatk + Math.ceil(wDef.matk * favMult)
       : baseMatk;
 
-    return { maxHp, maxMp, baseAtk, baseMatk, atk: totalAtk, matk: totalMatk, def, spd, wInst, wDef, favMult };
+    // 宿屋に泊まったあとの数戦は、攻撃・魔力・守りが少し上がる
+    const inn = game && game.innBuff > 0 ? RULES.innStatMult : 1;
+    return {
+      maxHp, maxMp, baseAtk, baseMatk, atk: Math.ceil(totalAtk * inn), matk: Math.ceil(totalMatk * inn),
+      def: Math.ceil(def * inn), spd, wInst, wDef, favMult
+    };
   }
 
   function addWeaponToBag(defId) {
@@ -1414,8 +1420,9 @@
   }
 
   function handleBattleVictory() {
-    const totalExp = battle.foes.reduce((s, f) => s + f.exp, 0);
-    const totalGold = battle.foes.reduce((s, f) => s + f.gold, 0);
+    const rewardMult = game.innBuff > 0 ? RULES.innRewardMult : 1;
+    const totalExp = Math.ceil(battle.foes.reduce((s, f) => s + f.exp, 0) * rewardMult);
+    const totalGold = Math.ceil(battle.foes.reduce((s, f) => s + f.gold, 0) * rewardMult);
     game.gold += totalGold;
 
     const rewardLogs = [`戦闘に勝利！ ${totalExp} EXP と ${totalGold} G を獲得。`];
@@ -1474,6 +1481,10 @@
 
   function endBattle() {
     battle = null;
+    if (game.innBuff > 0) {
+      game.innBuff -= 1;
+      if (game.innBuff === 0) addExploreLog('宿屋で休んだ効き目が切れた。', 'muted');
+    }
     $('battle-view').hidden = true;
     $('explore-view').hidden = false;
     saveGame();
@@ -1655,6 +1666,9 @@
     }).length;
     const pct = walkableTotal > 0 ? Math.min(100, Math.round((revealedWalkable / walkableTotal) * 100)) : 100;
     $('ui-area-progress').textContent = `踏破 ${pct}%`;
+    const innEl = $('ui-inn-buff');
+    innEl.hidden = !(game.innBuff > 0);
+    innEl.textContent = `宿の効き目 あと${game.innBuff}戦`;
     $('ui-objective').textContent = currentObjective();
 
     // 9x7 viewport centered on player
@@ -1915,6 +1929,7 @@
   function openInnModal(npc) {
     const html = `
       <div class="card"><p>${esc(npc.text)}</p></div>
+      <div class="card"><p>ぐっすり眠って、宿のごちそうも食べられる。HPとMPが全回復するうえ、次の${RULES.innBattles}回の戦いでは攻撃と守りが少し上がり、もらえる経験値とお金が${RULES.innRewardMult}倍になる。</p></div>
       <div class="card-row">
         <button type="button" class="btn-sm primary" id="m-inn-stay" ${game.gold < npc.cost ? 'disabled' : ''}>泊まる（${npc.cost} G）</button>
         <button type="button" class="btn-sm" id="m-inn-no">やめる</button>
@@ -1925,8 +1940,12 @@
     $('m-inn-stay').onclick = () => {
       if (game.gold < npc.cost) return;
       game.gold -= npc.cost;
+      game.innBuff = RULES.innBattles;
       closeModal();
       restParty(npc.name, false);
+      addExploreLog(`よく休めて、ごちそうも食べた。次の${RULES.innBattles}回の戦いは調子がいい。`, 'accent');
+      saveGame();
+      renderExplore();
     };
   }
 

@@ -1431,3 +1431,7 @@ button.tile { border: none; }
 .enemy-img { object-fit: contain; }
 /* 通れないマス（木・山・水・壁）は暗くして、歩ける所と見分けやすくする。印は上に出す */
 .tile.chip-bg.blocked::before { content: ''; position: absolute; inset: -1px; background: rgba(0, 0, 0, 0.45); pointer-events: none; }
+
+/* 宿屋に泊まったあとの効き目の残り */
+.inn-badge { font-size: 11px; font-weight: 700; color: var(--accent); border: 1px solid var(--accent); border-radius: 999px; padding: 1px 8px; white-space: nowrap; align-self: flex-end; }
+.inn-badge[hidden] { display: none; }
