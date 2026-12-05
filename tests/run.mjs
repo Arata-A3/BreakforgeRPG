@@ -906,6 +906,30 @@ async function runE2E() {
     assert.ok(worldTest.rows.some((r) => r.includes('???') && r.includes('推奨 Lv.13')), 'Unvisited places should be hidden but show the level');
     console.log('[PASS] World map with recommended levels, tap-to-walk, old meadow save moves to the world map');
 
+    // 19b. 宿屋に泊まると全回復し、次の数戦の効き目が付く（焚き火にはない）
+    await loadSave(cdp, { pos: { mapId: 'village', x: 3, y: 2 }, gold: 100 });
+    const innTest = await cdp.eval(`
+      const q = (s) => document.querySelector(s);
+      const wait = (ms) => new Promise(r => setTimeout(r, ms));
+      const save = () => JSON.parse(localStorage.getItem('breakforge_rpg_save'));
+      const before = { hidden: q('#ui-inn-buff').hidden };
+      q('.dpad-btn[data-dir="-1,0"]').click();
+      await wait(100);
+      const title = q('#modal-title').textContent;
+      const body = q('#modal-body').textContent;
+      q('#m-inn-stay').click();
+      await wait(100);
+      const s = save();
+      return { before, title, body, innBuff: s.innBuff, gold: s.gold, badge: q('#ui-inn-buff').hidden ? '' : q('#ui-inn-buff').textContent };
+    `);
+    assert.equal(innTest.before.hidden, true, 'Inn badge should be hidden before staying');
+    assert.equal(innTest.title, '宿屋「炉端亭」');
+    assert.ok(innTest.body.includes('経験値とお金'), 'Inn dialog should explain the effect');
+    assert.equal(innTest.innBuff, 5);
+    assert.equal(innTest.gold, 85);
+    assert.equal(innTest.badge, '宿の効き目 あと5戦');
+    console.log('[PASS] Inn stay gives a buff for the next battles');
+
     // 20. Responsive viewports check (360x640, 844x390, 1366x768)
     for (const [w, h, mobile, name] of [
       [360, 640, true, '360x640'],
