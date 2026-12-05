@@ -3,7 +3,8 @@
 使い方（リポジトリの一番上で）:
   python tools/art/art.py prompts        tools/art/prompts.md に Gemini へ渡すプロンプトを書き出す
   python tools/art/art.py build          art/raw/<シートのid>.png を切り分けて、次のものを作る
-                                           img/sprites.png   地形・印・武器と道具（16x16 ドット）をまとめた 1 枚
+                                           img/sprites.png   地形・印・武器と道具（32x32 ドット）をまとめた 1 枚
+                                           （同じ名前の絵があれば、あとのシートで上書きする。描き直し用）
                                            img/enemies/*.webp 敵の絵
                                            js/sprites.js      ゲームが読む一覧
   python tools/art/art.py demo <フォルダ>  試し用の生成画像のかわりを <フォルダ> に作る（build --raw <フォルダ> で試す）
@@ -22,8 +23,8 @@ from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[2]
 SHEETS = json.loads((Path(__file__).with_name('sheets.json')).read_text(encoding='utf-8'))
-CELL = 16          # 地図のチップとアイコンのドットの数（縦横）
-SPRITE_FIT = 14    # 印・アイコンは 1 ドットの余白を残して 14 ドットに収める
+CELL = 32          # 地図のチップとアイコンのドットの数（縦横）
+SPRITE_FIT = 28    # 印・アイコンは 2 ドットの余白を残して 28 ドットに収める
 ATLAS_COLS = 16
 PALETTE = 32       # シートごとの色の数
 ENEMY_SIZE = 192   # 敵の絵の大きさ（px）
@@ -256,7 +257,8 @@ def cmd_build(args):
                 made.append((name, cut))
         if made:
             q = quantize_chips([c for _, c in made])
-            chips += [(n, col, a) for (n, _), (col, a) in zip(made, q)]
+            for (n, _), (col, a) in zip(made, q):
+                chips = [c for c in chips if c[0] != n] + [(n, col, a)]
         print(f"ok   {sh['id']}: {len(made) if sh['kind'] != 'illust' else len([1 for n, _ in sh['cells'] if n in enemies])} 個")
 
     # 使わなくなった敵の絵を消す

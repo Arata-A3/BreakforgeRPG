@@ -10,7 +10,7 @@
 保存する名前: `art/raw/terrain.png`
 
 ```text
-Create one image with aspect ratio 1:1. Top-down 16-bit JRPG pixel art. Every picture is drawn on an exact 16x16 pixel grid and scaled up so each pixel is a crisp square block of the same size. Small limited palette, no anti-aliasing, no gradients, no blur, no text, no letters, no numbers, no labels, no borders around the cells. Each tile is a square ground texture seen from directly above that fills its whole cell edge to edge and repeats seamlessly when placed next to itself. The background of the whole image is one flat pure magenta color (#FF00FF) with no texture and no shading. Do not use magenta or pink anywhere in the pictures themselves. Arrange the pictures in a grid of 4 columns and 4 rows with equal-sized cells and clear magenta gaps between the cells. Order: left to right, then top to bottom.
+Create one image with aspect ratio 1:1. Top-down 16-bit JRPG pixel art. Every picture is drawn on an exact 32x32 pixel grid and scaled up so each pixel is a crisp square block of the same size. Small limited palette, no anti-aliasing, no gradients, no blur, no text, no letters, no numbers, no labels, no borders around the cells. Each tile is a square ground texture seen from directly above that fills its whole cell edge to edge and repeats seamlessly when placed next to itself. The background of the whole image is one flat pure magenta color (#FF00FF) with no texture and no shading. Do not use magenta or pink anywhere in the pictures themselves. Arrange the pictures in a grid of 4 columns and 4 rows with equal-sized cells and clear magenta gaps between the cells. Order: left to right, then top to bottom.
 
 Draw these 16 pictures:
 1. short green meadow grass with a few darker tufts
@@ -31,12 +31,26 @@ Draw these 16 pictures:
 16. dark teal tide pool water inside a cave with faint ripples
 ```
 
+## 地形のチップの描き直し（坑道の床と壁・町の壁・潮だまり）
+
+保存する名前: `art/raw/terrain_fix.png`
+
+```text
+Create one image with aspect ratio 1:1. Top-down 16-bit JRPG pixel art. Every picture is drawn on an exact 32x32 pixel grid and scaled up so each pixel is a crisp square block of the same size. Small limited palette, no anti-aliasing, no gradients, no blur, no text, no letters, no numbers, no labels, no borders around the cells. Each tile is a square ground texture seen from directly above that fills its whole cell edge to edge and repeats seamlessly when placed next to itself. These tiles are placed many times side by side on a map, so the texture must be uniform across the whole tile with no frame, no edge band, no perspective and no single central object. The background of the whole image is one flat pure magenta color (#FF00FF) with no texture and no shading. Do not use magenta or pink anywhere in the pictures themselves. Arrange the pictures in a grid of 2 columns and 2 rows with equal-sized cells and clear magenta gaps between the cells. Order: left to right, then top to bottom.
+
+Draw these 4 pictures:
+1. light warm brown packed earth floor of a mine tunnel with small pebbles, clearly brighter than the wall
+2. nearly black dark gray solid rock wall seen from above with a few faint orange ore specks, much darker than the floor
+3. flat pattern of stacked tan stone bricks seen straight on, the same brick pattern all over with no top edge band
+4. dark teal water surface filling the whole tile with faint ripples, no rim and no shore
+```
+
 ## 地図の人と魔物の印
 
 保存する名前: `art/raw/people.png`
 
 ```text
-Create one image with aspect ratio 4:3. Top-down 16-bit JRPG pixel art. Every picture is drawn on an exact 16x16 pixel grid and scaled up so each pixel is a crisp square block of the same size. Small limited palette, no anti-aliasing, no gradients, no blur, no text, no letters, no numbers, no labels, no borders around the cells. Each object is centered in its cell, seen from a slightly top-down front view like a classic JRPG map sprite, with a 1-pixel dark outline, and fills most of its 16x16 grid. The background of the whole image is one flat pure magenta color (#FF00FF) with no texture and no shading. Do not use magenta or pink anywhere in the pictures themselves. Arrange the pictures in a grid of 4 columns and 3 rows with equal-sized cells and clear magenta gaps between the cells. Order: left to right, then top to bottom.
+Create one image with aspect ratio 4:3. Top-down 16-bit JRPG pixel art. Every picture is drawn on an exact 32x32 pixel grid and scaled up so each pixel is a crisp square block of the same size. Small limited palette, no anti-aliasing, no gradients, no blur, no text, no letters, no numbers, no labels, no borders around the cells. Each object is centered in its cell, seen from a slightly top-down front view like a classic JRPG map sprite, with a 1-pixel dark outline, and fills most of its 32x32 grid. The background of the whole image is one flat pure magenta color (#FF00FF) with no texture and no shading. Do not use magenta or pink anywhere in the pictures themselves. Arrange the pictures in a grid of 4 columns and 3 rows with equal-sized cells and clear magenta gaps between the cells. Order: left to right, then top to bottom.
 
 Draw these 12 pictures:
 1. a young swordsman hero with short brown hair, blue tunic and a sword on his back
@@ -58,7 +72,7 @@ Draw these 12 pictures:
 保存する名前: `art/raw/places.png`
 
 ```text
-Create one image with aspect ratio 1:1. Top-down 16-bit JRPG pixel art. Every picture is drawn on an exact 16x16 pixel grid and scaled up so each pixel is a crisp square block of the same size. Small limited palette, no anti-aliasing, no gradients, no blur, no text, no letters, no numbers, no labels, no borders around the cells. Each object is centered in its cell, seen from a slightly top-down front view like a classic JRPG map sprite, with a 1-pixel dark outline, and fills most of its 16x16 grid. The background of the whole image is one flat pure magenta color (#FF00FF) with no texture and no shading. Do not use magenta or pink anywhere in the pictures themselves. Arrange the pictures in a grid of 3 columns and 3 rows with equal-sized cells and clear magenta gaps between the cells. Order: left to right, then top to bottom.
+Create one image with aspect ratio 1:1. Top-down 16-bit JRPG pixel art. Every picture is drawn on an exact 32x32 pixel grid and scaled up so each pixel is a crisp square block of the same size. Small limited palette, no anti-aliasing, no gradients, no blur, no text, no letters, no numbers, no labels, no borders around the cells. Each object is centered in its cell, seen from a slightly top-down front view like a classic JRPG map sprite, with a 1-pixel dark outline, and fills most of its 32x32 grid. The background of the whole image is one flat pure magenta color (#FF00FF) with no texture and no shading. Do not use magenta or pink anywhere in the pictures themselves. Arrange the pictures in a grid of 3 columns and 3 rows with equal-sized cells and clear magenta gaps between the cells. Order: left to right, then top to bottom.
 
 Draw these 9 pictures:
 1. a small campfire with crossed logs and bright flames
@@ -77,7 +91,7 @@ Draw these 9 pictures:
 保存する名前: `art/raw/weapons1.png`
 
 ```text
-Create one image with aspect ratio 1:1. Top-down 16-bit JRPG pixel art. Every picture is drawn on an exact 16x16 pixel grid and scaled up so each pixel is a crisp square block of the same size. Small limited palette, no anti-aliasing, no gradients, no blur, no text, no letters, no numbers, no labels, no borders around the cells. Each object is centered in its cell, seen from a slightly top-down front view like a classic JRPG map sprite, with a 1-pixel dark outline, and fills most of its 16x16 grid. Draw each weapon as an inventory icon, diagonal from lower left to upper right. The background of the whole image is one flat pure magenta color (#FF00FF) with no texture and no shading. Do not use magenta or pink anywhere in the pictures themselves. Arrange the pictures in a grid of 4 columns and 4 rows with equal-sized cells and clear magenta gaps between the cells. Order: left to right, then top to bottom.
+Create one image with aspect ratio 1:1. Top-down 16-bit JRPG pixel art. Every picture is drawn on an exact 32x32 pixel grid and scaled up so each pixel is a crisp square block of the same size. Small limited palette, no anti-aliasing, no gradients, no blur, no text, no letters, no numbers, no labels, no borders around the cells. Each object is centered in its cell, seen from a slightly top-down front view like a classic JRPG map sprite, with a 1-pixel dark outline, and fills most of its 32x32 grid. Draw each weapon as an inventory icon, diagonal from lower left to upper right. The background of the whole image is one flat pure magenta color (#FF00FF) with no texture and no shading. Do not use magenta or pink anywhere in the pictures themselves. Arrange the pictures in a grid of 4 columns and 4 rows with equal-sized cells and clear magenta gaps between the cells. Order: left to right, then top to bottom.
 
 Draw these 16 pictures:
 1. a rusty old travel sword with a brown-orange rusted blade
@@ -103,7 +117,7 @@ Draw these 16 pictures:
 保存する名前: `art/raw/weapons2.png`
 
 ```text
-Create one image with aspect ratio 1:1. Top-down 16-bit JRPG pixel art. Every picture is drawn on an exact 16x16 pixel grid and scaled up so each pixel is a crisp square block of the same size. Small limited palette, no anti-aliasing, no gradients, no blur, no text, no letters, no numbers, no labels, no borders around the cells. Each object is centered in its cell, seen from a slightly top-down front view like a classic JRPG map sprite, with a 1-pixel dark outline, and fills most of its 16x16 grid. Draw each weapon as an inventory icon, diagonal from lower left to upper right. Draw the last four as small item icons standing upright. The background of the whole image is one flat pure magenta color (#FF00FF) with no texture and no shading. Do not use magenta or pink anywhere in the pictures themselves. Arrange the pictures in a grid of 4 columns and 4 rows with equal-sized cells and clear magenta gaps between the cells. Order: left to right, then top to bottom.
+Create one image with aspect ratio 1:1. Top-down 16-bit JRPG pixel art. Every picture is drawn on an exact 32x32 pixel grid and scaled up so each pixel is a crisp square block of the same size. Small limited palette, no anti-aliasing, no gradients, no blur, no text, no letters, no numbers, no labels, no borders around the cells. Each object is centered in its cell, seen from a slightly top-down front view like a classic JRPG map sprite, with a 1-pixel dark outline, and fills most of its 32x32 grid. Draw each weapon as an inventory icon, diagonal from lower left to upper right. Draw the last four as small item icons standing upright. The background of the whole image is one flat pure magenta color (#FF00FF) with no texture and no shading. Do not use magenta or pink anywhere in the pictures themselves. Arrange the pictures in a grid of 4 columns and 4 rows with equal-sized cells and clear magenta gaps between the cells. Order: left to right, then top to bottom.
 
 Draw these 16 pictures:
 1. a spear with a sparkling pale silver star-metal tip
