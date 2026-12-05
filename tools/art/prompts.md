@@ -45,6 +45,19 @@ Draw these 4 pictures:
 4. dark teal water surface filling the whole tile with faint ripples, no rim and no shore
 ```
 
+## 地形のチップの描き直し 2（町の壁・潮騒の洞窟の床と壁）
+
+保存する名前: `art/raw/terrain_fix2.png`
+
+```text
+Create one image with aspect ratio 1:1. Top-down 16-bit JRPG pixel art. Every picture is drawn on an exact 32x32 pixel grid and scaled up so each pixel is a crisp square block of the same size. Small limited palette, no anti-aliasing, no gradients, no blur, no text, no letters, no numbers, no labels, no borders around the cells. Each tile is a square ground texture seen from directly above that fills its whole cell edge to edge and repeats seamlessly when placed next to itself. These tiles are placed many times side by side on a map, so the texture must be uniform across the whole tile with no frame, no edge band, no perspective and no single central object. Keep the details large: the picture will be shown at only 32x32 pixels, so big simple shapes read better than many small ones. Leave the last cell (bottom right) completely empty magenta. The background of the whole image is one flat pure magenta color (#FF00FF) with no texture and no shading. Do not use magenta or pink anywhere in the pictures themselves. Arrange the pictures in a grid of 2 columns and 2 rows with equal-sized cells and clear magenta gaps between the cells. Order: left to right, then top to bottom.
+
+Draw these 3 pictures:
+1. a wall of large tan stone bricks with only 4 rows of bricks in the whole tile, thick dark mortar lines, clearly darker and more orange than a gray cobblestone floor
+2. light blue-gray smooth wet stone floor of a sea cave, flat and even, with only a few small darker spots, clearly brighter than the wall
+3. very dark navy-teal solid rock wall seen from above with a few large rough rock shapes, much darker than the floor
+```
+
 ## 地図の人と魔物の印
 
 保存する名前: `art/raw/people.png`

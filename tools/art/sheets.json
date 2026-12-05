@@ -118,6 +118,34 @@
       "flatten": true
     },
     {
+      "id": "terrain_fix2",
+      "title": "地形のチップの描き直し 2（町の壁・潮騒の洞窟の床と壁）",
+      "kind": "tile",
+      "style": [
+        "pixel",
+        "pixelTile"
+      ],
+      "aspect": "1:1",
+      "cols": 2,
+      "rows": 2,
+      "flatten": true,
+      "note": "These tiles are placed many times side by side on a map, so the texture must be uniform across the whole tile with no frame, no edge band, no perspective and no single central object. Keep the details large: the picture will be shown at only 32x32 pixels, so big simple shapes read better than many small ones. Leave the last cell (bottom right) completely empty magenta.",
+      "cells": [
+        [
+          "town_wall",
+          "a wall of large tan stone bricks with only 4 rows of bricks in the whole tile, thick dark mortar lines, clearly darker and more orange than a gray cobblestone floor"
+        ],
+        [
+          "seacave_floor",
+          "light blue-gray smooth wet stone floor of a sea cave, flat and even, with only a few small darker spots, clearly brighter than the wall"
+        ],
+        [
+          "seacave_wall",
+          "very dark navy-teal solid rock wall seen from above with a few large rough rock shapes, much darker than the floor"
+        ]
+      ]
+    },
+    {
       "id": "people",
       "title": "地図の人と魔物の印",
       "kind": "sprite",
