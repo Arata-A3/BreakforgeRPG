@@ -114,7 +114,8 @@
           "seacave_water",
           "dark teal water surface filling the whole tile with faint ripples, no rim and no shore"
         ]
-      ]
+      ],
+      "flatten": true
     },
     {
       "id": "people",
