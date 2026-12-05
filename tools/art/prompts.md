@@ -66,10 +66,10 @@ Draw these 3 pictures:
 Create one image with aspect ratio 4:3. Top-down 16-bit JRPG pixel art. Every picture is drawn on an exact 32x32 pixel grid and scaled up so each pixel is a crisp square block of the same size. Small limited palette, no anti-aliasing, no gradients, no blur, no text, no letters, no numbers, no labels, no borders around the cells. Each object is centered in its cell, seen from a slightly top-down front view like a classic JRPG map sprite, with a 1-pixel dark outline, and fills most of its 32x32 grid. The background of the whole image is one flat pure magenta color (#FF00FF) with no texture and no shading. Do not use magenta or pink anywhere in the pictures themselves. Arrange the pictures in a grid of 4 columns and 3 rows with equal-sized cells and clear magenta gaps between the cells. Order: left to right, then top to bottom.
 
 Draw these 12 pictures:
-1. a young swordsman hero with short brown hair, blue tunic and a sword on his back
-2. a big burly forest-ranger warrior with a green cloak, a beard and a large axe
+1. a young swordswoman heroine girl with short brown hair, a blue tunic and a sword on her back
+2. a tall strong woman warrior, a forest ranger with a green cloak, a red braid and a large axe
 3. a young forest mage girl with long silver hair, a green robe and a wooden staff
-4. a slim ruins scout with a dark hood, a scarf and a short dagger
+4. a slim girl scout with a dark hood, a scarf, a short ponytail and a short dagger
 5. a friendly villager in simple beige clothes
 6. a cheerful innkeeper woman with an apron holding a key
 7. a stocky blacksmith with a leather apron holding a hammer

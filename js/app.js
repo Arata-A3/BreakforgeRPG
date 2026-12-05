@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '0.19';
+  const APP_VERSION = '0.20';
   const SAVE_VERSION = 2;
 
   const {
@@ -73,7 +73,7 @@
       defeatedEnemies: {},
       codex: { seenWeapons: [startWep], seenItems: ['potion'], seenEnemies: [], brokenTotal: 0 },
       exploreLogs: [
-        { text: '鍛冶の印を胸に、アレンの旅が始まった。', cls: 'accent' },
+        { text: '鍛冶の印を胸に、アイラの旅が始まった。', cls: 'accent' },
         { text: '村で話を聞いたり仲間を探したりしてから、東の草原へ向かおう。', cls: 'muted' }
       ],
       // 戦闘の途中の状態（再読み込みしたら続きから再開する）

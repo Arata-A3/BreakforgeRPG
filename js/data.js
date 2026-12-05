@@ -420,22 +420,22 @@
 
   const CHARACTER_DEFS = {
     hero: {
-      id: 'hero', name: 'アレン', role: '旅の剣士',
+      id: 'hero', name: 'アイラ', role: '旅の剣士',
       favKinds: ['sword'],
       favDesc: '剣（威力・破壊ボーナス1.25倍）',
       base: { maxHp: 34, maxMp: 12, atk: 8, matk: 4, def: 4, spd: 8 },
       growth: { maxHp: 6, maxMp: 2, atk: 2, matk: 1, def: 1, spd: 1 },
       startWeapon: 'rusty_sword',
-      joinText: '小さな鍛冶炉の残り火を胸に、未知の地へと旅立つ青年。'
+      joinText: '小さな鍛冶炉の残り火を胸に、未知の地へと旅立つ少女。'
     },
     gard: {
-      id: 'gard', name: 'ガルド', role: '森番の重戦士',
+      id: 'gard', name: 'グレタ', role: '森番の重戦士',
       favKinds: ['axe', 'spear'],
       favDesc: '斧・槍（威力・破壊ボーナス1.25倍）',
       base: { maxHp: 44, maxMp: 8, atk: 11, matk: 2, def: 6, spd: 5 },
       growth: { maxHp: 8, maxMp: 1, atk: 3, matk: 0, def: 2, spd: 1 },
       startWeapon: 'woodcut_axe',
-      joinText: 'かつて森を守っていた屈強な男。重い一撃と頑健な体が持ち味。'
+      joinText: 'かつて森を守っていた力自慢の女戦士。重い一撃と頑健な体が持ち味。'
     },
     lila: {
       id: 'lila', name: 'リラ', role: '森の魔導士',
@@ -447,7 +447,7 @@
       joinText: '霧の森で薬草と星詠みを研究する少女。だが斧を持たせても案外振るえる。'
     },
     seth: {
-      id: 'seth', name: 'セト', role: '遺跡の斥候',
+      id: 'seth', name: 'ネル', role: '遺跡の斥候',
       favKinds: ['dagger', 'bow'],
       favDesc: '短剣・弓（威力・破壊ボーナス1.25倍）',
       base: { maxHp: 32, maxMp: 14, atk: 9, matk: 5, def: 4, spd: 12 },
@@ -652,11 +652,11 @@
           "id": "join_gard",
           "x": 2,
           "y": 4,
-          "name": "重戦士ガルド",
+          "name": "重戦士グレタ",
           "icon": "npc",
           "kind": "recruit",
           "charId": "gard",
-          "text": "「お前、武器を壊して強くなる『鍛冶の印』を持ってるのか？俺も連れて行け。斧でも槍でもへし折ってやる！」"
+          "text": "「あんた、武器を壊して強くなる『鍛冶の印』を持ってるのかい？あたしも連れて行きな。斧でも槍でもへし折ってやるよ！」"
         }
       ],
       "chests": [
@@ -1153,11 +1153,11 @@
           "id": "join_seth",
           "x": 4,
           "y": 10,
-          "name": "斥候セト",
+          "name": "斥候ネル",
           "icon": "npc",
           "kind": "recruit",
           "charId": "seth",
-          "text": "「この先の祭壇に、古代の巨像が鎮座してる。お前さんたちの腕なら突破できそうだ。俺も手を貸すぜ。」"
+          "text": "「この先の祭壇に、古代の巨像が鎮座してる。あなたたちの腕なら突破できそう。わたしも手を貸すよ。」"
         }
       ],
       "chests": [

@@ -245,7 +245,7 @@ async function runE2E() {
     assert.equal(vhOk.hasVer, true);
     console.log('[PASS] VersionHistory modal works');
 
-    // 3. 村の広場で、(4,5) から左・上・左に歩いてガルド (2,4) に話しかける
+    // 3. 村の広場で、(4,5) から左・上・左に歩いてグレタ (2,4) に話しかける
     const recruitRes = await cdp.eval(`
       const step = (dir) => document.querySelector('.dpad-btn[data-dir="' + dir + '"]').click();
       step('-1,0'); step('0,-1'); step('-1,0');
@@ -258,7 +258,7 @@ async function runE2E() {
         partyCount: document.querySelectorAll('#explore-party .member-card:not(.empty)').length
       };
     `);
-    assert.equal(recruitRes.title, '重戦士ガルド');
+    assert.equal(recruitRes.title, '重戦士グレタ');
     assert.equal(recruitRes.partyCount, 2);
     console.log('[PASS] Map movement & companion recruitment');
 
@@ -482,7 +482,7 @@ async function runE2E() {
     assert.ok(codexTest.items.includes('薬草の水薬') && codexTest.items.includes('40 G'), 'Item shop price missing');
     assert.ok(codexTest.places.includes('鍛冶武器屋') && codexTest.places.includes('鉱夫の町 ガルナ'), 'Places tab missing info');
     assert.ok(codexTest.places.includes('を倒すと開く'), 'Locked route hint missing');
-    assert.ok(codexTest.party.includes('アレン') && codexTest.party.includes('霧の深森で仲間になる'), 'Party tab missing info');
+    assert.ok(codexTest.party.includes('アイラ') && codexTest.party.includes('霧の深森で仲間になる'), 'Party tab missing info');
     assert.ok(codexTest.rules.includes('砕撃') && codexTest.rules.includes('65%'), 'Rules tab missing info');
     assert.ok(codexTest.skills.includes('疾風斬り') === false && codexTest.skills.includes('鉄の長剣') === false, 'Unknown skill / unseen weapon should be hidden');
     assert.ok(codexTest.combos.includes('進み具合'), 'Combo progress missing');
@@ -609,7 +609,7 @@ async function runE2E() {
       const card = [...document.querySelectorAll('#modal-body .wep-card')].find(c => c.textContent.includes('錆びた旅剣'));
       const row = (id) => card.querySelector('[data-eq-char="' + id + '"]').textContent.replace(/\\s+/g, ' ');
       const heroRow = row('hero'), gardRow = row('gard');
-      // 鉄の長剣の行を押すと、ガルドが装備する
+      // 鉄の長剣の行を押すと、グレタが装備する
       const iron = [...document.querySelectorAll('#modal-body .wep-card')].find(c => c.textContent.includes('鉄の長剣'));
       iron.querySelector('[data-eq-char="gard"]').click();
       await new Promise(r => setTimeout(r, 50));
@@ -636,7 +636,7 @@ async function runE2E() {
     assert.ok(bagTest.memSeg > 0, 'Weapon-memory segment should be drawn');
     assert.ok(bagTest.brokenText.includes('錆びた旅剣') && bagTest.brokenText.includes('2回'), 'Broken weapon record missing');
     assert.equal(bagTest.firstStat, '最大HP', 'HP should be listed first');
-    // 最大HP: アレン 34+6x2+4=50、ガルド 44+8x2=60 → 端 60。攻撃: ガルド 11+3x2+鉄の長剣9=26 → 端 30
+    // 最大HP: アイラ 34+6x2+4=50、グレタ 44+8x2=60 → 端 60。攻撃: グレタ 11+3x2+鉄の長剣9=26 → 端 30
     assert.deepEqual(bagTest.groupHeads, ['HP・MP端 = 60', '攻撃・魔力・守り・素早さ端 = 30'], 'Group scales: ' + JSON.stringify(bagTest.groupHeads));
     assert.equal(bagTest.hpAfterRight, '-2px', 'Gauge separators should overflow to the right so no dark line is left at the end');
     // 戦闘中のバッグ: 手番の仲間の得意・上がる量が出て、一覧が画面内に収まる
