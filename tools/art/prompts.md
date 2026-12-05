@@ -10,7 +10,7 @@
 保存する名前: `art/raw/terrain.png`
 
 ```text
-Create one image with aspect ratio 1:1. Top-down 16-bit JRPG pixel art. Every picture is drawn on an exact 32x32 pixel grid and scaled up so each pixel is a crisp square block of the same size. Small limited palette, no anti-aliasing, no gradients, no blur, no text, no letters, no numbers, no labels, no borders around the cells. Each tile is a square ground texture seen from directly above that fills its whole cell edge to edge and repeats seamlessly when placed next to itself. The background of the whole image is one flat pure magenta color (#FF00FF) with no texture and no shading. Do not use magenta or pink anywhere in the pictures themselves. Arrange the pictures in a grid of 4 columns and 4 rows with equal-sized cells and clear magenta gaps between the cells. Order: left to right, then top to bottom.
+Create one image with aspect ratio 1:1. Top-down 16-bit JRPG pixel art. Every picture is drawn on an exact 32x32 pixel grid and scaled up so each pixel is a crisp square block of the same size. Small limited palette, no anti-aliasing, no gradients, no blur, no text, no letters, no numbers, no labels, no borders around the cells. Each tile is a square ground texture seen from directly above that fills its whole cell edge to edge and repeats seamlessly when placed next to itself. The background of the whole image is one flat pure magenta color (#FF00FF) with no texture and no shading. Do not use magenta or pink anywhere in the pictures themselves. Arrange the pictures in a grid of 4 columns and 4 rows with equal-sized cells separated only by wide magenta gaps. Do not draw any grid lines or frames. Order: left to right, then top to bottom.
 
 Draw these 16 pictures:
 1. short green meadow grass with a few darker tufts
@@ -36,7 +36,7 @@ Draw these 16 pictures:
 保存する名前: `art/raw/terrain_fix.png`
 
 ```text
-Create one image with aspect ratio 1:1. Top-down 16-bit JRPG pixel art. Every picture is drawn on an exact 32x32 pixel grid and scaled up so each pixel is a crisp square block of the same size. Small limited palette, no anti-aliasing, no gradients, no blur, no text, no letters, no numbers, no labels, no borders around the cells. Each tile is a square ground texture seen from directly above that fills its whole cell edge to edge and repeats seamlessly when placed next to itself. These tiles are placed many times side by side on a map, so the texture must be uniform across the whole tile with no frame, no edge band, no perspective and no single central object. The background of the whole image is one flat pure magenta color (#FF00FF) with no texture and no shading. Do not use magenta or pink anywhere in the pictures themselves. Arrange the pictures in a grid of 2 columns and 2 rows with equal-sized cells and clear magenta gaps between the cells. Order: left to right, then top to bottom.
+Create one image with aspect ratio 1:1. Top-down 16-bit JRPG pixel art. Every picture is drawn on an exact 32x32 pixel grid and scaled up so each pixel is a crisp square block of the same size. Small limited palette, no anti-aliasing, no gradients, no blur, no text, no letters, no numbers, no labels, no borders around the cells. Each tile is a square ground texture seen from directly above that fills its whole cell edge to edge and repeats seamlessly when placed next to itself. These tiles are placed many times side by side on a map, so the texture must be uniform across the whole tile with no frame, no edge band, no perspective and no single central object. The background of the whole image is one flat pure magenta color (#FF00FF) with no texture and no shading. Do not use magenta or pink anywhere in the pictures themselves. Arrange the pictures in a grid of 2 columns and 2 rows with equal-sized cells separated only by wide magenta gaps. Do not draw any grid lines or frames. Order: left to right, then top to bottom.
 
 Draw these 4 pictures:
 1. light warm brown packed earth floor of a mine tunnel with small pebbles, clearly brighter than the wall
@@ -50,7 +50,7 @@ Draw these 4 pictures:
 保存する名前: `art/raw/terrain_fix2.png`
 
 ```text
-Create one image with aspect ratio 1:1. Top-down 16-bit JRPG pixel art. Every picture is drawn on an exact 32x32 pixel grid and scaled up so each pixel is a crisp square block of the same size. Small limited palette, no anti-aliasing, no gradients, no blur, no text, no letters, no numbers, no labels, no borders around the cells. Each tile is a square ground texture seen from directly above that fills its whole cell edge to edge and repeats seamlessly when placed next to itself. These tiles are placed many times side by side on a map, so the texture must be uniform across the whole tile with no frame, no edge band, no perspective and no single central object. Keep the details large: the picture will be shown at only 32x32 pixels, so big simple shapes read better than many small ones. Leave the last cell (bottom right) completely empty magenta. The background of the whole image is one flat pure magenta color (#FF00FF) with no texture and no shading. Do not use magenta or pink anywhere in the pictures themselves. Arrange the pictures in a grid of 2 columns and 2 rows with equal-sized cells and clear magenta gaps between the cells. Order: left to right, then top to bottom.
+Create one image with aspect ratio 1:1. Top-down 16-bit JRPG pixel art. Every picture is drawn on an exact 32x32 pixel grid and scaled up so each pixel is a crisp square block of the same size. Small limited palette, no anti-aliasing, no gradients, no blur, no text, no letters, no numbers, no labels, no borders around the cells. Each tile is a square ground texture seen from directly above that fills its whole cell edge to edge and repeats seamlessly when placed next to itself. These tiles are placed many times side by side on a map, so the texture must be uniform across the whole tile with no frame, no edge band, no perspective and no single central object. Keep the details large: the picture will be shown at only 32x32 pixels, so big simple shapes read better than many small ones. Leave the last cell (bottom right) completely empty magenta. The background of the whole image is one flat pure magenta color (#FF00FF) with no texture and no shading. Do not use magenta or pink anywhere in the pictures themselves. Arrange the pictures in a grid of 2 columns and 2 rows with equal-sized cells separated only by wide magenta gaps. Do not draw any grid lines or frames. Order: left to right, then top to bottom.
 
 Draw these 3 pictures:
 1. a wall of large tan stone bricks with only 4 rows of bricks in the whole tile, thick dark mortar lines, clearly darker and more orange than a gray cobblestone floor
@@ -63,21 +63,21 @@ Draw these 3 pictures:
 保存する名前: `art/raw/people.png`
 
 ```text
-Create one image with aspect ratio 4:3. Top-down 16-bit JRPG pixel art. Every picture is drawn on an exact 32x32 pixel grid and scaled up so each pixel is a crisp square block of the same size. Small limited palette, no anti-aliasing, no gradients, no blur, no text, no letters, no numbers, no labels, no borders around the cells. Each object is centered in its cell, seen from a slightly top-down front view like a classic JRPG map sprite, with a 1-pixel dark outline, and fills most of its 32x32 grid. The background of the whole image is one flat pure magenta color (#FF00FF) with no texture and no shading. Do not use magenta or pink anywhere in the pictures themselves. Arrange the pictures in a grid of 4 columns and 3 rows with equal-sized cells and clear magenta gaps between the cells. Order: left to right, then top to bottom.
+Create one image with aspect ratio 4:3. Top-down 16-bit JRPG pixel art. Every picture is drawn on an exact 32x32 pixel grid and scaled up so each pixel is a crisp square block of the same size. Small limited palette, no anti-aliasing, no gradients, no blur, no text, no letters, no numbers, no labels, no borders around the cells. Each object is centered in its cell and fills most of its 32x32 grid. Keep every design very simple and bold so it is readable at a tiny size: a thick dark outline, flat colors with only one shadow tone, big clear shapes, no fine details such as fingers, belts, buttons, patterns or small accessories. Characters are cute chibi figures facing forward, with a big head about half of the body height, and every character uses exactly the same proportions, size, pose and drawing style. Give each character one strong main color that is clearly different from the others. The background of the whole image is one flat pure magenta color (#FF00FF) with no texture and no shading. Do not use magenta or pink anywhere in the pictures themselves. Arrange the pictures in a grid of 4 columns and 3 rows with equal-sized cells separated only by wide magenta gaps. Do not draw any grid lines or frames. Order: left to right, then top to bottom.
 
 Draw these 12 pictures:
-1. a young swordswoman heroine girl with short brown hair, a blue tunic and a sword on her back
-2. a tall strong woman warrior, a forest ranger with a green cloak, a red braid and a large axe
-3. a young forest mage girl with long silver hair, a green robe and a wooden staff
-4. a slim girl scout with a dark hood, a scarf, a short ponytail and a short dagger
-5. a friendly villager in simple beige clothes
-6. a cheerful innkeeper woman with an apron holding a key
-7. a stocky blacksmith with a leather apron holding a hammer
-8. a traveling merchant with a big backpack and a hat
-9. a dark purple shadow monster blob with glowing eyes
-10. a dark red shadow monster with two horns and glowing eyes, bigger and scarier
-11. a black shadow monster wearing a golden crown with glowing red eyes
-12. a closed wooden treasure chest with gold metal bands
+1. a swordswoman heroine with short brown hair, main color bright blue tunic, holding a sword
+2. a strong woman warrior with a red braid, main color forest green cloak, holding a big axe
+3. a mage girl with long silver hair, main color white robe with a little green, holding a wooden staff
+4. a scout girl in a hood, main color black, holding a short dagger
+5. a villager woman, main color plain beige dress
+6. an innkeeper woman, main color lavender dress with a white apron, holding a big key
+7. a blacksmith woman, main color brown leather apron, holding a big hammer
+8. a merchant, main color orange coat with a big backpack and a hat
+9. a round purple shadow blob monster with two glowing yellow eyes
+10. a dark red shadow monster with two big horns and glowing yellow eyes
+11. a black shadow monster with a big golden crown and glowing red eyes
+12. a closed wooden treasure chest with gold bands
 ```
 
 ## 地図の入口・門などの印
@@ -85,7 +85,7 @@ Draw these 12 pictures:
 保存する名前: `art/raw/places.png`
 
 ```text
-Create one image with aspect ratio 1:1. Top-down 16-bit JRPG pixel art. Every picture is drawn on an exact 32x32 pixel grid and scaled up so each pixel is a crisp square block of the same size. Small limited palette, no anti-aliasing, no gradients, no blur, no text, no letters, no numbers, no labels, no borders around the cells. Each object is centered in its cell, seen from a slightly top-down front view like a classic JRPG map sprite, with a 1-pixel dark outline, and fills most of its 32x32 grid. The background of the whole image is one flat pure magenta color (#FF00FF) with no texture and no shading. Do not use magenta or pink anywhere in the pictures themselves. Arrange the pictures in a grid of 3 columns and 3 rows with equal-sized cells and clear magenta gaps between the cells. Order: left to right, then top to bottom.
+Create one image with aspect ratio 1:1. Top-down 16-bit JRPG pixel art. Every picture is drawn on an exact 32x32 pixel grid and scaled up so each pixel is a crisp square block of the same size. Small limited palette, no anti-aliasing, no gradients, no blur, no text, no letters, no numbers, no labels, no borders around the cells. Each object is centered in its cell and fills most of its 32x32 grid. Keep every design very simple and bold so it is readable at a tiny size: a thick dark outline, flat colors with only one shadow tone, big clear shapes, no fine details such as fingers, belts, buttons, patterns or small accessories. Characters are cute chibi figures facing forward, with a big head about half of the body height, and every character uses exactly the same proportions, size, pose and drawing style. Give each character one strong main color that is clearly different from the others. The background of the whole image is one flat pure magenta color (#FF00FF) with no texture and no shading. Do not use magenta or pink anywhere in the pictures themselves. Arrange the pictures in a grid of 3 columns and 3 rows with equal-sized cells separated only by wide magenta gaps. Do not draw any grid lines or frames. Order: left to right, then top to bottom.
 
 Draw these 9 pictures:
 1. a small campfire with crossed logs and bright flames
@@ -104,7 +104,7 @@ Draw these 9 pictures:
 保存する名前: `art/raw/weapons1.png`
 
 ```text
-Create one image with aspect ratio 1:1. Top-down 16-bit JRPG pixel art. Every picture is drawn on an exact 32x32 pixel grid and scaled up so each pixel is a crisp square block of the same size. Small limited palette, no anti-aliasing, no gradients, no blur, no text, no letters, no numbers, no labels, no borders around the cells. Each object is centered in its cell, seen from a slightly top-down front view like a classic JRPG map sprite, with a 1-pixel dark outline, and fills most of its 32x32 grid. Draw each weapon as an inventory icon, diagonal from lower left to upper right. The background of the whole image is one flat pure magenta color (#FF00FF) with no texture and no shading. Do not use magenta or pink anywhere in the pictures themselves. Arrange the pictures in a grid of 4 columns and 4 rows with equal-sized cells and clear magenta gaps between the cells. Order: left to right, then top to bottom.
+Create one image with aspect ratio 1:1. Top-down 16-bit JRPG pixel art. Every picture is drawn on an exact 32x32 pixel grid and scaled up so each pixel is a crisp square block of the same size. Small limited palette, no anti-aliasing, no gradients, no blur, no text, no letters, no numbers, no labels, no borders around the cells. Each object is centered in its cell and fills most of its 32x32 grid. Keep every design very simple and bold so it is readable at a tiny size: a thick dark outline, flat colors with only one shadow tone, big clear shapes, no fine details such as fingers, belts, buttons, patterns or small accessories. Characters are cute chibi figures facing forward, with a big head about half of the body height, and every character uses exactly the same proportions, size, pose and drawing style. Give each character one strong main color that is clearly different from the others. Draw each weapon as an inventory icon, diagonal from lower left to upper right. The background of the whole image is one flat pure magenta color (#FF00FF) with no texture and no shading. Do not use magenta or pink anywhere in the pictures themselves. Arrange the pictures in a grid of 4 columns and 4 rows with equal-sized cells separated only by wide magenta gaps. Do not draw any grid lines or frames. Order: left to right, then top to bottom.
 
 Draw these 16 pictures:
 1. a rusty old travel sword with a brown-orange rusted blade
@@ -130,7 +130,7 @@ Draw these 16 pictures:
 保存する名前: `art/raw/weapons2.png`
 
 ```text
-Create one image with aspect ratio 1:1. Top-down 16-bit JRPG pixel art. Every picture is drawn on an exact 32x32 pixel grid and scaled up so each pixel is a crisp square block of the same size. Small limited palette, no anti-aliasing, no gradients, no blur, no text, no letters, no numbers, no labels, no borders around the cells. Each object is centered in its cell, seen from a slightly top-down front view like a classic JRPG map sprite, with a 1-pixel dark outline, and fills most of its 32x32 grid. Draw each weapon as an inventory icon, diagonal from lower left to upper right. Draw the last four as small item icons standing upright. The background of the whole image is one flat pure magenta color (#FF00FF) with no texture and no shading. Do not use magenta or pink anywhere in the pictures themselves. Arrange the pictures in a grid of 4 columns and 4 rows with equal-sized cells and clear magenta gaps between the cells. Order: left to right, then top to bottom.
+Create one image with aspect ratio 1:1. Top-down 16-bit JRPG pixel art. Every picture is drawn on an exact 32x32 pixel grid and scaled up so each pixel is a crisp square block of the same size. Small limited palette, no anti-aliasing, no gradients, no blur, no text, no letters, no numbers, no labels, no borders around the cells. Each object is centered in its cell and fills most of its 32x32 grid. Keep every design very simple and bold so it is readable at a tiny size: a thick dark outline, flat colors with only one shadow tone, big clear shapes, no fine details such as fingers, belts, buttons, patterns or small accessories. Characters are cute chibi figures facing forward, with a big head about half of the body height, and every character uses exactly the same proportions, size, pose and drawing style. Give each character one strong main color that is clearly different from the others. Draw each weapon as an inventory icon, diagonal from lower left to upper right. Draw the last four as small item icons standing upright. The background of the whole image is one flat pure magenta color (#FF00FF) with no texture and no shading. Do not use magenta or pink anywhere in the pictures themselves. Arrange the pictures in a grid of 4 columns and 4 rows with equal-sized cells separated only by wide magenta gaps. Do not draw any grid lines or frames. Order: left to right, then top to bottom.
 
 Draw these 16 pictures:
 1. a spear with a sparkling pale silver star-metal tip
@@ -156,7 +156,7 @@ Draw these 16 pictures:
 保存する名前: `art/raw/enemies1.png`
 
 ```text
-Create one image with aspect ratio 1:1. Fantasy creature illustrations for a JRPG battle screen. Painterly cel-shaded style with clean bold dark outlines, soft lighting from the upper left, full body visible, facing slightly to the left, centered in its cell with some empty space around it. No ground, no shadow on the floor, no scenery, no text, no frames. The background of the whole image is one flat pure magenta color (#FF00FF) with no texture and no shading. Do not use magenta or pink anywhere in the pictures themselves. Arrange the pictures in a grid of 3 columns and 3 rows with equal-sized cells and clear magenta gaps between the cells. Order: left to right, then top to bottom.
+Create one image with aspect ratio 1:1. Fantasy creature illustrations for a JRPG battle screen. Painterly cel-shaded style with clean bold dark outlines, soft lighting from the upper left, full body visible, facing slightly to the left, centered in its cell with some empty space around it. No ground, no shadow on the floor, no scenery, no text, no frames. The background of the whole image is one flat pure magenta color (#FF00FF) with no texture and no shading. Do not use magenta or pink anywhere in the pictures themselves. Arrange the pictures in a grid of 3 columns and 3 rows with equal-sized cells separated only by wide magenta gaps. Do not draw any grid lines or frames. Order: left to right, then top to bottom.
 
 Draw these 9 pictures:
 1. a cute round blue slime with big eyes
@@ -175,7 +175,7 @@ Draw these 9 pictures:
 保存する名前: `art/raw/enemies2.png`
 
 ```text
-Create one image with aspect ratio 1:1. Fantasy creature illustrations for a JRPG battle screen. Painterly cel-shaded style with clean bold dark outlines, soft lighting from the upper left, full body visible, facing slightly to the left, centered in its cell with some empty space around it. No ground, no shadow on the floor, no scenery, no text, no frames. Leave the last cell (bottom right) completely empty magenta. The background of the whole image is one flat pure magenta color (#FF00FF) with no texture and no shading. Do not use magenta or pink anywhere in the pictures themselves. Arrange the pictures in a grid of 3 columns and 3 rows with equal-sized cells and clear magenta gaps between the cells. Order: left to right, then top to bottom.
+Create one image with aspect ratio 1:1. Fantasy creature illustrations for a JRPG battle screen. Painterly cel-shaded style with clean bold dark outlines, soft lighting from the upper left, full body visible, facing slightly to the left, centered in its cell with some empty space around it. No ground, no shadow on the floor, no scenery, no text, no frames. Leave the last cell (bottom right) completely empty magenta. The background of the whole image is one flat pure magenta color (#FF00FF) with no texture and no shading. Do not use magenta or pink anywhere in the pictures themselves. Arrange the pictures in a grid of 3 columns and 3 rows with equal-sized cells separated only by wide magenta gaps. Do not draw any grid lines or frames. Order: left to right, then top to bottom.
 
 Draw these 8 pictures:
 1. a golem made of dark rock with glowing orange ore crystals
