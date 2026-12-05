@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '0.21';
+  const APP_VERSION = '0.22';
   const SAVE_VERSION = 2;
 
   const {
@@ -1600,7 +1600,7 @@
     const tChip = terrainChip(map, ch, mx, my);
     let tileStyle = '';
     if (tChip) {
-      tileCls += ' chip-bg';
+      tileCls += isWalkableTile(ch) ? ' chip-bg' : ' chip-bg blocked';
       tileStyle = chipStyle(tChip);
       terrainIcon = '';
     }
