@@ -1429,3 +1429,5 @@ button.tile { border: none; }
 .has-chips .tile.hero-tile { box-shadow: inset 0 0 0 2px var(--accent); }
 .has-chips .tile.adj { border-color: transparent; box-shadow: inset 0 0 0 1px rgba(255, 179, 92, 0.55); }
 .enemy-img { object-fit: contain; }
+/* 通れないマス（木・山・水・壁）は暗くして、歩ける所と見分けやすくする。印は上に出す */
+.tile.chip-bg.blocked::before { content: ''; position: absolute; inset: -1px; background: rgba(0, 0, 0, 0.45); pointer-events: none; }
