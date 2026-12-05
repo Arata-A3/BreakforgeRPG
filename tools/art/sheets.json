@@ -1,10 +1,10 @@
 {
   "styles": {
     "pixel": "Top-down 16-bit JRPG pixel art. Every picture is drawn on an exact 32x32 pixel grid and scaled up so each pixel is a crisp square block of the same size. Small limited palette, no anti-aliasing, no gradients, no blur, no text, no letters, no numbers, no labels, no borders around the cells.",
-    "pixelSprite": "Each object is centered in its cell, seen from a slightly top-down front view like a classic JRPG map sprite, with a 1-pixel dark outline, and fills most of its 32x32 grid.",
+    "pixelSprite": "Each object is centered in its cell and fills most of its 32x32 grid. Keep every design very simple and bold so it is readable at a tiny size: a thick dark outline, flat colors with only one shadow tone, big clear shapes, no fine details such as fingers, belts, buttons, patterns or small accessories. Characters are cute chibi figures facing forward, with a big head about half of the body height, and every character uses exactly the same proportions, size, pose and drawing style. Give each character one strong main color that is clearly different from the others.",
     "pixelTile": "Each tile is a square ground texture seen from directly above that fills its whole cell edge to edge and repeats seamlessly when placed next to itself.",
     "illust": "Fantasy creature illustrations for a JRPG battle screen. Painterly cel-shaded style with clean bold dark outlines, soft lighting from the upper left, full body visible, facing slightly to the left, centered in its cell with some empty space around it. No ground, no shadow on the floor, no scenery, no text, no frames.",
-    "background": "The background of the whole image is one flat pure magenta color (#FF00FF) with no texture and no shading. Do not use magenta or pink anywhere in the pictures themselves. Arrange the pictures in a grid of {cols} columns and {rows} rows with equal-sized cells and clear magenta gaps between the cells. Order: left to right, then top to bottom."
+    "background": "The background of the whole image is one flat pure magenta color (#FF00FF) with no texture and no shading. Do not use magenta or pink anywhere in the pictures themselves. Arrange the pictures in a grid of {cols} columns and {rows} rows with equal-sized cells separated only by wide magenta gaps. Do not draw any grid lines or frames. Order: left to right, then top to bottom."
   },
   "sheets": [
     {
@@ -159,51 +159,51 @@
       "cells": [
         [
           "hero",
-          "a young swordswoman heroine girl with short brown hair, a blue tunic and a sword on her back"
+          "a swordswoman heroine with short brown hair, main color bright blue tunic, holding a sword"
         ],
         [
           "gard",
-          "a tall strong woman warrior, a forest ranger with a green cloak, a red braid and a large axe"
+          "a strong woman warrior with a red braid, main color forest green cloak, holding a big axe"
         ],
         [
           "lila",
-          "a young forest mage girl with long silver hair, a green robe and a wooden staff"
+          "a mage girl with long silver hair, main color white robe with a little green, holding a wooden staff"
         ],
         [
           "seth",
-          "a slim girl scout with a dark hood, a scarf, a short ponytail and a short dagger"
+          "a scout girl in a hood, main color black, holding a short dagger"
         ],
         [
           "villager",
-          "a friendly villager in simple beige clothes"
+          "a villager woman, main color plain beige dress"
         ],
         [
           "innkeeper",
-          "a cheerful innkeeper woman with an apron holding a key"
+          "an innkeeper woman, main color lavender dress with a white apron, holding a big key"
         ],
         [
           "blacksmith",
-          "a stocky blacksmith with a leather apron holding a hammer"
+          "a blacksmith woman, main color brown leather apron, holding a big hammer"
         ],
         [
           "merchant",
-          "a traveling merchant with a big backpack and a hat"
+          "a merchant, main color orange coat with a big backpack and a hat"
         ],
         [
           "monster",
-          "a dark purple shadow monster blob with glowing eyes"
+          "a round purple shadow blob monster with two glowing yellow eyes"
         ],
         [
           "strong_monster",
-          "a dark red shadow monster with two horns and glowing eyes, bigger and scarier"
+          "a dark red shadow monster with two big horns and glowing yellow eyes"
         ],
         [
           "boss_monster",
-          "a black shadow monster wearing a golden crown with glowing red eyes"
+          "a black shadow monster with a big golden crown and glowing red eyes"
         ],
         [
           "chest",
-          "a closed wooden treasure chest with gold metal bands"
+          "a closed wooden treasure chest with gold bands"
         ]
       ]
     },
