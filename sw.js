@@ -1,6 +1,6 @@
 // オフラインでも遊べるようにするサービスワーカー。
 // ページ類はネットワーク優先（ブラウザの保存分を使わずに取る）で、つながらないときだけ保存分を返す。
-const CACHE = 'breakforgerpg-v0.17';
+const CACHE = 'breakforgerpg-v0.18';
 const FILES = [
   './',
   'index.html',

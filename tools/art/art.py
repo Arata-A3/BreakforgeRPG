@@ -139,6 +139,13 @@ def box_average(rgb, weight, size):
     return out, cover
 
 
+def flatten_light(col):
+    """絵の中の大きな明るさのむら（真ん中だけ明るいなど）をならす。並べたときに模様が繰り返して見えないように。"""
+    img = Image.fromarray(col.clip(0, 255).astype(np.uint8), 'RGB')
+    blur = np.asarray(img.filter(ImageFilter.GaussianBlur(CELL / 10)), np.float64)
+    return col - blur + col.reshape(-1, 3).mean(axis=0)
+
+
 def cut_tile(rgb, fg, box):
     c0, r0, c1, r1 = box
     sub_fg = fg[r0:r1, c0:c1]
@@ -254,6 +261,8 @@ def cmd_build(args):
                 if cut is None:
                     print(f'  {name}: 絵が見つからない')
                     continue
+                if sh.get('flatten'):
+                    cut = (flatten_light(cut[0]), cut[1])
                 made.append((name, cut))
         if made:
             q = quantize_chips([c for _, c in made])
