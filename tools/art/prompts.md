@@ -187,3 +187,102 @@ Draw these 8 pictures:
 7. a huge dark green moray eel from the deep with an open mouth
 8. a giant ancient red-orange crab king with enormous claws and barnacles
 ```
+
+## 地形のチップ（雪原・荒野・氷穴・魔王城）
+
+保存する名前: `art/raw/terrain_north.png`
+
+```text
+Create one image with aspect ratio 1:1. Top-down 16-bit JRPG pixel art. Every picture is drawn on an exact 32x32 pixel grid and scaled up so each pixel is a crisp square block of the same size. Small limited palette, no anti-aliasing, no gradients, no blur, no text, no letters, no numbers, no labels, no borders around the cells. Each tile is a square ground texture seen from directly above that fills its whole cell edge to edge and repeats seamlessly when placed next to itself. These tiles are placed many times side by side on a map, so the texture must be uniform across the whole tile with no frame, no edge band, no perspective and no single central object, except the tree tiles which show one tree crown. Keep the details large: the picture will be shown at only 32x32 pixels, so big simple shapes read better than many small ones. Leave the last cell (bottom right) completely empty magenta. The background of the whole image is one flat pure magenta color (#FF00FF) with no texture and no shading. Do not use magenta or pink anywhere in the pictures themselves. Arrange the pictures in a grid of 4 columns and 4 rows with equal-sized cells separated only by wide magenta gaps. Do not draw any grid lines or frames. Order: left to right, then top to bottom.
+
+Draw these 15 pictures:
+1. flat white snowfield ground with a few faint pale blue shadows, bright
+2. a trodden path in snow, light gray-brown packed snow with footprints
+3. one dark green pine tree crown with white snow on it seen from above, on white snow, the crown fills most of the tile
+4. gray rocky crag with white snow on the top edges, impassable, darker than the snow
+5. icy pale blue water with thin floating ice plates
+6. smooth pale blue ice floor of a frozen cave with a few white cracks, bright
+7. dark navy-blue solid ice cave wall with a few large pale crystal shapes, much darker than the ice floor
+8. dull purple-gray ashen wasteland ground with small dark pebbles
+9. a dark brown dirt road through an ashen wasteland
+10. one bare dead black tree with twisted branches seen from above, on purple-gray ash ground
+11. nearly black jagged rock with faint purple edges, impassable
+12. dark violet swamp water with faint purple ripples
+13. dark gray-purple stone floor tiles of a demon lord's castle, large square slabs
+14. nearly black castle wall of large dark stone blocks, much darker than the floor
+15. a deep red royal carpet with a thin gold edge running vertically through the tile
+```
+
+## 地図の門の印（雪原・荒野・魔王城）
+
+保存する名前: `art/raw/places2.png`
+
+```text
+Create one image with aspect ratio 1:1. Top-down 16-bit JRPG pixel art. Every picture is drawn on an exact 32x32 pixel grid and scaled up so each pixel is a crisp square block of the same size. Small limited palette, no anti-aliasing, no gradients, no blur, no text, no letters, no numbers, no labels, no borders around the cells. Each object is centered in its cell and fills most of its 32x32 grid. Keep every design very simple and bold so it is readable at a tiny size: a thick dark outline, flat colors with only one shadow tone, big clear shapes, no fine details such as fingers, belts, buttons, patterns or small accessories. Characters are cute chibi figures facing forward, with a big head about half of the body height, and every character uses exactly the same proportions, size, pose and drawing style. Give each character one strong main color that is clearly different from the others. The background of the whole image is one flat pure magenta color (#FF00FF) with no texture and no shading. Do not use magenta or pink anywhere in the pictures themselves. Arrange the pictures in a grid of 2 columns and 2 rows with equal-sized cells separated only by wide magenta gaps. Do not draw any grid lines or frames. Order: left to right, then top to bottom.
+
+Draw these 4 pictures:
+1. a mountain pass blocked by a big pile of snow and blowing snowflakes
+2. a dark stone gate covered with black thorny vines
+3. the dark gate of a demon lord's castle with two pointed towers
+4. a jet-black demonic sword with a red gem in the hilt, drawn as an inventory icon diagonal from lower left to upper right
+```
+
+## 武器と道具のアイコン 3
+
+保存する名前: `art/raw/weapons3.png`
+
+```text
+Create one image with aspect ratio 1:1. Top-down 16-bit JRPG pixel art. Every picture is drawn on an exact 32x32 pixel grid and scaled up so each pixel is a crisp square block of the same size. Small limited palette, no anti-aliasing, no gradients, no blur, no text, no letters, no numbers, no labels, no borders around the cells. Each object is centered in its cell and fills most of its 32x32 grid. Keep every design very simple and bold so it is readable at a tiny size: a thick dark outline, flat colors with only one shadow tone, big clear shapes, no fine details such as fingers, belts, buttons, patterns or small accessories. Characters are cute chibi figures facing forward, with a big head about half of the body height, and every character uses exactly the same proportions, size, pose and drawing style. Give each character one strong main color that is clearly different from the others. Draw each weapon as an inventory icon, diagonal from lower left to upper right. Draw the last two as small item icons standing upright. The background of the whole image is one flat pure magenta color (#FF00FF) with no texture and no shading. Do not use magenta or pink anywhere in the pictures themselves. Arrange the pictures in a grid of 4 columns and 4 rows with equal-sized cells separated only by wide magenta gaps. Do not draw any grid lines or frames. Order: left to right, then top to bottom.
+
+Draw these 16 pictures:
+1. a sword with a pale blue blade with frost patterns
+2. a halberd spear with a clear icicle-shaped blade
+3. a huge axe with a translucent blue glacier ice blade
+4. a staff topped with a crystal glowing in green and violet aurora colors
+5. a white bow with snowy owl feathers
+6. a short dagger made of a sharp ice crystal
+7. a wooden staff with a small warm orange fire burning at the top
+8. a curved white dragon fang used as a dagger, with a frosty blue glow
+9. a sword with an orange-to-purple sunset colored blade
+10. a long spear with a pitch-black spearhead
+11. a massive cracked black battle axe with a broken edge
+12. a dark blue staff topped with a glowing gold star
+13. a black bow wrapped in dark purple shadow
+14. a thin dagger with a dark red glowing blade
+15. a small glass bottle of bright green sap with a leaf on the cork
+16. a large round glass bottle of pale silver-blue liquid with a crescent moon mark
+```
+
+## 敵の絵 3（雪原・氷穴・荒野）
+
+保存する名前: `art/raw/enemies3.png`
+
+```text
+Create one image with aspect ratio 1:1. Fantasy creature illustrations for a JRPG battle screen. Painterly cel-shaded style with clean bold dark outlines, soft lighting from the upper left, full body visible, facing slightly to the left, centered in its cell with some empty space around it. No ground, no shadow on the floor, no scenery, no text, no frames. The background of the whole image is one flat pure magenta color (#FF00FF) with no texture and no shading. Do not use magenta or pink anywhere in the pictures themselves. Arrange the pictures in a grid of 3 columns and 3 rows with equal-sized cells separated only by wide magenta gaps. Do not draw any grid lines or frames. Order: left to right, then top to bottom.
+
+Draw these 9 pictures:
+1. a large white wolf of a snowfield with icy blue eyes, snarling
+2. a floating ice spirit made of pale blue crystals with a small calm face
+3. a big shaggy white yeti with long arms, roaring
+4. a tall knight statue made of clear blue ice holding a spear, guarding
+5. a young ice dragon with white-blue scales and small wings
+6. a huge pale blue frost giant with a beard of icicles and a stone club
+7. a great ice dragon with huge fangs, wide frost wings and a crown of ice spikes, menacing
+8. a small mischievous dusk imp with bat wings and an orange-purple body
+9. a tattered purple hooded wraith ghost of a wasteland with glowing eyes
+```
+
+## 敵の絵 4（魔王城）
+
+保存する名前: `art/raw/enemies4.png`
+
+```text
+Create one image with aspect ratio 1:1. Fantasy creature illustrations for a JRPG battle screen. Painterly cel-shaded style with clean bold dark outlines, soft lighting from the upper left, full body visible, facing slightly to the left, centered in its cell with some empty space around it. No ground, no shadow on the floor, no scenery, no text, no frames. Leave the last four cells (the sixth to ninth, counted left to right and top to bottom) completely empty magenta. The background of the whole image is one flat pure magenta color (#FF00FF) with no texture and no shading. Do not use magenta or pink anywhere in the pictures themselves. Arrange the pictures in a grid of 3 columns and 3 rows with equal-sized cells separated only by wide magenta gaps. Do not draw any grid lines or frames. Order: left to right, then top to bottom.
+
+Draw these 5 pictures:
+1. a knight in black armor made of shadow with a long sword and glowing purple eyes
+2. a winged stone gargoyle statue from a castle wall, crouching
+3. a tall commander knight in heavy black and dark red armor with a cape and a great lance
+4. a skeletal undead dragon with tattered wings and violet ghost fire
+5. the demon lord: a tall regal demon with long horns, a dark cloak, a black sword and a twilight purple aura, majestic and menacing
+```

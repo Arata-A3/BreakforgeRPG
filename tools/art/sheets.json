@@ -509,6 +509,274 @@
           "a giant ancient red-orange crab king with enormous claws and barnacles"
         ]
       ]
+    },
+    {
+      "id": "terrain_north",
+      "title": "地形のチップ（雪原・荒野・氷穴・魔王城）",
+      "kind": "tile",
+      "style": [
+        "pixel",
+        "pixelTile"
+      ],
+      "aspect": "1:1",
+      "cols": 4,
+      "rows": 4,
+      "flatten": true,
+      "note": "These tiles are placed many times side by side on a map, so the texture must be uniform across the whole tile with no frame, no edge band, no perspective and no single central object, except the tree tiles which show one tree crown. Keep the details large: the picture will be shown at only 32x32 pixels, so big simple shapes read better than many small ones. Leave the last cell (bottom right) completely empty magenta.",
+      "cells": [
+        [
+          "snow",
+          "flat white snowfield ground with a few faint pale blue shadows, bright"
+        ],
+        [
+          "snow_road",
+          "a trodden path in snow, light gray-brown packed snow with footprints"
+        ],
+        [
+          "snow_tree",
+          "one dark green pine tree crown with white snow on it seen from above, on white snow, the crown fills most of the tile"
+        ],
+        [
+          "snow_mountain",
+          "gray rocky crag with white snow on the top edges, impassable, darker than the snow"
+        ],
+        [
+          "ice_water",
+          "icy pale blue water with thin floating ice plates"
+        ],
+        [
+          "ice_floor",
+          "smooth pale blue ice floor of a frozen cave with a few white cracks, bright"
+        ],
+        [
+          "ice_wall",
+          "dark navy-blue solid ice cave wall with a few large pale crystal shapes, much darker than the ice floor"
+        ],
+        [
+          "ash",
+          "dull purple-gray ashen wasteland ground with small dark pebbles"
+        ],
+        [
+          "dusk_road",
+          "a dark brown dirt road through an ashen wasteland"
+        ],
+        [
+          "dead_tree",
+          "one bare dead black tree with twisted branches seen from above, on purple-gray ash ground"
+        ],
+        [
+          "dark_rock",
+          "nearly black jagged rock with faint purple edges, impassable"
+        ],
+        [
+          "dark_water",
+          "dark violet swamp water with faint purple ripples"
+        ],
+        [
+          "castle_floor",
+          "dark gray-purple stone floor tiles of a demon lord's castle, large square slabs"
+        ],
+        [
+          "castle_wall",
+          "nearly black castle wall of large dark stone blocks, much darker than the floor"
+        ],
+        [
+          "castle_carpet",
+          "a deep red royal carpet with a thin gold edge running vertically through the tile"
+        ]
+      ]
+    },
+    {
+      "id": "places2",
+      "title": "地図の門の印（雪原・荒野・魔王城）",
+      "kind": "sprite",
+      "style": [
+        "pixel",
+        "pixelSprite"
+      ],
+      "aspect": "1:1",
+      "cols": 2,
+      "rows": 2,
+      "cells": [
+        [
+          "snow_pass",
+          "a mountain pass blocked by a big pile of snow and blowing snowflakes"
+        ],
+        [
+          "thorn_gate",
+          "a dark stone gate covered with black thorny vines"
+        ],
+        [
+          "castle_gate",
+          "the dark gate of a demon lord's castle with two pointed towers"
+        ],
+        [
+          "w_demon_blade",
+          "a jet-black demonic sword with a red gem in the hilt, drawn as an inventory icon diagonal from lower left to upper right"
+        ]
+      ]
+    },
+    {
+      "id": "weapons3",
+      "title": "武器と道具のアイコン 3",
+      "kind": "sprite",
+      "style": [
+        "pixel",
+        "pixelSprite"
+      ],
+      "aspect": "1:1",
+      "cols": 4,
+      "rows": 4,
+      "note": "Draw each weapon as an inventory icon, diagonal from lower left to upper right. Draw the last two as small item icons standing upright.",
+      "cells": [
+        [
+          "w_frost_sword",
+          "a sword with a pale blue blade with frost patterns"
+        ],
+        [
+          "w_ice_halberd",
+          "a halberd spear with a clear icicle-shaped blade"
+        ],
+        [
+          "w_glacier_axe",
+          "a huge axe with a translucent blue glacier ice blade"
+        ],
+        [
+          "w_aurora_staff",
+          "a staff topped with a crystal glowing in green and violet aurora colors"
+        ],
+        [
+          "w_snowowl_bow",
+          "a white bow with snowy owl feathers"
+        ],
+        [
+          "w_frost_dagger",
+          "a short dagger made of a sharp ice crystal"
+        ],
+        [
+          "w_hearth_staff",
+          "a wooden staff with a small warm orange fire burning at the top"
+        ],
+        [
+          "w_frost_fang",
+          "a curved white dragon fang used as a dagger, with a frosty blue glow"
+        ],
+        [
+          "w_dusk_blade",
+          "a sword with an orange-to-purple sunset colored blade"
+        ],
+        [
+          "w_abyss_lance",
+          "a long spear with a pitch-black spearhead"
+        ],
+        [
+          "w_ruin_axe",
+          "a massive cracked black battle axe with a broken edge"
+        ],
+        [
+          "w_star_staff",
+          "a dark blue staff topped with a glowing gold star"
+        ],
+        [
+          "w_shadow_bow",
+          "a black bow wrapped in dark purple shadow"
+        ],
+        [
+          "w_soul_dagger",
+          "a thin dagger with a dark red glowing blade"
+        ],
+        [
+          "i_elixir",
+          "a small glass bottle of bright green sap with a leaf on the cork"
+        ],
+        [
+          "i_moon_drop",
+          "a large round glass bottle of pale silver-blue liquid with a crescent moon mark"
+        ]
+      ]
+    },
+    {
+      "id": "enemies3",
+      "title": "敵の絵 3（雪原・氷穴・荒野）",
+      "kind": "illust",
+      "style": [
+        "illust"
+      ],
+      "aspect": "1:1",
+      "cols": 3,
+      "rows": 3,
+      "cells": [
+        [
+          "snow_wolf",
+          "a large white wolf of a snowfield with icy blue eyes, snarling"
+        ],
+        [
+          "frost_wisp",
+          "a floating ice spirit made of pale blue crystals with a small calm face"
+        ],
+        [
+          "yeti",
+          "a big shaggy white yeti with long arms, roaring"
+        ],
+        [
+          "ice_sentinel",
+          "a tall knight statue made of clear blue ice holding a spear, guarding"
+        ],
+        [
+          "frost_drake",
+          "a young ice dragon with white-blue scales and small wings"
+        ],
+        [
+          "frost_giant",
+          "a huge pale blue frost giant with a beard of icicles and a stone club"
+        ],
+        [
+          "boss_frosbel",
+          "a great ice dragon with huge fangs, wide frost wings and a crown of ice spikes, menacing"
+        ],
+        [
+          "imp",
+          "a small mischievous dusk imp with bat wings and an orange-purple body"
+        ],
+        [
+          "wraith",
+          "a tattered purple hooded wraith ghost of a wasteland with glowing eyes"
+        ]
+      ]
+    },
+    {
+      "id": "enemies4",
+      "title": "敵の絵 4（魔王城）",
+      "kind": "illust",
+      "style": [
+        "illust"
+      ],
+      "aspect": "1:1",
+      "cols": 3,
+      "rows": 3,
+      "note": "Leave the last four cells (the sixth to ninth, counted left to right and top to bottom) completely empty magenta.",
+      "cells": [
+        [
+          "shade_knight",
+          "a knight in black armor made of shadow with a long sword and glowing purple eyes"
+        ],
+        [
+          "gargoyle",
+          "a winged stone gargoyle statue from a castle wall, crouching"
+        ],
+        [
+          "abyss_captain",
+          "a tall commander knight in heavy black and dark red armor with a cape and a great lance"
+        ],
+        [
+          "bone_dragon",
+          "a skeletal undead dragon with tattered wings and violet ghost fire"
+        ],
+        [
+          "boss_noctis",
+          "the demon lord: a tall regal demon with long horns, a dark cloak, a black sword and a twilight purple aura, majestic and menacing"
+        ]
+      ]
     }
   ]
 }

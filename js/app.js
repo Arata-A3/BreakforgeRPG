@@ -1,12 +1,12 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '0.23';
+  const APP_VERSION = '0.24';
   const SAVE_VERSION = 2;
 
   const {
     RULES, OBJECTIVES, KIND_LABELS, WEAPONS, ITEMS, SKILLS, COMBOS, CHARACTER_DEFS,
-    ENEMIES, ENCOUNTER_GROUPS, MAPS
+    ENEMIES, ENCOUNTER_GROUPS, MAPS, zoneAt
   } = window.GameData;
   const { iconSvg, hydrateIcons, hasChip, chipStyle, chipHtml, weaponIcon, itemIcon, enemyArt } = window.Icons;
 
@@ -58,8 +58,8 @@
     const g = {
       saveVersion: SAVE_VERSION,
       settings: { holdWalk: true },
-      pos: { mapId: 'village', x: 4, y: 5 },
-      respawn: { mapId: 'village', x: 4, y: 5, label: 'エルダ村・炉端亭' },
+      pos: { mapId: 'village', x: MAPS.village.entry.x, y: MAPS.village.entry.y },
+      respawn: { mapId: 'village', x: MAPS.village.entry.x, y: MAPS.village.entry.y, label: 'エルダ村・炉端亭' },
       gold: 50,
       innBuff: 0,
       stepCount: 0,
@@ -793,15 +793,14 @@
   }
 
   function inZone(map, zoneId, x, y) {
-    const z = zoneById(map, zoneId);
-    if (!z) return true;
-    const [x1, y1, x2, y2] = z.rect;
-    return x >= x1 && x <= x2 && y >= y1 && y <= y2;
+    if (!zoneById(map, zoneId)) return true;
+    const z = zoneAt(map, x, y);
+    return !!z && z.id === zoneId;
   }
 
   // その位置の名前・種類・推奨レベル（地上なら地方、それ以外は場所そのもの）
   function placeAt(map, x, y) {
-    const z = (map.zones || []).find((zz) => { const [x1, y1, x2, y2] = zz.rect; return x >= x1 && x <= x2 && y >= y1 && y <= y2; });
+    const z = zoneAt(map, x, y);
     return z ? { name: z.name, typeLabel: z.typeLabel, recLevel: z.recLevel, zoneId: z.id }
       : { name: map.name, typeLabel: map.typeLabel, recLevel: map.recLevel || 1, zoneId: null };
   }
@@ -828,16 +827,34 @@
     el.title = `仲間の平均 Lv.${partyAvgLevel()}`;
   }
 
-  // なくなった場所（草原・森）のセーブは地上の地図の同じ地方へ。歩けない位置や地図の外なら、その場所の入口へ
+  // なくなった場所（草原・森）のセーブは地上の地図の同じ地方へ。
+  // 地図の形が変わって歩けない位置になったセーブは、近くの歩けるマスへ（地上なら同じ地方の中）。
+  // 地図の外や見つからないときは、その場所の入口へ
   function migratePos(pos, fallback) {
     const OLD = { meadow: { mapId: 'world', x: 12, y: 23 }, forest: { mapId: 'world', x: 26, y: 20 } };
     if (!pos || typeof pos !== 'object') return { ...fallback };
-    if (OLD[pos.mapId]) return { ...OLD[pos.mapId] };
+    if (OLD[pos.mapId]) pos = { ...OLD[pos.mapId] };
     const map = MAPS[pos.mapId];
     if (!map) return { ...fallback };
-    const ok = Number.isInteger(pos.x) && Number.isInteger(pos.y) && map.rows[pos.y] && isWalkableTile(map.rows[pos.y][pos.x])
-      && !findEntityAtStatic(map, pos.x, pos.y);
-    return ok ? { mapId: map.id, x: pos.x, y: pos.y } : { mapId: map.id, x: map.entry.x, y: map.entry.y };
+    const canStand = (x, y) => map.rows[y] && isWalkableTile(map.rows[y][x]) && !findEntityAtStatic(map, x, y);
+    if (!Number.isInteger(pos.x) || !Number.isInteger(pos.y) || pos.x < 0 || pos.y < 0 || pos.x >= map.width || pos.y >= map.height) {
+      return { mapId: map.id, x: map.entry.x, y: map.entry.y };
+    }
+    if (canStand(pos.x, pos.y)) return { mapId: map.id, x: pos.x, y: pos.y };
+    const zone = zoneAt(map, pos.x, pos.y);
+    for (let d = 1; d <= 8; d++) {
+      for (let dy = -d; dy <= d; dy++) {
+        for (const dx of [-(d - Math.abs(dy)), d - Math.abs(dy)]) {
+          const x = pos.x + dx;
+          const y = pos.y + dy;
+          if (x < 0 || y < 0 || x >= map.width || y >= map.height || !canStand(x, y)) continue;
+          if (zone && zoneAt(map, x, y) !== zone) continue;
+          if ((map.gates || []).some((gt) => gt.x === x && gt.y === y)) continue;
+          return { mapId: map.id, x, y };
+        }
+      }
+    }
+    return { mapId: map.id, x: map.entry.x, y: map.entry.y };
   }
 
   // 人の上には立てない（セーブを直すときに使う。旗を見ない簡単な版）
@@ -936,7 +953,8 @@
         const cls = here && here.x === x && here.y === y ? 'me'
           : portal ? 'entrance' : gate ? (isPortalOpen(gate) ? 'road' : 'gate')
             : ch === '#' ? 'wall' : ch === 'T' ? 'tree' : ch === '~' ? 'water' : ch === '=' ? 'road' : ch === ':' ? 'sand' : 'floor';
-        cells += `<i class="wm ${cls}"></i>`;
+        const ts = tilesetAt(world, x, y);
+        cells += `<i class="wm ${cls}${ts ? ' ts-' + ts : ''}"></i>`;
       }
     }
     // 地方と場所の一覧（推奨レベル・行ったか・今いる所）
@@ -1100,6 +1118,10 @@
       if (hasTrait(m, 'trait_regen') && m.hp < st.maxHp) {
         m.hp = Math.min(st.maxHp, m.hp + Math.max(1, Math.round(st.maxHp * 0.05)));
       }
+      if (hasTrait(m, 'trait_aurora')) {
+        m.hp = Math.min(st.maxHp, m.hp + Math.max(1, Math.round(st.maxHp * 0.03)));
+        m.mp = Math.min(st.maxMp, m.mp + 1);
+      }
       const spd = st.spd + (hasTrait(m, 'trait_first_strike') ? 5 : 0);
       actors.push({ side: 'ally', id: m.id, spd: spd + Math.random() * 2 });
     });
@@ -1185,6 +1207,9 @@
     if (hasTrait(target, 'trait_calm')) {
       dmg = Math.max(1, Math.round(dmg * 0.9));
     }
+    if (hasTrait(target, 'trait_frostguard')) {
+      dmg = Math.max(1, dmg - 4);
+    }
     const gMult = battle.guardState[target.id] || 1.0;
     dmg = Math.max(1, Math.round(dmg * gMult * battle.partyGuardMult));
 
@@ -1217,6 +1242,8 @@
     const isCrit = Math.random() < critChance;
     if (isCrit) raw *= RULES.critMult;
 
+    raw *= lastStandMult(attacker);
+
     if (isShatter) {
       let sMult = wDef.shatterMult || 1.7;
       if (hasTrait(attacker, 'trait_shatter')) {
@@ -1230,6 +1257,11 @@
       isCrit,
       isShatter
     };
+  }
+
+  // 背水: HPが最大の3割以下のとき、与えるダメージが上がる
+  function lastStandMult(member) {
+    return hasTrait(member, 'trait_last_stand') && member.hp <= getMemberStats(member).maxHp * 0.3 ? 1.3 : 1;
   }
 
   function triggerShatterVisual() {
@@ -1329,7 +1361,8 @@
       addBattleLog(`${actorName} は ${sk.name} を唱えた！`, 'accent');
       targets.forEach((foe) => {
         if (!foe || foe.hp <= 0) return;
-        const dmg = Math.max(1, Math.round(st.matk * sk.power + (sk.flat || 0) - foe.def * RULES.magicDefFactor + Math.random() * 3));
+        const mult = (hasTrait(actor, 'trait_starfall') ? 1.15 : 1) * lastStandMult(actor);
+        const dmg = Math.max(1, Math.round((st.matk * sk.power + (sk.flat || 0) - foe.def * RULES.magicDefFactor + Math.random() * 3) * mult));
         applyDamageToFoe(foe, dmg, '');
       });
     } else {
@@ -1449,15 +1482,39 @@
     if (!game.defeatedEnemies[mapId]) game.defeatedEnemies[mapId] = {};
     game.defeatedEnemies[mapId][sym.id] = true;
 
+    const firstEnding = !!(sym.isBoss && sym.ending && !game.flags.ending);
     if (sym.isBoss) {
       game.flags.bosses[sym.id] = true;
       if (sym.id === 's_boss') game.flags.clearedArea1 = true;
       if (sym.clearText) rewardLogs.push(sym.clearText);
+      if (sym.ending) game.flags.ending = true;
     }
 
     rewardLogs.forEach((t, i) => addExploreLog(t, i === 0 ? 'heal' : 'accent'));
     showToast(`${totalGold} G / ${totalExp} EXP 獲得！`);
     endBattle();
+    if (firstEnding) openEndingModal();
+  }
+
+  // 魔王を倒したあとの、旅の終わりの場面（閉じたらそのまま旅を続けられる）
+  function openEndingModal() {
+    const members = game.party.map((m) => {
+      const c = CHARACTER_DEFS[m.id];
+      const broken = Object.values(m.brokenCounts || {}).reduce((a, b) => a + b, 0);
+      return `<div class="card"><div class="card-row"><strong>${esc(c.name)}</strong><span class="list-btn-sub">${esc(c.role)} Lv.${m.lv}</span></div><div class="list-btn-sub">壊した武器 ${broken} 本 / 覚えた技 ${m.skills.length} / 特性 ${m.traits.length}</div></div>`;
+    }).join('');
+    openModal('旅の終わり', `
+      <div class="ending-title">黄昏の明けた空</div>
+      <div class="ending-text">
+        <p>魔王ノクスが倒れると、荒野を覆っていた黄昏が晴れ、久しぶりの朝日が城の窓から差しこんだ。</p>
+        <p>小さな鍛冶炉の残り火を胸に村を出た旅は、いくつもの武器を使い潰し、そのたびに強くなりながら、ここまでたどり着いた。砕けた武器の記憶は、今も一行の腕と心に刻まれている。</p>
+        <p>世界にはまだ、壊したことのない武器と、閃いていない上位の記憶が残っている。旅は、続けようと思えばいつまでも続けられる。</p>
+      </div>
+      <div class="ending-party">${members}</div>
+      <p class="list-btn-sub">ここまで遊んでくれてありがとう。閉じると、このまま旅を続けられます。</p>
+      <div class="card-row"><button type="button" class="btn-sm primary" id="btn-ending-close">旅を続ける</button></div>
+    `);
+    $('btn-ending-close').onclick = () => closeModal();
   }
 
   function handleBattleDefeat() {
@@ -1562,22 +1619,37 @@
 
   // 1マス分の見た目（地形・人や物の印）。探索のマップと全体地図で使う
   // マスの絵（js/sprites.js）。場所ごとに床と壁の絵を変える。絵が無ければ色と SVG で出す
+  // 地上は地方（zones の tileset）ごとに変える。絵がまだ無い組は、タイルの色（css の ts-*）で見分ける
   const MAP_TILESET = {
-    village: 'town', mine_town: 'town', harbor_town: 'town', shrine: 'shrine',
-    mine_b1: 'cave', mine_b2: 'cave', sea_cave_1: 'seacave', sea_cave_2: 'seacave'
+    village: 'town', mine_town: 'town', harbor_town: 'town', snow_town: 'snowtown', shrine: 'shrine',
+    mine_b1: 'cave', mine_b2: 'cave', sea_cave_1: 'seacave', sea_cave_2: 'seacave',
+    ice_cave_1: 'ice', ice_cave_2: 'ice', castle_1: 'castle', castle_2: 'castle'
   };
+  const ZONE_TILESET = { snow: 'snow', dusk: 'dusk' };
   const BASE_CHIPS = { '.': 'grass', '=': 'road', ':': 'sand', '~': 'water', T: 'tree', '#': 'mountain' };
   const TILESET_CHIPS = {
     town: { '.': 'town_floor', '#': 'town_wall' },
+    snowtown: { '.': 'snow', '#': 'town_wall', T: 'snow_tree', '~': 'ice_water', '=': 'snow_road' },
     shrine: { '.': 'shrine_floor', '#': 'shrine_wall' },
     cave: { '.': 'cave_floor', '#': 'cave_wall' },
-    seacave: { '.': 'seacave_floor', '#': 'seacave_wall', '~': 'seacave_water' }
+    seacave: { '.': 'seacave_floor', '#': 'seacave_wall', '~': 'seacave_water' },
+    ice: { '.': 'ice_floor', '#': 'ice_wall', '~': 'ice_water', '=': 'ice_floor' },
+    castle: { '.': 'castle_floor', '#': 'castle_wall', '~': 'dark_water', '=': 'castle_carpet' },
+    snow: { '.': 'snow', '#': 'snow_mountain', T: 'snow_tree', '~': 'ice_water', '=': 'snow_road' },
+    dusk: { '.': 'ash', '#': 'dark_rock', T: 'dead_tree', '~': 'dark_water', '=': 'dusk_road' }
   };
-  const DUNGEON_DEPTH = { mine_b1: 1, mine_b2: 2, sea_cave_1: 1, sea_cave_2: 2 };
+  const DUNGEON_DEPTH = { mine_b1: 1, mine_b2: 2, sea_cave_1: 1, sea_cave_2: 2, ice_cave_1: 1, ice_cave_2: 2, castle_1: 1, castle_2: 2 };
   const NPC_CHIPS = { inn: 'innkeeper', anvil: 'blacksmith', bag: 'merchant', npc: 'villager' };
 
+  // その場所・その位置で使う絵の組（無ければ null = いつもの草原の絵）
+  function tilesetAt(map, x, y) {
+    if (MAP_TILESET[map.id]) return MAP_TILESET[map.id];
+    const z = zoneAt(map, x, y);
+    return (z && ZONE_TILESET[z.id]) || null;
+  }
+
   function terrainChip(map, ch, x, y) {
-    const set = MAP_TILESET[map.id];
+    const set = tilesetAt(map, x, y);
     const special = set && TILESET_CHIPS[set][ch];
     if (special) return hasChip(special) ? special : null;
     let name = BASE_CHIPS[ch];
@@ -1588,8 +1660,9 @@
   function portalChip(map, p) {
     if (p.toMap === 'world') return 'exit';
     const set = MAP_TILESET[p.toMap];
-    if (set === 'town') return 'town_gate';
+    if (set === 'town' || set === 'snowtown') return 'town_gate';
     if (set === 'shrine') return 'shrine_entrance';
+    if (set === 'castle' && map.id === 'world') return hasChip('castle_gate') ? 'castle_gate' : 'shrine_entrance';
     if (map.id === 'world') return 'cave_entrance';
     return (DUNGEON_DEPTH[p.toMap] || 0) > (DUNGEON_DEPTH[map.id] || 0) ? 'stairs_down' : 'stairs_up';
   }
@@ -1609,6 +1682,10 @@
     else if (ch === '=') { tileCls = 'road'; }
     else if (ch === ':') { tileCls = 'sand'; }
     const tChip = terrainChip(map, ch, mx, my);
+    const tset = tilesetAt(map, mx, my);
+    if (tset) tileCls += ' ts-' + tset;
+    // 洞窟と城の中は、絵が無くても壁や水に印を出さない（色だけで見分ける。並ぶとうるさいため）
+    if (!tChip && (tset === 'ice' || tset === 'castle')) terrainIcon = '';
     let tileStyle = '';
     if (tChip) {
       tileCls += isWalkableTile(ch) ? ' chip-bg' : ' chip-bg blocked';

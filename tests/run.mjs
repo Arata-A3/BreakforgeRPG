@@ -245,10 +245,10 @@ async function runE2E() {
     assert.equal(vhOk.hasVer, true);
     console.log('[PASS] VersionHistory modal works');
 
-    // 3. 村の広場で、(4,5) から左・上・左に歩いてグレタ (2,4) に話しかける
+    // 3. 村の入口 (6,7) から上・上・左・左・上・左に歩いてグレタ (3,4) に話しかける
     const recruitRes = await cdp.eval(`
       const step = (dir) => document.querySelector('.dpad-btn[data-dir="' + dir + '"]').click();
-      step('-1,0'); step('0,-1'); step('-1,0');
+      step('0,-1'); step('0,-1'); step('-1,0'); step('-1,0'); step('0,-1'); step('-1,0');
       await new Promise(r => setTimeout(r, 100));
       const title = document.getElementById('modal-title').textContent;
       document.getElementById('m-recruit-yes').click();
@@ -262,10 +262,10 @@ async function runE2E() {
     assert.equal(recruitRes.partyCount, 2);
     console.log('[PASS] Map movement & companion recruitment');
 
-    // 4. 村の出口（下）から地上へ出ると、エルダ草原
+    // 4. 村の出口（下の (6,8)）から地上へ出ると、エルダ草原
     const meadowRes = await cdp.eval(`
       const step = (dir) => document.querySelector('.dpad-btn[data-dir="' + dir + '"]').click();
-      step('0,1'); step('1,0'); step('0,1');
+      step('0,1'); step('1,0'); step('0,1'); step('0,1'); step('1,0'); step('0,1');
       await new Promise(r => setTimeout(r, 100));
       return { area: document.getElementById('ui-area-name').textContent };
     `);
@@ -277,7 +277,7 @@ async function runE2E() {
       const raw = JSON.parse(localStorage.getItem('breakforge_rpg_save'));
       const uid = raw.bag.nextUid++;
       raw.bag.weapons.push({ uid, defId: 'guardian_blade', dur: 1 });
-      raw.pos = { mapId: 'world', x: 5, y: 20 };
+      raw.pos = { mapId: 'world', x: 5, y: 19 };
       raw.stepCount = 0;
       return JSON.stringify(raw);
     `);
@@ -289,8 +289,8 @@ async function runE2E() {
     await cdp.send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
 
     const battleTest = await cdp.eval(`
-      // Move east to (4,5) where m_e1 (Blue Slime) starts
-      document.querySelector('.dpad-btn[data-dir="1,0"]').click();
+      // 西の (4,19) に青スライム（m_e1）がいる
+      document.querySelector('.dpad-btn[data-dir="-1,0"]').click();
       await new Promise(r => setTimeout(r, 400));
       const inBattle = !document.getElementById('battle-view').hidden;
 
@@ -437,7 +437,7 @@ async function runE2E() {
       await new Promise(r => setTimeout(r, 50));
       const mountain = document.getElementById('ui-area-name').textContent;
       // 山道の道を北へ、西へ、北へ進んで鉱夫の町へ
-      step('0,-1', 3); step('-1,0', 4); step('0,-1', 5);
+      step('0,-1', 3); step('-1,0', 3); step('0,-1', 4);
       await new Promise(r => setTimeout(r, 50));
       return { mountain, town: document.getElementById('ui-area-name').textContent };
     `);
@@ -516,7 +516,7 @@ async function runE2E() {
       const mapTitle = q('#modal-title').textContent;
       const mapTiles = document.querySelectorAll('#modal-body .full-map .tile').length;
       q('#modal-close').click();
-      // 長押し（オン）: 西へ押し続けると、壁の手前まで歩いて止まる
+      // 長押し（オン）: 西へ押し続けると、池の手前 (3,5) まで歩いて止まる
       const left = q('.dpad-btn[data-dir="-1,0"]');
       const save = () => JSON.parse(localStorage.getItem('breakforge_rpg_save'));
       left.dispatchEvent(new PointerEvent('pointerdown', { button: 0, bubbles: true, pointerType: 'touch' }));
@@ -548,11 +548,11 @@ async function runE2E() {
     `);
     assert.equal(uxTest.objective1, '村を出て、エルダ草原を歩いてみよう');
     assert.ok(uxTest.mapTitle.includes('地図'), 'Map modal title: ' + uxTest.mapTitle);
-    assert.equal(uxTest.mapTiles, 9 * 7, 'Full map should draw every tile');
-    assert.equal(uxTest.xAfterHold, 1, 'Hold should walk west until the wall');
-    assert.equal(uxTest.xAfterTap, 2, 'A quick press should move exactly one step');
-    assert.equal(uxTest.xHoldOff, 2, 'With hold-walk off, pressing should not move');
-    assert.equal(uxTest.xClickOff, 3, 'With hold-walk off, a click should move one step');
+    assert.equal(uxTest.mapTiles, 12 * 9, 'Full map should draw every tile');
+    assert.equal(uxTest.xAfterHold, 3, 'Hold should walk west until the pond');
+    assert.equal(uxTest.xAfterTap, 4, 'A quick press should move exactly one step');
+    assert.equal(uxTest.xHoldOff, 4, 'With hold-walk off, pressing should not move');
+    assert.equal(uxTest.xClickOff, 5, 'With hold-walk off, a click should move one step');
     assert.equal(uxTest.holdSetting, false, 'Hold-walk setting should be saved');
     await loadSave(cdp, {
       pos: { mapId: 'world', x: 26, y: 20 },
@@ -782,7 +782,7 @@ async function runE2E() {
     // 16. 連続タップで話しかけても、開いた直後のタップでダイアログが閉じない
     {
       const { identifier } = await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.__bfModalGuardMs = 400;' });
-      await loadSave(cdp, { pos: { mapId: 'village', x: 6, y: 3 } });
+      await loadSave(cdp, { pos: { mapId: 'village', x: 9, y: 3 } });
       const guard = await cdp.eval(`
         const dlg = document.getElementById('modal-dialog');
         const wait = (ms) => new Promise(r => setTimeout(r, ms));
@@ -835,7 +835,7 @@ async function runE2E() {
 
     // 18. 山道の西の落石は、坑道の大蛇を倒すまで通れない／倒すと海岸、港町、南西の潮騒の洞窟へ
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
-    await loadSave(cdp, { pos: { mapId: 'world', x: 21, y: 8 }, flags: { chests: {}, recruited: { hero: true }, bosses: { s_boss: true } }, defeatedEnemies: { world: Object.fromEntries(['m_e1', 'm_e2', 'm_e4', 'f_e1', 'f_e2', 'f_e4', 'mt_e1', 'mt_e2', 'mt_e3', 'c_e1', 'c_e2', 'c_e3'].map((id) => [id, true])) } });
+    await loadSave(cdp, { pos: { mapId: 'world', x: 20, y: 7 }, flags: { chests: {}, recruited: { hero: true }, bosses: { s_boss: true } }, defeatedEnemies: { world: Object.fromEntries(['m_e1', 'm_e2', 'm_e4', 'f_e1', 'f_e2', 'f_e4', 'mt_e1', 'mt_e2', 'mt_e3', 'c_e1', 'c_e2', 'c_e3'].map((id) => [id, true])) } });
     const seaLocked = await cdp.eval(`
       document.querySelector('.dpad-btn[data-dir="-1,0"]').click();
       await new Promise(r => setTimeout(r, 50));
@@ -843,19 +843,19 @@ async function runE2E() {
     `);
     assert.equal(seaLocked.area, 'ガルナ山道', 'Fallen rocks should block the way before the boss');
     assert.ok(seaLocked.log.includes('潮の香り'), 'Locked harbor exit message missing');
-    await loadSave(cdp, { pos: { mapId: 'world', x: 21, y: 8 }, flags: { chests: {}, recruited: { hero: true }, bosses: { s_boss: true, b2_boss: true } }, defeatedEnemies: { world: Object.fromEntries(['m_e1', 'm_e2', 'm_e4', 'f_e1', 'f_e2', 'f_e4', 'mt_e1', 'mt_e2', 'mt_e3', 'c_e1', 'c_e2', 'c_e3'].map((id) => [id, true])) }, revealed: { ...Object.fromEntries(['village', 'shrine', 'mine_town', 'mine_b1', 'mine_b2'].map((m) => [m, ['1,1']])), world: ['12,23', '26,20', '30,10'] } });
+    await loadSave(cdp, { pos: { mapId: 'world', x: 20, y: 7 }, flags: { chests: {}, recruited: { hero: true }, bosses: { s_boss: true, b2_boss: true } }, defeatedEnemies: { world: Object.fromEntries(['m_e1', 'm_e2', 'm_e4', 'f_e1', 'f_e2', 'f_e4', 'mt_e1', 'mt_e2', 'mt_e3', 'c_e1', 'c_e2', 'c_e3'].map((id) => [id, true])) }, revealed: { ...Object.fromEntries(['village', 'shrine', 'mine_town', 'mine_b1', 'mine_b2'].map((m) => [m, ['1,1']])), world: ['12,23', '26,20', '30,10'] } });
     const seaOpen = await cdp.eval(`
       const step = (dir, n) => { for (let i = 0; i < n; i++) document.querySelector('.dpad-btn[data-dir="' + dir + '"]').click(); };
       step('-1,0', 2);
       await new Promise(r => setTimeout(r, 50));
       const coast = document.getElementById('ui-area-name').textContent;
-      // 海岸の道を西へ、北へ進んで港町へ
-      step('-1,0', 10); step('0,-1', 4);
+      // 海岸の道を西・南・西・北・西・北へ進んで港町へ
+      step('-1,0', 1); step('0,1', 1); step('-1,0', 5); step('0,-1', 3); step('-1,0', 3); step('0,-1', 1);
       await new Promise(r => setTimeout(r, 50));
       const town = document.getElementById('ui-area-name').textContent;
       const objective = document.getElementById('ui-objective').textContent;
-      // 町を出て、南へ、西へ、南へ進んで洞窟へ
-      step('0,1', 1); step('0,1', 6); step('-1,0', 6); step('0,1', 1);
+      // 町を出て、道を東・南・西・南・西へ進んで洞窟へ
+      step('0,1', 1); step('1,0', 3); step('0,1', 3); step('-1,0', 5); step('0,1', 3); step('-1,0', 3);
       await new Promise(r => setTimeout(r, 50));
       return { coast, town, objective, cave: document.getElementById('ui-area-name').textContent };
     `);
@@ -900,7 +900,7 @@ async function runE2E() {
     assert.ok(worldTest.recCls.includes('rec-near'), 'Party Lv.1 vs recommended Lv.2 should be a warning: ' + worldTest.recCls);
     assert.deepEqual(worldTest.arrived, worldTest.target, 'Tapping a tile should walk there');
     assert.equal(worldTest.hereTitle, '地図');
-    assert.equal(worldTest.mini, 40 * 30, 'World map should draw the whole overworld');
+    assert.equal(worldTest.mini, 60 * 30, 'World map should draw the whole overworld');
     assert.equal(worldTest.me, 1, 'World map should mark the current position');
     assert.ok(worldTest.rows.some((r) => r.includes('エルダ草原') && r.includes('今ここ') && r.includes('推奨 Lv.2')), 'World list: ' + worldTest.rows.join(' | '));
     assert.ok(worldTest.rows.some((r) => r.includes('???') && r.includes('推奨 Lv.13')), 'Unvisited places should be hidden but show the level');
@@ -929,6 +929,87 @@ async function runE2E() {
     assert.equal(innTest.gold, 85);
     assert.equal(innTest.badge, '宿の効き目 あと5戦');
     console.log('[PASS] Inn stay gives a buff for the next battles');
+
+    // 19c. 吹雪の峠は大鋏の主、黒い茨の門は氷牙の竜を倒すまで開かない／開くと雪の村・魔王城へ行ける
+    {
+      const allWorld = Object.fromEntries(['m_e1', 'm_e2', 'm_e3', 'm_e4', 'f_e1', 'f_e2', 'f_e3', 'f_e4', 'mt_e1', 'mt_e2', 'mt_e3', 'c_e1', 'c_e2', 'c_e3',
+        'sn_e1', 'sn_e2', 'sn_e3', 'sn_e4', 'dk_e1', 'dk_e2', 'dk_e3', 'dk_e4'].map((id) => [id, true]));
+      const walk = (steps) => cdp.eval(`
+        const step = (dir, n) => { for (let i = 0; i < n; i++) document.querySelector('.dpad-btn[data-dir="' + dir + '"]').click(); };
+        const out = [];
+        for (const [dir, n] of ${JSON.stringify(steps)}) {
+          if (dir === 'look') { await new Promise(r => setTimeout(r, 50)); out.push(document.getElementById('ui-area-name').textContent); continue; }
+          step(dir, n);
+        }
+        await new Promise(r => setTimeout(r, 50));
+        out.push(document.getElementById('ui-area-name').textContent);
+        out.push(document.getElementById('explore-log').textContent);
+        return out;
+      `);
+      const bosses3 = { s_boss: true, b2_boss: true };
+      await loadSave(cdp, { pos: { mapId: 'world', x: 39, y: 9 }, flags: { chests: {}, recruited: { hero: true }, bosses: bosses3 }, defeatedEnemies: { world: allWorld } });
+      const snowLocked = await walk([['1,0', 1]]);
+      assert.equal(snowLocked[0], 'ガルナ山道', 'Snow pass should be closed before the sea boss');
+      assert.ok(snowLocked[1].includes('吹雪'), 'Snow pass locked message missing');
+      await loadSave(cdp, { pos: { mapId: 'world', x: 39, y: 9 }, flags: { chests: {}, recruited: { hero: true }, bosses: { ...bosses3, sc2_boss: true } }, defeatedEnemies: { world: allWorld } });
+      const snowOpen = await walk([['1,0', 2], ['look'], ['1,0', 3], ['0,-1', 1], ['1,0', 3], ['0,-1', 1]]);
+      assert.equal(snowOpen[0], '白霜の雪原', 'Snow pass should open after the sea boss');
+      assert.equal(snowOpen[1], '雪の村 リーヴェ', 'Snowfield road should lead to the snow village');
+      await loadSave(cdp, { pos: { mapId: 'world', x: 47, y: 14 }, flags: { chests: {}, recruited: { hero: true }, bosses: { ...bosses3, sc2_boss: true } }, defeatedEnemies: { world: allWorld } });
+      const darkLocked = await walk([['0,1', 1]]);
+      assert.equal(darkLocked[0], '白霜の雪原', 'Thorn gate should be closed before the ice dragon');
+      assert.ok(darkLocked[1].includes('茨'), 'Thorn gate locked message missing');
+      await loadSave(cdp, { pos: { mapId: 'world', x: 47, y: 14 }, flags: { chests: {}, recruited: { hero: true }, bosses: { ...bosses3, sc2_boss: true, ic2_boss: true } }, defeatedEnemies: { world: allWorld } });
+      const darkOpen = await walk([['0,1', 2], ['look'], ['0,1', 2], ['1,0', 3], ['0,1', 4], ['1,0', 3], ['0,1', 3]]);
+      assert.equal(darkOpen[0], '黄昏の荒野', 'Thorn gate should open after the ice dragon');
+      assert.equal(darkOpen[1], '魔王城 城門', 'Wasteland road should lead to the demon castle');
+      console.log('[PASS] Snow pass and thorn gate unlock in order; snow village and demon castle are reachable');
+    }
+
+    // 19d. 地図の形が変わって木や岩の上になった前のセーブは、同じ地方の近くの歩けるマスへ移る
+    await loadSave(cdp, { pos: { mapId: 'world', x: 9, y: 21 } });
+    const moved = await cdp.eval(`
+      const s = JSON.parse(localStorage.getItem('breakforge_rpg_save'));
+      const m = window.GameData.MAPS.world;
+      return { x: s.pos.x, y: s.pos.y, ch: m.rows[s.pos.y][s.pos.x], zone: window.GameData.zoneAt(m, s.pos.x, s.pos.y).id, area: document.getElementById('ui-area-name').textContent };
+    `);
+    assert.ok('.=:'.includes(moved.ch), 'Moved position should be walkable: ' + JSON.stringify(moved));
+    assert.equal(moved.zone, 'meadow');
+    assert.ok(Math.abs(moved.x - 9) + Math.abs(moved.y - 21) <= 3, 'Should move to a nearby tile: ' + JSON.stringify(moved));
+    console.log('[PASS] Saves standing on a now-blocked tile move to a nearby walkable tile');
+
+    // 19e. 魔王を倒すと旅の終わりの場面が出て、閉じるとそのまま旅を続けられる
+    await loadSave(cdp, {
+      pos: { mapId: 'castle_2', x: 7, y: 2 },
+      party: [{ id: 'hero', lv: 24, exp: 0, hp: 200, mp: 40, weaponUid: null }],
+      bag: { nextUid: 5, weapons: [], items: {} },
+      battle: {
+        sourceMapId: 'castle_2', symbolId: 'cs2_boss', selectedFoeIdx: 0,
+        foes: [{ uid: 0, defId: 'boss_noctis', name: '魔王ノクス', art: 'demon', isBoss: true, hp: 1, maxHp: 4800, atk: 1, def: 0, spd: 1, exp: 10, gold: 10, actions: 2 }],
+        turnQueue: [{ side: 'ally', id: 'hero', spd: 99 }],
+        guardState: {}, partyGuardMult: 1, endured: [], logs: []
+      }
+    });
+    const endingTest = await cdp.eval(`
+      const q = (s) => document.querySelector(s);
+      const art = q('.battle-stage') ? q('.battle-stage').innerHTML.includes('<svg') : false;
+      q('#cmd-attack').click();
+      await new Promise(r => setTimeout(r, 300));
+      const title = q('#modal-title').textContent;
+      const open = q('#modal-dialog').open;
+      const s1 = JSON.parse(localStorage.getItem('breakforge_rpg_save'));
+      await new Promise(r => setTimeout(r, 450));
+      q('#btn-ending-close').click();
+      await new Promise(r => setTimeout(r, 50));
+      return { art, title, open, ending: s1.flags.ending, boss: !!s1.flags.bosses.cs2_boss, closed: !q('#modal-dialog').open };
+    `);
+    assert.equal(endingTest.art, true, 'Demon lord art should be drawn');
+    assert.equal(endingTest.open, true, 'Ending dialog should open');
+    assert.equal(endingTest.title, '旅の終わり');
+    assert.equal(endingTest.ending, true);
+    assert.equal(endingTest.boss, true);
+    assert.equal(endingTest.closed, true, 'Ending dialog should close');
+    console.log('[PASS] Defeating the demon lord shows the ending and the journey continues');
 
     // 20. Responsive viewports check (360x640, 844x390, 1366x768)
     for (const [w, h, mobile, name] of [
