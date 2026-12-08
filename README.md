@@ -1,6 +1,6 @@
 # BreakforgeRPG
 
-スマホで遊べる、想像の余地を残した王道ファンタジー RPG（現在 v0.29 プロトタイプ）。
+スマホで遊べる、想像の余地を残した王道ファンタジー RPG（現在 v0.30 プロトタイプ）。
 武器の耐久値が尽きて壊れるたびに、壊したキャラクター自身が永続的な強化と新たな「わざ（スキル）」を獲得するシステムを核とする。
 
 ## 主な特徴
@@ -38,7 +38,7 @@ https://arata-a3.github.io/BreakforgeRPG/ （スマホはホーム画面に追�
 - [js/data.js](js/data.js) — 武器・技・仲間・敵・場所の地図（地図の形と位置は tools/maps で書き換える）
 - [js/icons.js](js/icons.js) — 細線 SVG アイコン・敵シルエット
 - [js/sprites.js](js/sprites.js) — 画像生成AIで描いた絵の一覧（`tools/art/art.py build` で作る。手で書き換えない）
-- [tools/art/](tools/art/) — 地図のマスと印のドット絵を描く `tiles.py`、絵のプロンプト（[prompts.md](tools/art/prompts.md)）と、生成した画像を切り分けて `img/` にまとめるスクリプト
+- [tools/art/](tools/art/) — 地図のマス・人・印のドット絵（32x32）を描く `tiles.py`、絵のプロンプト（[prompts.md](tools/art/prompts.md)）と、生成した画像を切り分けて `img/` にまとめるスクリプト
 - [tools/maps/](tools/maps/) — 地上の地図を作る `world.py` と、町・ダンジョンの地図と人・宝箱などの位置を文字の絵で書いて data.js に入れる `maps.py`（全部に歩いて行けるかも確かめる）
 - [js/save-store.js](js/save-store.js) — セーブを消えにくくする保存（localStorage と IndexedDB の2か所、予備3世代、更新前の記録、書き出し・読み込み用のセーブコード）
 - [js/codex.js](js/codex.js) — 図鑑（data.js から逆引きして表示）
