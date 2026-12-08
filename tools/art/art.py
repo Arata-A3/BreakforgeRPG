@@ -295,7 +295,7 @@ def cmd_build(args):
     for n, im in _tiles.draw_all().items():
         arr = _np.asarray(im.convert('RGBA'))
         chips = [c for c in chips if c[0] != n] + [(n, arr[:, :, :3].astype(_np.float32), arr[:, :, 3].copy())]
-    print(f'ok   tiles.py: {len(_tiles.TILES) + len(_tiles.MARKS) + len(_tiles.PEOPLE)} 個')
+    print(f'ok   tiles.py: {len(_tiles.draw_all())} 個')
 
     # 使わなくなった敵の絵を消す
     if enemy_dir.exists():

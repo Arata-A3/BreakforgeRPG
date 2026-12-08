@@ -90,6 +90,12 @@
     return !!(SPR.url && SPR.chips[name]);
   }
 
+  // 背景に重ねるときの位置（background-position の 1 つ分）
+  function chipBgPos(name) {
+    const [c, r] = SPR.chips[name];
+    return `${chipPos(c, SPR.cols)} ${chipPos(r, SPR.rows)}`;
+  }
+
   function chipStyle(name) {
     const [c, r] = SPR.chips[name];
     return `--sx:${chipPos(c, SPR.cols)};--sy:${chipPos(r, SPR.rows)}`;
@@ -113,5 +119,5 @@
     return url ? `<img class="enemy-art enemy-img" src="${url}" alt="" draggable="false">` : enemySvg(artKey);
   }
 
-  window.Icons = { iconSvg, enemySvg, hydrateIcons, hasChip, chipStyle, chipHtml, weaponIcon, itemIcon, enemyArt };
+  window.Icons = { chipBgPos, iconSvg, enemySvg, hydrateIcons, hasChip, chipStyle, chipHtml, weaponIcon, itemIcon, enemyArt };
 })();

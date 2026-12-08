@@ -1,14 +1,14 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '0.27';
+  const APP_VERSION = '0.28';
   const SAVE_VERSION = 2;
 
   const {
     RULES, OBJECTIVES, QUESTS, KIND_LABELS, WEAPONS, ITEMS, SKILLS, COMBOS, CHARACTER_DEFS,
     ENEMIES, ENCOUNTER_GROUPS, MAPS, zoneAt
   } = window.GameData;
-  const { iconSvg, hydrateIcons, hasChip, chipStyle, chipHtml, weaponIcon, itemIcon, enemyArt } = window.Icons;
+  const { chipBgPos, iconSvg, hydrateIcons, hasChip, chipStyle, chipHtml, weaponIcon, itemIcon, enemyArt } = window.Icons;
 
   const QUEST_BY_ID = Object.fromEntries(QUESTS.map((q) => [q.id, q]));
   const COMBO_SKILL_IDS = new Set(COMBOS.filter((c) => c.skill).map((c) => c.skill));
@@ -2014,7 +2014,37 @@
     if (special) return hasChip(special) ? special : null;
     let name = BASE_CHIPS[ch];
     if (name === 'grass' && ((x * 7 + y * 13 + x * y) % 9) === 0 && hasChip('grass_flowers')) name = 'grass_flowers';
-    return name && hasChip(name) ? name : null;
+    if (!name || !hasChip(name)) return null;
+    // 同じ絵がはっきり並ばないよう、模様違いを混ぜる
+    const h = ((x * 73856093) ^ (y * 19349663)) >>> 0;
+    const v = h % 5 === 1 ? '_v1' : h % 5 === 3 ? '_v2' : '';
+    return v && hasChip(name + v) ? name + v : name;
+  }
+
+  // マスに重ねる絵: 水辺の波打ち際、道や砂にかぶさる草（雪・灰）、壁の下の影、壁の正面
+  const FRINGE_OF = { grass: 'fringe_grass', grass_flowers: 'fringe_grass', snow: 'fringe_snow', ash: 'fringe_ash' };
+  function tileOverlays(map, ch, x, y) {
+    const at = (xx, yy) => (map.rows[yy] ? map.rows[yy][xx] : undefined);
+    const out = [];
+    const dirs = [['n', 0, -1], ['e', 1, 0], ['s', 0, 1], ['w', -1, 0]];
+    if (ch === '~') {
+      dirs.forEach(([d, dx, dy]) => { const n = at(x + dx, y + dy); if (n && n !== '~' && hasChip('shore_' + d)) out.push('shore_' + d); });
+    }
+    if (ch === '=' || ch === ':') {
+      dirs.forEach(([d, dx, dy]) => {
+        if (at(x + dx, y + dy) !== '.') return;
+        const set = tilesetAt(map, x + dx, y + dy);
+        const ground = set ? TILESET_CHIPS[set]['.'] : 'grass';
+        const f = FRINGE_OF[ground];
+        if (f && hasChip(`${f}_${d}`)) out.push(`${f}_${d}`);
+      });
+    }
+    // 影と壁の正面は、町やダンジョンの壁だけ（地上の山や岩は絵に形がある）
+    if (MAP_TILESET[map.id]) {
+      if (isWalkableTile(ch) && at(x, y - 1) === '#' && hasChip('shadow_n')) out.push('shadow_n');
+      if (ch === '#' && isWalkableTile(at(x, y + 1) || '') && hasChip('wallface')) out.push('wallface');
+    }
+    return out;
   }
 
   function portalChip(map, p) {
@@ -2048,8 +2078,11 @@
     if (!tChip && (tset === 'ice' || tset === 'castle')) terrainIcon = '';
     let tileStyle = '';
     if (tChip) {
-      tileCls += isWalkableTile(ch) ? ' chip-bg' : ' chip-bg blocked';
-      tileStyle = chipStyle(tChip);
+      // 木や山は絵だけで分かるので暗くしない（暗い四角に見えるため）。壁などは少し暗くして床と見分ける
+      tileCls += isWalkableTile(ch) || ch === 'T' || (ch === '#' && !MAP_TILESET[map.id]) ? ' chip-bg' : ' chip-bg blocked';
+      const layers = [...tileOverlays(map, ch, mx, my), tChip];
+      tileStyle = layers.length === 1 ? chipStyle(tChip)
+        : `background-image:${layers.map(() => 'var(--chip-url)').join(',')};background-position:${layers.map(chipBgPos).join(',')};background-size:${layers.map(() => 'var(--chip-size)').join(',')}`;
       terrainIcon = '';
     }
 
@@ -2300,9 +2333,21 @@
     logEl.scrollTop = logEl.scrollHeight;
   }
 
+  // 戦闘の背景: 戦っている場所の地形に合わせた空と地面
+  function battleBackdrop() {
+    const map = MAPS[battle.sourceMapId] || MAPS.world;
+    const set = MAP_TILESET[map.id];
+    if (set) return { town: 'meadow', snowtown: 'snow', shrine: 'shrine', cave: 'cave', seacave: 'seacave', ice: 'ice', castle: 'castle' }[set] || 'meadow';
+    const sym = battle.sourceSymbol;
+    const z = zoneAt(map, sym.x, sym.y);
+    return { forest: 'forest', mountain: 'mountain', coast: 'coast', snow: 'snow', dusk: 'dusk' }[z && z.id] || 'meadow';
+  }
+
   function renderBattle() {
     if (!battle) return;
     renderHeader();
+    const stage = document.querySelector('.battle-stage');
+    stage.className = 'battle-stage bg-' + battleBackdrop();
 
     if (battle.activeActor) {
       const m = battle.activeActor;
