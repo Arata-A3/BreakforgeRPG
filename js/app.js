@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '0.26';
+  const APP_VERSION = '0.27';
   const SAVE_VERSION = 2;
 
   const {
@@ -2082,7 +2082,8 @@
         eChip = ent.data.isBoss ? 'boss_monster' : ent.data.strong ? 'strong_monster' : 'monster';
       }
       const chip = eChip ? chipHtml(eChip) : '';
-      entHtml = `<span class="tile-entity ${eCls}${chip ? ' has-chip' : ''}">${chip || iconSvg(eIcon)}</span>`;
+      const symAttr = ent.kind === 'enemy' ? ` data-sym="${esc(ent.data.id)}"` : '';
+      entHtml = `<span class="tile-entity ${eCls}${chip ? ' has-chip' : ''}"${symAttr}>${chip || iconSvg(eIcon)}</span>`;
     }
     return { tileCls, tileStyle, terrainIcon, entHtml, isHero };
   }
@@ -2140,9 +2141,28 @@
   const reduceMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function animateMapStep(mapId, startX, startY) {
     const prev = lastView;
-    lastView = { mapId, startX, startY, x: game.pos.x, y: game.pos.y };
+    const map = MAPS[mapId];
+    const foes = {};
+    map.enemies.forEach((e) => { if (isEnemyAlive(mapId, e)) foes[e.id] = getEnemyPos(e); });
+    lastView = { mapId, startX, startY, x: game.pos.x, y: game.pos.y, foes };
     const layer = $('map-grid').querySelector('.map-layer');
     if (!layer) return;
+    // うろつく魔物も、1 マス動いたら前の位置から滑らせる
+    if (prev && prev.mapId === mapId && !reduceMotion()) {
+      layer.querySelectorAll('[data-sym]').forEach((el) => {
+        const before = prev.foes && prev.foes[el.dataset.sym];
+        const now = foes[el.dataset.sym];
+        if (!before || !now) return;
+        const fx = now.x - before.x;
+        const fy = now.y - before.y;
+        if (Math.abs(fx) + Math.abs(fy) !== 1) return;
+        el.style.transition = 'none';
+        el.style.transform = `translate(${-fx * mapTile}px, ${-fy * mapTile}px)`;
+        void el.offsetWidth;
+        el.style.transition = `transform ${STEP_MS}ms linear`;
+        el.style.transform = '';
+      });
+    }
     if (pendingBump) {
       const hero = layer.querySelector('.hero-ent');
       if (hero && !reduceMotion()) {
