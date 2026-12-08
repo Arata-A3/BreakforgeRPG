@@ -1521,3 +1521,29 @@ button.area-objective:hover span:last-child, button.area-objective:focus-visible
   40% { transform: translate(var(--bx), var(--by)); }
   100% { transform: translate(0, 0); }
 }
+
+/* 地図の窓のふち（ほのかに暗く）と、人・魔物の足元の影 */
+.map-grid.layered::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 5; box-shadow: inset 0 0 16px rgba(0, 0, 0, 0.4); }
+.map-layer .tile-entity.has-chip::after { content: ''; position: absolute; left: 24%; right: 24%; bottom: 5%; height: 13%; background: rgba(10, 14, 30, 0.32); border-radius: 50%; z-index: -1; }
+.map-layer .tile-entity.ent-portal::after, .map-layer .tile-entity.ent-camp::after { display: none; }
+
+/* 戦闘の背景: 空と地面（場所ごと）。魔物は地面に立たせ、大きく出す */
+.battle-stage[class*="bg-"] { --sky1: #8fc8f0; --sky2: #d4ecfa; --gnd1: #76b45a; --gnd2: #4f8f44; background: linear-gradient(var(--sky1) 0%, var(--sky2) 50%, var(--gnd1) 51%, var(--gnd2) 100%) !important; }
+.battle-stage.bg-forest { --sky1: #4f7d68; --sky2: #8fb59a; --gnd1: #4e8a4a; --gnd2: #2f5e36; }
+.battle-stage.bg-mountain { --sky1: #9cb4cc; --sky2: #dfe6ec; --gnd1: #9a8a72; --gnd2: #6e604e; }
+.battle-stage.bg-coast { --sky1: #6fb8e8; --sky2: #cfeefc; --gnd1: #e4d29c; --gnd2: #c4ac70; }
+.battle-stage.bg-snow { --sky1: #a9c6e0; --sky2: #eef5fb; --gnd1: #f2f7fb; --gnd2: #c8d9e8; }
+.battle-stage.bg-dusk { --sky1: #6a3f6e; --sky2: #e09a6a; --gnd1: #6e5a74; --gnd2: #42344a; }
+.battle-stage.bg-shrine { --sky1: #3e5546; --sky2: #6d8a6a; --gnd1: #8ea878; --gnd2: #5d7650; }
+.battle-stage.bg-cave { --sky1: #1e1612; --sky2: #3e2e22; --gnd1: #8a603c; --gnd2: #5a3c24; }
+.battle-stage.bg-seacave { --sky1: #0e2a34; --sky2: #24545e; --gnd1: #6fa2ae; --gnd2: #3e6e7a; }
+.battle-stage.bg-ice { --sky1: #1c3a5a; --sky2: #5a8cb4; --gnd1: #b8e0f2; --gnd2: #7ab4d4; }
+.battle-stage.bg-castle { --sky1: #120e1c; --sky2: #2e2440; --gnd1: #5a5070; --gnd2: #372f48; }
+.battle-stage[class*="bg-"] .enemies-row { align-items: flex-end; flex: 1; }
+.battle-stage[class*="bg-"] .enemy-card { background: transparent; border-color: transparent; box-shadow: none; }
+.battle-stage[class*="bg-"] .enemy-card.selected { border-color: rgba(255, 215, 94, 0.8); background: rgba(0, 0, 0, 0.12); }
+.battle-stage[class*="bg-"] .enemy-art { filter: drop-shadow(0 5px 3px rgba(0, 0, 0, 0.35)); }
+.battle-stage[class*="bg-"] .enemy-name, .battle-stage[class*="bg-"] .enemy-hp-text { color: #fff; text-shadow: 0 1px 2px #000, 0 0 3px #000; }
+.battle-stage[class*="bg-"] .enemy-art { width: 84px; height: 84px; color: #232638; }
+.battle-stage.bg-cave .enemy-art, .battle-stage.bg-seacave .enemy-art, .battle-stage.bg-castle .enemy-art, .battle-stage.bg-dusk .enemy-art, .battle-stage.bg-ice .enemy-art { color: #f2ecff; }
+.battle-stage[class*="bg-"] .battle-turn-banner { background: rgba(10, 16, 24, 0.72); }

@@ -76,11 +76,34 @@ def tufts(p, col, spots):
         p.wpx(x + 1, y - 1, col)
 
 
-def grass(base=(118, 200, 86)):
+GRASS = (104, 172, 84)
+GRASS_D = (78, 140, 76)      # 影は少し青寄り
+GRASS_L = (140, 196, 98)     # 明るい所は少し黄寄り
+
+
+def patch(p, cx, cy, rx, ry, col):
+    """やわらかい色むら（端でつながる）"""
+    for y in range(-ry, ry + 1):
+        for x in range(-rx, rx + 1):
+            if (x / (rx + 0.5)) ** 2 + (y / (ry + 0.5)) ** 2 <= 1:
+                p.wpx(cx + x, cy + y, col)
+
+
+GRASS_SPOTS = [
+    ([(3, 4, 3, 2), (12, 12, 2, 2)], [(2, 4), (10, 9), (5, 13)], (12, 3)),
+    ([(10, 3, 3, 2), (4, 12, 3, 2)], [(4, 8), (12, 13), (8, 2)], (2, 11)),
+    ([(7, 8, 4, 2)], [(2, 2), (12, 6), (9, 13)], (13, 10)),
+]
+
+
+def grass(base=GRASS, v=0):
     p = Pic(base)
-    tufts(p, darken(base, 0.16), [(2, 4), (10, 9), (5, 13)])
-    p.wpx(12, 3, lighten(base, 0.28))
-    p.wpx(13, 3, lighten(base, 0.28))
+    patches, tuft_spots, light = GRASS_SPOTS[v]
+    for cx, cy, rx, ry in patches:
+        patch(p, cx, cy, rx, ry, lighten(base, 0.08))
+    tufts(p, GRASS_D, tuft_spots)
+    p.wpx(light[0], light[1], GRASS_L)
+    p.wpx(light[0] + 1, light[1], GRASS_L)
     return p
 
 
@@ -104,19 +127,25 @@ def pebbles(base, spots, dark=0.14, light=0.25):
     return p
 
 
-def road():
-    return pebbles((232, 196, 132), [(3, 5), (11, 3), (8, 12)])
+ROAD = (214, 180, 126)
+
+
+def road(v=0):
+    spots = [[(3, 5), (11, 3), (8, 12)], [(6, 2), (12, 9), (2, 12)], [(9, 6), (3, 10)]][v]
+    p = pebbles(ROAD, spots, 0.12, 0.18)
+    patch(p, [8, 4, 12][v], [8, 6, 12][v], 3, 2, darken(ROAD, 0.04))
+    return p
 
 
 def sand():
-    p = Pic((246, 226, 162))
+    p = Pic((236, 214, 160))
     for x, y in ((3, 4), (12, 7), (6, 12)):
         p.wpx(x, y, (228, 202, 130))
         p.wpx(x + 1, y, (228, 202, 130))
     return p
 
 
-def water(base=(58, 142, 222), wave=(140, 206, 252)):
+def water(base=(62, 128, 196), wave=(132, 190, 236)):
     p = Pic(base)
     for x, y in ((2, 4), (9, 10)):
         p.wpx(x, y, wave)
@@ -297,14 +326,81 @@ def snow():
     return p
 
 
+# ---------- 重ねる絵（境目・影・壁の正面）。透明の地に描き、マスの上に重ねる ----------
+def rot(p, k):
+    """上向き（n）の絵を回して e / s / w を作る"""
+    im = p.im
+    for _ in range(k):
+        im = im.transpose(Image.Transpose.ROTATE_270)
+    q = Pic()
+    q.im = im
+    return q
+
+
+def shadow_n():
+    p = Pic()
+    for y, a in ((0, 96), (1, 70), (2, 44), (3, 20)):
+        p.hline(0, y, N, (16, 18, 40, a))
+    return p
+
+
+def wallface():
+    """壁の下側を正面の面にする（下にあるマスが歩けるとき）"""
+    p = Pic()
+    p.hline(0, 9, N, (255, 255, 255, 46))
+    for y in range(10, N):
+        p.hline(0, y, N, (10, 8, 24, 70 + (y - 10) * 10))
+    return p
+
+
+def shore_n():
+    """水の上の縁: 白い波打ち際と、浅瀬の明るさ"""
+    p = Pic()
+    for x in range(N):
+        d = 1 + ((x * 5) % 7 > 3)
+        for y in range(d):
+            p.px(x, y, (236, 248, 255, 210))
+        p.px(x, d, (180, 222, 250, 120))
+        p.px(x, d + 1, (180, 222, 250, 60))
+    return p
+
+
+def fringe_n(col, dark):
+    """道や砂の上に、隣の地面（草・雪・灰）がかぶさる縁"""
+    p = Pic()
+    depth = [2, 3, 1, 2, 2, 3, 2, 1, 2, 3, 2, 2, 1, 2, 3, 2]
+    for x, d in enumerate(depth):
+        for y in range(d):
+            p.px(x, y, col + (255,))
+        p.px(x, d, dark + (150,))
+    return p
+
+
+def overlays():
+    out = {}
+    dirs = ['n', 'e', 's', 'w']
+    for i, d in enumerate(dirs):
+        out['shore_' + d] = lambda i=i: rot(shore_n(), i)
+        out['fringe_grass_' + d] = lambda i=i: rot(fringe_n(GRASS, GRASS_D), i)
+        out['fringe_snow_' + d] = lambda i=i: rot(fringe_n((240, 248, 255), (200, 216, 232)), i)
+        out['fringe_ash_' + d] = lambda i=i: rot(fringe_n((156, 136, 168), (120, 102, 134)), i)
+    out['shadow_n'] = shadow_n
+    out['wallface'] = wallface
+    return out
+
+
 TILES = {
     'grass': grass,
+    'grass_v1': lambda: grass(v=1),
+    'grass_v2': lambda: grass(v=2),
+    'road_v1': lambda: road(1),
+    'road_v2': lambda: road(2),
     'grass_flowers': grass_flowers,
     'road': road,
     'sand': sand,
     'water': water,
     'tree': lambda: tree(grass()),
-    'mountain': lambda: peak(grass()),
+    'mountain': lambda: peak(grass(), (150, 136, 128), (112, 102, 104), (58, 50, 56)),
     'town_floor': lambda: slabs((240, 230, 206), (222, 208, 180)),
     'town_wall': town_wall,
     'shrine_floor': lambda: slabs((176, 202, 142), (140, 168, 112)),
@@ -681,7 +777,7 @@ PEOPLE = {
 def draw_all():
     """名前 → 32x32 の RGBA 画像"""
     out = {}
-    for name, fn in {**TILES, **MARKS, **PEOPLE}.items():
+    for name, fn in {**TILES, **overlays(), **MARKS, **PEOPLE}.items():
         out[name] = fn().im.resize((N * 2, N * 2), Image.NEAREST)
     return out
 
