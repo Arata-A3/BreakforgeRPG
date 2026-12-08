@@ -43,10 +43,10 @@
   const itemName = (id) => (seenItem(id) ? ITEMS[id].name : '???（道具）');
   const skillName = (id) => (knownSkill(id) ? SKILLS[id].name : '???');
   const mapName = (id) => MAPS[id].name;
-  const inRect = (rect, x, y) => x >= rect[0] && x <= rect[2] && y >= rect[1] && y <= rect[3];
+  const inZone = (map, z, x, y) => { const at = window.GameData.zoneAt(map, x, y); return !!at && at.id === z.id; };
   // その位置の地名（地上の地図なら地方の名前）
   const placeName = (map, x, y) => {
-    const z = (map.zones || []).find((zz) => inRect(zz.rect, x, y));
+    const z = window.GameData.zoneAt(map, x, y);
     return z ? z.name : map.name;
   };
 
@@ -296,13 +296,15 @@
   // ---------- 場所 ----------
   // 地上の地図の地方を、ひとつの場所として扱う（その地方の中の人・宝箱・魔物・出口・門だけ）
   function zonePlace(map, z) {
-    const f = (arr) => (arr || []).filter((e) => inRect(z.rect, e.x, e.y));
-    return { ...map, zone: z, name: z.name, typeLabel: z.typeLabel, safe: false, npcs: f(map.npcs), chests: f(map.chests), camps: f(map.camps), enemies: f(map.enemies), portals: f(map.portals), gates: f(map.gates) };
+    const f = (arr) => (arr || []).filter((e) => inZone(map, z, e.x, e.y));
+    // 門は、開くと入れるようになる地方（zone）に入れる
+    const gates = (map.gates || []).filter((gt) => (gt.zone ? gt.zone === z.id : inZone(map, z, gt.x, gt.y)));
+    return { ...map, zone: z, name: z.name, typeLabel: z.typeLabel, safe: false, npcs: f(map.npcs), chests: f(map.chests), camps: f(map.camps), enemies: f(map.enemies), portals: f(map.portals), gates };
   }
 
   function placeVisited(p) {
     if (!p.zone) return visited(p.id);
-    return (game.revealed[p.id] || []).some((k) => { const [x, y] = k.split(',').map(Number); return inRect(p.zone.rect, x, y); });
+    return (game.revealed[p.id] || []).some((k) => { const [x, y] = k.split(',').map(Number); return inZone(MAPS[p.id], p.zone, x, y); });
   }
 
   // ほかの場所からこの場所へ入る出入口と、この場所にある門
@@ -310,7 +312,7 @@
     const out = [];
     Object.values(MAPS).forEach((m) => m.portals.forEach((p) => {
       if (p.toMap !== place.id) return;
-      if (place.zone && !inRect(place.zone.rect, p.toX, p.toY)) return;
+      if (place.zone && !inZone(MAPS[place.id], place.zone, p.toX, p.toY)) return;
       out.push(`${esc(placeName(m, p.x, p.y))}から`);
     }));
     (place.gates || []).forEach((gt) => out.push(`「${esc(gt.label)}」を通って（${esc(enemyName(bossEnemyOf(gt.requiresBoss)))}を倒すと開く）`));

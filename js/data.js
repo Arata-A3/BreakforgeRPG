@@ -211,6 +211,115 @@
       breakBonus: { atk: 3, def: 2, maxHp: 6 },
       learnSkill: 'crushing_claw', learnTrait: null,
       desc: '洞窟の主の片方の鋏。握りにくいが、どんな殻も挟み砕く。'
+    },
+    // ---- 白霜の雪原 ----
+    frost_sword: {
+      id: 'frost_sword', name: '霜の剣', kind: 'sword', icon: 'sword',
+      atk: 31, matk: 0, maxDur: 9, price: 1170, shatterMult: 1.8,
+      breakBonus: { atk: 2, spd: 1 },
+      learnSkill: 'frost_edge', learnTrait: null,
+      desc: '刃に霜の模様が浮かぶ雪国の剣。砕けるとき、凍った月のように冴えた太刀筋を残す。'
+    },
+    ice_halberd: {
+      id: 'ice_halberd', name: '氷柱の矛', kind: 'spear', icon: 'spear',
+      atk: 34, matk: 0, maxDur: 10, price: 1260, shatterMult: 1.8,
+      breakBonus: { atk: 2, def: 1 },
+      learnSkill: 'icicle_lance', learnTrait: null,
+      desc: '軒先の大つららを打ち固めた矛。折れた先から、守りを貫く鋭い突きが身に付く。'
+    },
+    glacier_axe: {
+      id: 'glacier_axe', name: '氷河の大斧', kind: 'axe', icon: 'axe',
+      atk: 42, matk: 0, maxDur: 6, price: 1350, shatterMult: 2.4,
+      breakBonus: { atk: 3, maxHp: 6 },
+      learnSkill: 'avalanche', learnTrait: null,
+      desc: '氷河から切り出した青い刃の大斧。重く脆いが、砕ける一撃は雪崩のように全てを呑む。'
+    },
+    aurora_staff: {
+      id: 'aurora_staff', name: '極光の杖', kind: 'staff', icon: 'staff',
+      atk: 7, matk: 32, maxDur: 8, price: 1300, shatterMult: 1.8,
+      breakBonus: { matk: 2, maxMp: 5 },
+      learnSkill: 'blizzard', learnTrait: null,
+      desc: '夜空の光の帯を閉じ込めたという杖。割れると、吹雪を呼ぶ術がこぼれ落ちる。'
+    },
+    snowowl_bow: {
+      id: 'snowowl_bow', name: '雪梟の弓', kind: 'bow', icon: 'bow',
+      atk: 35, matk: 0, maxDur: 9, price: 1220, shatterMult: 1.9,
+      breakBonus: { atk: 1, spd: 2 },
+      learnSkill: 'owl_volley', learnTrait: null,
+      desc: '白い梟の羽根を矢羽にした弓。音もなく三本の矢を続けて放つ手さばきが残る。'
+    },
+    frost_dagger: {
+      id: 'frost_dagger', name: '氷晶の短剣', kind: 'dagger', icon: 'dagger',
+      atk: 30, matk: 8, maxDur: 5, price: 0, shatterMult: 2.3,
+      breakBonus: { def: 2, maxHp: 5 },
+      learnSkill: null,
+      learnTrait: { id: 'trait_frostguard', name: '霜の衣', desc: '魔物から受けるダメージが4減る' },
+      desc: '氷像の番兵の胸から欠け落ちた氷の結晶。砕けると、薄い霜が体を守るようになる。'
+    },
+    hearth_staff: {
+      id: 'hearth_staff', name: '炉火の杖', kind: 'staff', icon: 'staff',
+      atk: 6, matk: 28, maxDur: 7, price: 0, shatterMult: 1.7,
+      breakBonus: { matk: 1, maxMp: 5, maxHp: 4 },
+      learnSkill: 'warm_hearth', learnTrait: null,
+      desc: '雪男が大事に抱えていた、火の消えない杖。燃え尽きると、仲間を温める灯の術が残る。'
+    },
+    frost_fang: {
+      id: 'frost_fang', name: '氷竜の牙', kind: 'dagger', icon: 'dagger',
+      atk: 40, matk: 14, maxDur: 4, price: 0, shatterMult: 2.6,
+      breakBonus: { atk: 2, matk: 2, spd: 2, maxHp: 6 },
+      learnSkill: 'glacial_breath', learnTrait: null,
+      desc: '氷穴の主の牙。四度振るえば砕けるが、竜の吐く凍える息を覚えさせる。'
+    },
+    // ---- 黄昏の荒野・魔王城 ----
+    dusk_blade: {
+      id: 'dusk_blade', name: '黄昏の剣', kind: 'sword', icon: 'sword',
+      atk: 40, matk: 10, maxDur: 9, price: 1740, shatterMult: 1.8,
+      breakBonus: { atk: 2, matk: 1, spd: 1 },
+      learnSkill: 'eclipse_slash', learnTrait: null,
+      desc: '夕暮れの色に鍛えられた剣。砕ける瞬間、光と影を一度に振るう技を残す。'
+    },
+    abyss_lance: {
+      id: 'abyss_lance', name: '深淵の槍', kind: 'spear', icon: 'spear',
+      atk: 44, matk: 0, maxDur: 10, price: 1860, shatterMult: 1.8,
+      breakBonus: { atk: 2, def: 2 },
+      learnSkill: 'abyss_thrust', learnTrait: null,
+      desc: '底の見えない黒い穂先の槍。折れた先から、どんな守りも突き抜ける感覚が残る。'
+    },
+    ruin_axe: {
+      id: 'ruin_axe', name: '滅びの戦斧', kind: 'axe', icon: 'axe',
+      atk: 54, matk: 0, maxDur: 5, price: 2010, shatterMult: 2.5,
+      breakBonus: { atk: 3, maxHp: 8 },
+      learnSkill: 'ruin_crash', learnTrait: null,
+      desc: '滅んだ国の城門を割ったという戦斧。五度で砕けるが、その一撃は何もかもを崩す。'
+    },
+    star_staff: {
+      id: 'star_staff', name: '星詠みの杖', kind: 'staff', icon: 'staff',
+      atk: 8, matk: 40, maxDur: 8, price: 1950, shatterMult: 1.8,
+      breakBonus: { matk: 3, maxMp: 5 },
+      learnSkill: 'meteor', learnTrait: null,
+      desc: '星の巡りを読むための杖。割れた先から、星を降らせる術がこぼれ出る。'
+    },
+    shadow_bow: {
+      id: 'shadow_bow', name: '影喰いの弓', kind: 'bow', icon: 'bow',
+      atk: 45, matk: 0, maxDur: 9, price: 1800, shatterMult: 1.9,
+      breakBonus: { atk: 1, spd: 3 },
+      learnSkill: 'shadow_storm', learnTrait: null,
+      desc: '影を矢にして放つという黒い弓。砕けると、敵全体へ二度ずつ射かける手さばきが残る。'
+    },
+    soul_dagger: {
+      id: 'soul_dagger', name: '魂喰らいの短剣', kind: 'dagger', icon: 'dagger',
+      atk: 38, matk: 10, maxDur: 5, price: 0, shatterMult: 2.4,
+      breakBonus: { atk: 2, spd: 2, maxHp: 5 },
+      learnSkill: null,
+      learnTrait: { id: 'trait_last_stand', name: '背水', desc: 'HPが最大の3割以下のとき、武器と技で与えるダメージが1.3倍になる' },
+      desc: '影の騎士が隠し持っていた細い刃。砕けると、追い詰められるほど強くなる心が残る。'
+    },
+    demon_blade: {
+      id: 'demon_blade', name: '魔王の剣', kind: 'sword', icon: 'sword',
+      atk: 60, matk: 20, maxDur: 6, price: 0, shatterMult: 2.6,
+      breakBonus: { atk: 3, matk: 2, def: 2, maxHp: 10 },
+      learnSkill: 'oblivion', learnTrait: null,
+      desc: '魔王が握っていた漆黒の剣。六度振るえば砕け、すべてを終わらせる一閃を残す。'
     }
   };
 
@@ -234,6 +343,16 @@
       id: 'revive_leaf', name: '命の若葉', price: 135,
       kind: 'revive', power: 30,
       desc: '倒れた仲間1人をHP30で蘇生する。'
+    },
+    elixir: {
+      id: 'elixir', name: '霊樹の雫', price: 270,
+      kind: 'heal_hp', power: 160,
+      desc: '仲間1人のHPを160回復する。'
+    },
+    moon_drop: {
+      id: 'moon_drop', name: '月露の大瓶', price: 190,
+      kind: 'heal_mp', power: 35,
+      desc: '仲間1人のMPを35回復する。'
     }
   };
 
@@ -388,6 +507,82 @@
       id: 'maelstrom', name: '渦潮', mp: 14, target: 'all_enemies', type: 'phys_pierce',
       power: 1.5, usesDurability: true,
       desc: '刀と銛を渦のように振るい、守りを貫いて敵全体を巻き込む（耐久-1）。'
+    },
+    // ---- 雪原・魔王城の技 ----
+    frost_edge: {
+      id: 'frost_edge', name: '霜月斬り', mp: 9, target: 'enemy', type: 'phys_crit',
+      power: 1.9, critBonus: 0.3, usesDurability: true,
+      desc: '冴えた月のような一太刀。会心の一撃になりやすい（耐久-1）。'
+    },
+    icicle_lance: {
+      id: 'icicle_lance', name: '氷柱突き', mp: 9, target: 'enemy', type: 'phys_pierce',
+      power: 2.2, usesDurability: true,
+      desc: '氷柱のように鋭く、守りを貫く突きを放つ（耐久-1）。'
+    },
+    avalanche: {
+      id: 'avalanche', name: '雪崩落とし', mp: 13, target: 'all_enemies', type: 'phys_pierce',
+      power: 1.4, usesDurability: true,
+      desc: '雪崩のように振り下ろし、守りを貫いて敵全体を叩く（耐久-1）。'
+    },
+    blizzard: {
+      id: 'blizzard', name: '吹雪', mp: 14, target: 'all_enemies', type: 'magic',
+      power: 2.0, flat: 18, usesDurability: false,
+      desc: '激しい吹雪を呼び、敵全体に魔法ダメージを与える。'
+    },
+    owl_volley: {
+      id: 'owl_volley', name: '梟の三射', mp: 11, target: 'enemy', type: 'phys_multi',
+      hits: 3, power: 0.95, usesDurability: true,
+      desc: '音もなく三本の矢を続けて放つ（耐久-1）。'
+    },
+    warm_hearth: {
+      id: 'warm_hearth', name: '炉端の灯', mp: 15, target: 'all_allies', type: 'heal_all',
+      power: 1.3, flat: 24, usesDurability: false,
+      desc: '炉の火のような温かな光で、立っている味方全員のHPを回復する。'
+    },
+    glacial_breath: {
+      id: 'glacial_breath', name: '氷竜の息', mp: 16, target: 'all_enemies', type: 'hybrid',
+      power: 1.05, usesDurability: true,
+      desc: '竜の凍える息を吐く。力と魔力の両方が威力になり、敵全体に届く（耐久-1）。'
+    },
+    eclipse_slash: {
+      id: 'eclipse_slash', name: '月蝕斬り', mp: 15, target: 'all_enemies', type: 'hybrid',
+      power: 1.0, usesDurability: true,
+      desc: '光と影を一度に振るう。力と魔力の両方が威力になり、敵全体を斬る（耐久-1）。'
+    },
+    abyss_thrust: {
+      id: 'abyss_thrust', name: '深淵突き', mp: 13, target: 'enemy', type: 'phys_pierce',
+      power: 2.6, critBonus: 0.15, usesDurability: true,
+      desc: '底なしの闇のように深く突く。守りを貫き、会心も出やすい（耐久-1）。'
+    },
+    ruin_crash: {
+      id: 'ruin_crash', name: '滅砕', mp: 16, target: 'enemy', type: 'phys_pierce',
+      power: 3.2, usesDurability: true,
+      desc: '城門すら崩す、守りを貫く渾身の一撃（耐久-1）。'
+    },
+    meteor: {
+      id: 'meteor', name: '流星', mp: 19, target: 'all_enemies', type: 'magic',
+      power: 2.3, flat: 26, usesDurability: false,
+      desc: '星を降らせ、敵全体に大きな魔法ダメージを与える。'
+    },
+    shadow_storm: {
+      id: 'shadow_storm', name: '影の驟雨', mp: 14, target: 'all_enemies', type: 'phys_multi',
+      hits: 2, power: 0.8, usesDurability: true,
+      desc: '影の矢を降らせ、敵全体に2回ずつ攻撃する（耐久-1）。'
+    },
+    oblivion: {
+      id: 'oblivion', name: '終焉の一閃', mp: 22, target: 'all_enemies', type: 'phys_pierce',
+      power: 2.0, usesDurability: true,
+      desc: 'すべてを終わらせる一閃。守りを貫いて敵全体を斬る（耐久-1）。'
+    },
+    frozen_cross: {
+      id: 'frozen_cross', name: '凍十字', mp: 14, target: 'enemy', type: 'phys_multi',
+      hits: 2, power: 1.35, critBonus: 0.1, usesDurability: true,
+      desc: '剣と矛で十字に斬り裂く2回攻撃。会心も少し出やすい（耐久-1）。'
+    },
+    twilight_lance: {
+      id: 'twilight_lance', name: '黄昏の槍撃', mp: 16, target: 'enemy', type: 'hybrid',
+      power: 1.8, usesDurability: true,
+      desc: '剣の光と槍の闇を重ねた突き。力と魔力の両方が大きな威力になる（耐久-1）。'
     }
   };
 
@@ -415,6 +610,16 @@
     {
       id: 'c_calm', weapons: ['pearl_staff', 'harpoon_bow'],
       trait: { id: 'trait_calm', name: '凪', desc: '魔物から受けるダメージが10%減る' }
+    },
+    { id: 'c_frozen_cross', weapons: ['frost_sword', 'ice_halberd'], skill: 'frozen_cross' },
+    {
+      id: 'c_aurora', weapons: ['aurora_staff', 'snowowl_bow'],
+      trait: { id: 'trait_aurora', name: '極光', desc: '戦闘中、毎ラウンドの初めにHPが最大の3%、MPが1回復する' }
+    },
+    { id: 'c_twilight', weapons: ['dusk_blade', 'abyss_lance'], skill: 'twilight_lance' },
+    {
+      id: 'c_starfall', weapons: ['star_staff', 'shadow_bow'],
+      trait: { id: 'trait_starfall', name: '星の加護', desc: '魔法の技で与えるダメージが15%上がる' }
     }
   ];
 
@@ -542,6 +747,78 @@
       id: 'boss_karkinos', name: '大鋏の主・カルキノス', art: 'crab', isBoss: true, actions: 2,
       maxHp: 1850, atk: 55, def: 24, spd: 9, exp: 1080, gold: 1440,
       dropWeapon: 'karkinos_claw', dropRate: 1.0, dropItem: null
+    },
+    // ---- 白霜の雪原・氷穴（目安 Lv.15〜19） ----
+    snow_wolf: {
+      id: 'snow_wolf', name: '雪原の白狼', art: 'wolf',
+      maxHp: 470, atk: 74, def: 14, spd: 17, exp: 175, gold: 170,
+      dropWeapon: 'snowowl_bow', dropRate: 0.08, dropItem: 'hi_potion'
+    },
+    frost_wisp: {
+      id: 'frost_wisp', name: '氷の精', art: 'wisp',
+      maxHp: 420, atk: 70, def: 12, spd: 15, exp: 165, gold: 175,
+      dropWeapon: null, dropRate: 0, dropItem: 'mana_drop'
+    },
+    yeti: {
+      id: 'yeti', name: '雪男', art: 'yeti',
+      maxHp: 640, atk: 84, def: 20, spd: 8, exp: 210, gold: 200,
+      dropWeapon: 'hearth_staff', dropRate: 0.08, dropItem: 'hi_potion'
+    },
+    ice_sentinel: {
+      id: 'ice_sentinel', name: '氷像の番兵', art: 'golem',
+      maxHp: 1250, atk: 100, def: 26, spd: 6, exp: 380, gold: 360,
+      dropWeapon: 'frost_dagger', dropRate: 0.08, dropItem: 'revive_leaf'
+    },
+    frost_drake: {
+      id: 'frost_drake', name: '若い氷竜', art: 'dragon',
+      maxHp: 560, atk: 88, def: 22, spd: 13, exp: 230, gold: 230,
+      dropWeapon: 'glacier_axe', dropRate: 0.08, dropItem: 'elixir'
+    },
+    frost_giant: {
+      id: 'frost_giant', name: '霜の巨人', art: 'yeti',
+      maxHp: 1500, atk: 108, def: 24, spd: 7, exp: 440, gold: 420,
+      dropWeapon: 'frost_dagger', dropRate: 0.08, dropItem: 'elixir'
+    },
+    boss_frosbel: {
+      id: 'boss_frosbel', name: '氷牙の竜・フロスベル', art: 'dragon', isBoss: true, actions: 2,
+      maxHp: 2900, atk: 74, def: 26, spd: 12, exp: 2000, gold: 2400,
+      dropWeapon: 'frost_fang', dropRate: 1.0, dropItem: null
+    },
+    // ---- 黄昏の荒野・魔王城（目安 Lv.20〜25） ----
+    imp: {
+      id: 'imp', name: '黄昏の小鬼', art: 'goblin',
+      maxHp: 600, atk: 92, def: 18, spd: 18, exp: 270, gold: 270,
+      dropWeapon: null, dropRate: 0, dropItem: 'moon_drop'
+    },
+    wraith: {
+      id: 'wraith', name: '荒野の怨霊', art: 'wisp',
+      maxHp: 650, atk: 98, def: 16, spd: 16, exp: 285, gold: 290,
+      dropWeapon: 'star_staff', dropRate: 0.06, dropItem: 'mana_drop'
+    },
+    shade_knight: {
+      id: 'shade_knight', name: '影の騎士', art: 'knight',
+      maxHp: 760, atk: 100, def: 30, spd: 10, exp: 300, gold: 280,
+      dropWeapon: 'soul_dagger', dropRate: 0.08, dropItem: 'elixir'
+    },
+    gargoyle: {
+      id: 'gargoyle', name: '城壁の魔像', art: 'golem',
+      maxHp: 900, atk: 104, def: 34, spd: 8, exp: 330, gold: 300,
+      dropWeapon: 'ruin_axe', dropRate: 0.06, dropItem: 'hi_potion'
+    },
+    abyss_captain: {
+      id: 'abyss_captain', name: '深淵の騎士団長', art: 'knight',
+      maxHp: 2200, atk: 124, def: 34, spd: 11, exp: 600, gold: 560,
+      dropWeapon: 'abyss_lance', dropRate: 0.1, dropItem: 'revive_leaf'
+    },
+    bone_dragon: {
+      id: 'bone_dragon', name: '屍竜', art: 'dragon',
+      maxHp: 2600, atk: 128, def: 30, spd: 12, exp: 700, gold: 650,
+      dropWeapon: 'shadow_bow', dropRate: 0.1, dropItem: 'elixir'
+    },
+    boss_noctis: {
+      id: 'boss_noctis', name: '魔王ノクス', art: 'demon', isBoss: true, actions: 2,
+      maxHp: 4800, atk: 98, def: 34, spd: 14, exp: 5000, gold: 6000,
+      dropWeapon: 'demon_blade', dropRate: 1.0, dropItem: null
     }
   };
 
@@ -566,7 +843,23 @@
     sea_shell: ['shell_knight', 'shell_knight'],
     deep_mix: ['fishman', 'ghost_sailor'],
     deep_eel: ['deep_eel', 'jelly'],
-    sea_boss: ['boss_karkinos']
+    sea_boss: ['boss_karkinos'],
+    snow_wolves: ['snow_wolf', 'snow_wolf'],
+    snow_wisp: ['frost_wisp', 'snow_wolf'],
+    snow_yeti: ['yeti', 'frost_wisp'],
+    snow_sentinel: ['ice_sentinel', 'frost_wisp'],
+    ice_mix: ['yeti', 'frost_drake'],
+    ice_drakes: ['frost_drake', 'frost_drake'],
+    ice_giant: ['frost_giant', 'frost_drake'],
+    ice_boss: ['boss_frosbel'],
+    dusk_imps: ['imp', 'imp', 'imp'],
+    dusk_wraith: ['wraith', 'imp'],
+    dusk_knights: ['shade_knight', 'wraith'],
+    dusk_captain: ['abyss_captain', 'shade_knight'],
+    castle_guard: ['gargoyle', 'shade_knight'],
+    castle_mix: ['gargoyle', 'wraith', 'imp'],
+    castle_dragon: ['bone_dragon', 'gargoyle'],
+    castle_boss: ['boss_noctis']
   };
 
   // Map tile legend:
@@ -578,29 +871,31 @@
       "name": "はじまりの村 エルダ",
       "typeLabel": "村",
       "safe": true,
-      "width": 9,
-      "height": 7,
+      "width": 12,
+      "height": 9,
       "recLevel": 1,
       "entry": {
-        "x": 4,
-        "y": 5
+        "x": 6,
+        "y": 7
       },
       "rows": [
-        "#########",
-        "#.......#",
-        "#.......#",
-        "#.......#",
-        "#.......#",
-        "#.......#",
-        "####=####"
+        "TTTTT~~TTTTT",
+        "TTT#..~~.#TT",
+        "T#........#T",
+        "T#........#T",
+        "TT........TT",
+        "T~~.......TT",
+        "T~~...=...TT",
+        "TTT...=..TTT",
+        "TTTTTT=TTTTT"
       ],
       "portals": [
         {
-          "x": 4,
-          "y": 6,
+          "x": 6,
+          "y": 8,
           "toMap": "world",
-          "toX": 4,
-          "toY": 25,
+          "toX": 6,
+          "toY": 23,
           "label": "エルダ地方へ出る"
         }
       ],
@@ -617,7 +912,7 @@
         },
         {
           "id": "shop_smith",
-          "x": 4,
+          "x": 6,
           "y": 2,
           "name": "鍛冶武器屋",
           "icon": "anvil",
@@ -641,7 +936,7 @@
         },
         {
           "id": "village_chief",
-          "x": 6,
+          "x": 9,
           "y": 2,
           "name": "村長バルド",
           "icon": "npc",
@@ -650,7 +945,7 @@
         },
         {
           "id": "join_gard",
-          "x": 2,
+          "x": 3,
           "y": 4,
           "name": "重戦士グレタ",
           "icon": "npc",
@@ -662,7 +957,7 @@
       "chests": [
         {
           "id": "v_chest_1",
-          "x": 6,
+          "x": 8,
           "y": 4,
           "rewardType": "item",
           "rewardId": "potion",
@@ -678,125 +973,119 @@
       "name": "エルダ地方",
       "typeLabel": "野",
       "safe": false,
-      "width": 40,
+      "width": 60,
       "height": 30,
       "recLevel": 1,
       "entry": {
-        "x": 4,
-        "y": 25
+        "x": 6,
+        "y": 23
       },
       "rows": [
-        "########################################",
-        "#~~~~~~~~=~~~~~~~~~##....#........#....#",
-        "#~~~~~~~~=~~~~~~~~~##......#........#..#",
-        "#::::::::::::::::::##........#........##",
-        "#::::::::=:::~~~:::##.#........#....=..#",
-        "#::::::::=:::~~~:T:##...#.=......#..=..#",
-        "#::T....:=:::::::::##.....=....~~~.#=..#",
-        "#::...T.:=:::::::::##.....=.#..~~~..=#.#",
-        "#::.....:==================...#.....=..#",
-        "#::::::::=::T....::##..#..=.....#...=..#",
-        "#::::::::=::...T.::##....#===========..#",
-        "#::=======::.....::##......#..=.....#..#",
-        "#::=T:::::::.....::##........#=.......##",
-        "#::::::T:::::::::::###########=#########",
-        "#::::::::::::::::::###########=#########",
-        "#~~~~~~~~~~~~~~~~~~~##########=#########",
-        "##############################=#########",
-        "#................T.....TT..T..=T...TT=.#",
-        "#.T.................T..TT...TT=.T=====.#",
-        "#.........T.===================..=T..T.#",
-        "#...........=.....T..TT...=T..T..=T...T#",
-        "#..T.....~~~=.......T..T..=T...TT=.T..T#",
-        "#........~~~=.......T...TT========..TT.#",
-        "#...=========......T.T..TT=..TT..T..TT.#",
-        "#...=.......=.........TT..=.~~~...TT..T#",
-        "#...=.......=.........TT..=T~~~T..TT...#",
-        "#...=.......=.......TT..T.=TT...TT..T..#",
-        "#....T......=====...TT=====..T..TT...TT#",
-        "#............T........T..TT...TT..T..TT#",
-        "########################################"
+        "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+        "~~~~~~~~~~::::::~~~~~##~.......##.###...##........TTTT~~~~~~",
+        "~:~~~~~~~::....::::::##......##...###..##.........TTTTT~~#~~",
+        "~:~~~~~~::...........#.#...##...###.=..#......T...TTTT~=~~~~",
+        "~::::~~::=......T...#..#...##.#.....=.##.........TTT.~~=~~T~",
+        "~:..::::.====...T...##.###.#........=.##.....T.....=====~~T~",
+        "~:.......~:.=...T..###.###.=.....====.###~~..T..#~.=.~~~~~T~",
+        "~:......:::.=....======....=.....=....#####..T.=.~.=..~~~TT~",
+        "~:.....===========#...======...#.=......#...========~......~",
+        "~:.....=..........##.......=.#.##=.#=========..............~",
+        "~:.....=.......~:.##.......==========....##~=#..T........~~~",
+        "~:.:====......:::..##.....##..=.#........##.=.........~~~~~~",
+        "~:.:~~~:...........##....####.=.####.....#..====.......#T~~~",
+        "~:.:~~~:.~~~~~~~....##..######=##.......#......=.......#~~~~",
+        "~:.::::~~......~~~~~#######..#=###..#...#.#####=##.......~~~",
+        "~:..~~~............~..##......=.###########T..#=.####.#~###~",
+        "~~~~..............~.......~.TT=.TTTT######.....=..T.##~~###~",
+        "~~................~.........TT=TTTTTTT##.......=#....#~~~##~",
+        "~~...............~TT..TTT.....=...=.T##..###...====.#.~~~##~",
+        "~~...............~TT.TTTT.TT.======.TT#..###..#.#.=~~.~~~##~",
+        "~...........======~T...T.TTT.=.TTT.TTT#..###..####=.~.~~~~#~",
+        "~:.......T..=....========...T=.TTTTTTT##.########.=....~~##~",
+        "~:....=======......~....=...~=.TTTTTTTT#.######...====.....~",
+        "~:.:::=:....=......~~...======.TTTTTTTT########..#...=.#...~",
+        "~:.:~~=~.:..=.......~~T........TTTTTTTTT########.....=..#..~",
+        "~:::~~~~~:..=......TT~T......T....~~~TT##########....=..#..~",
+        "~~::~~~~~:..====.TTT~TT.T...TT....~~~TT##########.....#.#..~",
+        "~~::~~~~~.:.........~TT.T..TTTTTT....T###########..~.....##~",
+        "~::~~~~~~~::......::~TTTTTTTTTTTT.~~~~###########..~~....~~~",
+        "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~"
       ],
       "zones": [
         {
           "id": "coast",
           "name": "潮風の海岸",
           "typeLabel": "海岸",
-          "rect": [
-            1,
-            1,
-            19,
-            14
-          ],
-          "recLevel": 11
+          "recLevel": 11,
+          "code": "c"
         },
         {
           "id": "mountain",
           "name": "ガルナ山道",
           "typeLabel": "山道",
-          "rect": [
-            20,
-            1,
-            38,
-            14
-          ],
-          "recLevel": 7
+          "recLevel": 7,
+          "code": "m"
+        },
+        {
+          "id": "snow",
+          "name": "白霜の雪原",
+          "typeLabel": "雪原",
+          "recLevel": 15,
+          "code": "s"
         },
         {
           "id": "meadow",
           "name": "エルダ草原",
           "typeLabel": "草原",
-          "rect": [
-            1,
-            17,
-            19,
-            28
-          ],
-          "recLevel": 2
+          "recLevel": 2,
+          "code": "g"
         },
         {
           "id": "forest",
           "name": "霧の深森",
           "typeLabel": "森",
-          "rect": [
-            20,
-            15,
-            38,
-            28
-          ],
-          "recLevel": 4
+          "recLevel": 4,
+          "code": "f"
+        },
+        {
+          "id": "dusk",
+          "name": "黄昏の荒野",
+          "typeLabel": "荒野",
+          "recLevel": 20,
+          "code": "d"
         }
       ],
       "portals": [
         {
-          "x": 4,
-          "y": 26,
+          "x": 6,
+          "y": 24,
           "toMap": "village",
-          "toX": 4,
-          "toY": 5,
+          "toX": 6,
+          "toY": 7,
           "label": "はじまりの村 エルダへ"
         },
         {
-          "x": 37,
-          "y": 17,
+          "x": 34,
+          "y": 18,
           "toMap": "shrine",
-          "toX": 6,
+          "toX": 7,
           "toY": 11,
           "label": "森の古祠へ"
         },
         {
-          "x": 26,
-          "y": 5,
+          "x": 27,
+          "y": 6,
           "toMap": "mine_town",
-          "toX": 4,
-          "toY": 5,
+          "toX": 6,
+          "toY": 7,
           "label": "鉱夫の町ガルナへ"
         },
         {
           "x": 36,
-          "y": 4,
+          "y": 3,
           "toMap": "mine_b1",
-          "toX": 7,
+          "toX": 5,
           "toY": 11,
           "label": "古坑道へ"
         },
@@ -804,17 +1093,41 @@
           "x": 9,
           "y": 4,
           "toMap": "harbor_town",
-          "toX": 4,
-          "toY": 5,
+          "toX": 6,
+          "toY": 7,
           "label": "港町セイラへ"
         },
         {
-          "x": 3,
-          "y": 12,
+          "x": 4,
+          "y": 11,
           "toMap": "sea_cave_1",
           "toX": 1,
           "toY": 5,
           "label": "潮騒の洞窟へ"
+        },
+        {
+          "x": 47,
+          "y": 7,
+          "toMap": "snow_town",
+          "toX": 5,
+          "toY": 7,
+          "label": "雪の村 リーヴェへ"
+        },
+        {
+          "x": 55,
+          "y": 3,
+          "toMap": "ice_cave_1",
+          "toX": 6,
+          "toY": 12,
+          "label": "氷穴へ"
+        },
+        {
+          "x": 53,
+          "y": 25,
+          "toMap": "castle_1",
+          "toX": 8,
+          "toY": 12,
+          "label": "魔王城へ"
         }
       ],
       "gates": [
@@ -825,23 +1138,45 @@
           "y": 14,
           "requiresBoss": "s_boss",
           "label": "封印の石門",
-          "lockedText": "古い石門が固く閉ざされている。森の古祠に眠る巨像と関わりがありそうだ。"
+          "lockedText": "古い石門が固く閉ざされている。森の古祠に眠る巨像と関わりがありそうだ。",
+          "zone": "mountain"
         },
         {
           "id": "gate_rocks",
           "chip": "rockfall",
-          "x": 20,
-          "y": 8,
+          "x": 19,
+          "y": 7,
           "requiresBoss": "b2_boss",
           "label": "落石",
-          "lockedText": "大きな落石が道をふさいでいる。奥から潮の香りがする。坑道の主が暴れたせいだろうか。"
+          "lockedText": "大きな落石が道をふさいでいる。奥から潮の香りがする。坑道の主が暴れたせいだろうか。",
+          "zone": "coast"
+        },
+        {
+          "id": "gate_snow",
+          "chip": "snow_pass",
+          "x": 40,
+          "y": 9,
+          "requiresBoss": "sc2_boss",
+          "label": "吹雪の峠",
+          "lockedText": "猛吹雪が峠道を閉ざしている。海が荒れ始めた頃から、季節外れの吹雪がやまないという。",
+          "zone": "snow"
+        },
+        {
+          "id": "gate_dark",
+          "chip": "thorn_gate",
+          "x": 47,
+          "y": 15,
+          "requiresBoss": "ic2_boss",
+          "label": "黒い茨の門",
+          "lockedText": "黒い茨が絡みついた門が固く閉じている。北の氷穴に眠る竜の冷気が、この封を守っているらしい。",
+          "zone": "dusk"
         }
       ],
       "npcs": [
         {
           "id": "join_lila",
-          "x": 21,
-          "y": 18,
+          "x": 25,
+          "y": 21,
           "name": "魔導士リラ",
           "icon": "npc",
           "kind": "recruit",
@@ -850,8 +1185,8 @@
         },
         {
           "id": "forest_peddler",
-          "x": 34,
-          "y": 21,
+          "x": 32,
+          "y": 18,
           "name": "森の行商人",
           "icon": "bag",
           "kind": "shop",
@@ -870,6 +1205,30 @@
             "revive_leaf"
           ],
           "text": "「おや、こんな霧の奥まで物好きな旅人だね。壊しがいのある武器を揃えてあるよ。」"
+        },
+        {
+          "id": "dusk_smith",
+          "x": 49,
+          "y": 17,
+          "name": "流れの鍛冶師",
+          "icon": "anvil",
+          "kind": "shop",
+          "stockWeapons": [
+            "dusk_blade",
+            "abyss_lance",
+            "ruin_axe",
+            "star_staff",
+            "shadow_bow",
+            "glacier_axe"
+          ],
+          "stockItems": [
+            "hi_potion",
+            "elixir",
+            "mana_drop",
+            "moon_drop",
+            "revive_leaf"
+          ],
+          "text": "「こんな荒野まで来るとはな。魔王の城へ行くなら、壊しがいのある得物を持っていけ。」"
         }
       ],
       "chests": [
@@ -883,7 +1242,7 @@
         },
         {
           "id": "m_chest_2",
-          "x": 1,
+          "x": 2,
           "y": 17,
           "rewardType": "weapon",
           "rewardId": "sunlight_staff",
@@ -891,15 +1250,15 @@
         },
         {
           "id": "m_chest_3",
-          "x": 18,
-          "y": 28,
+          "x": 14,
+          "y": 15,
           "rewardType": "gold",
           "amount": 65,
           "label": "65 G"
         },
         {
           "id": "f_chest_1",
-          "x": 22,
+          "x": 23,
           "y": 27,
           "rewardType": "weapon",
           "rewardId": "crystal_dagger",
@@ -907,16 +1266,16 @@
         },
         {
           "id": "f_chest_2",
-          "x": 38,
-          "y": 19,
+          "x": 36,
+          "y": 27,
           "rewardType": "weapon",
           "rewardId": "berserk_axe",
           "label": "荒くれの戦斧"
         },
         {
           "id": "f_chest_3",
-          "x": 21,
-          "y": 17,
+          "x": 25,
+          "y": 16,
           "rewardType": "item",
           "rewardId": "hi_potion",
           "qty": 2,
@@ -941,7 +1300,7 @@
         },
         {
           "id": "cst_chest_1",
-          "x": 1,
+          "x": 2,
           "y": 13,
           "rewardType": "gold",
           "amount": 500,
@@ -955,25 +1314,59 @@
           "rewardId": "revive_leaf",
           "qty": 2,
           "label": "命の若葉 x2"
+        },
+        {
+          "id": "sn_chest_1",
+          "x": 58,
+          "y": 8,
+          "rewardType": "gold",
+          "label": "800 G",
+          "amount": 800
+        },
+        {
+          "id": "sn_chest_2",
+          "x": 42,
+          "y": 4,
+          "rewardType": "item",
+          "label": "月露の大瓶 x2",
+          "rewardId": "moon_drop",
+          "qty": 2
+        },
+        {
+          "id": "dk_chest_1",
+          "x": 58,
+          "y": 24,
+          "rewardType": "gold",
+          "label": "1200 G",
+          "amount": 1200
+        },
+        {
+          "id": "dk_chest_2",
+          "x": 56,
+          "y": 27,
+          "rewardType": "item",
+          "label": "霊樹の雫 x2",
+          "rewardId": "elixir",
+          "qty": 2
         }
       ],
       "camps": [
         {
           "id": "m_camp_1",
-          "x": 6,
-          "y": 24,
+          "x": 8,
+          "y": 22,
           "name": "草原の焚き火"
         },
         {
           "id": "f_camp_1",
           "x": 26,
-          "y": 26,
+          "y": 25,
           "name": "森の焚き火"
         },
         {
           "id": "mtn_camp_1",
-          "x": 27,
-          "y": 10,
+          "x": 28,
+          "y": 9,
           "name": "山道の焚き火"
         },
         {
@@ -981,13 +1374,25 @@
           "x": 5,
           "y": 7,
           "name": "浜辺の焚き火"
+        },
+        {
+          "id": "sn_camp_1",
+          "x": 46,
+          "y": 10,
+          "name": "雪原の焚き火"
+        },
+        {
+          "id": "dk_camp_1",
+          "x": 49,
+          "y": 16,
+          "name": "荒野の焚き火"
         }
       ],
       "enemies": [
         {
           "id": "m_e1",
-          "x": 6,
-          "y": 20,
+          "x": 4,
+          "y": 19,
           "group": "meadow_weak",
           "label": "青スライム",
           "roam": true,
@@ -996,7 +1401,7 @@
         {
           "id": "m_e2",
           "x": 14,
-          "y": 25,
+          "y": 24,
           "group": "meadow_mix",
           "label": "ゴブリン",
           "roam": true,
@@ -1004,8 +1409,8 @@
         },
         {
           "id": "m_e3",
-          "x": 17,
-          "y": 18,
+          "x": 16,
+          "y": 17,
           "group": "meadow_strong",
           "label": "ゴブリンの群れ",
           "roam": false,
@@ -1015,7 +1420,7 @@
         {
           "id": "m_e4",
           "x": 3,
-          "y": 28,
+          "y": 27,
           "group": "meadow_weak",
           "label": "青スライム",
           "roam": true,
@@ -1023,8 +1428,8 @@
         },
         {
           "id": "f_e1",
-          "x": 22,
-          "y": 19,
+          "x": 21,
+          "y": 18,
           "group": "forest_wolf",
           "label": "霧森の狼",
           "roam": true,
@@ -1032,8 +1437,8 @@
         },
         {
           "id": "f_e2",
-          "x": 35,
-          "y": 23,
+          "x": 30,
+          "y": 25,
           "group": "forest_wisp",
           "label": "鬼火と狼",
           "roam": true,
@@ -1041,8 +1446,8 @@
         },
         {
           "id": "f_e3",
-          "x": 24,
-          "y": 25,
+          "x": 25,
+          "y": 26,
           "group": "forest_heavy",
           "label": "重装ゴブリン隊",
           "roam": false,
@@ -1051,8 +1456,8 @@
         },
         {
           "id": "f_e4",
-          "x": 28,
-          "y": 27,
+          "x": 30,
+          "y": 22,
           "group": "forest_wolf",
           "label": "霧森の狼",
           "roam": true,
@@ -1060,7 +1465,7 @@
         },
         {
           "id": "mt_e1",
-          "x": 23,
+          "x": 24,
           "y": 3,
           "group": "mine_bats",
           "label": "コウモリの群れ",
@@ -1078,7 +1483,7 @@
         },
         {
           "id": "mt_e3",
-          "x": 28,
+          "x": 32,
           "y": 2,
           "group": "mine_lizards",
           "label": "岩肌トカゲのつがい",
@@ -1088,8 +1493,8 @@
         },
         {
           "id": "c_e1",
-          "x": 5,
-          "y": 10,
+          "x": 4,
+          "y": 9,
           "group": "sea_jelly",
           "label": "クラゲの群れ",
           "roam": true,
@@ -1098,7 +1503,7 @@
         {
           "id": "c_e2",
           "x": 14,
-          "y": 7,
+          "y": 6,
           "group": "sea_fish",
           "label": "半魚人とクラゲ",
           "roam": true,
@@ -1113,7 +1518,113 @@
           "roam": false,
           "strong": true,
           "zone": "coast"
+        },
+        {
+          "id": "sn_e1",
+          "x": 50,
+          "y": 11,
+          "group": "snow_wolves",
+          "label": "白狼の群れ",
+          "roam": true,
+          "zone": "snow"
+        },
+        {
+          "id": "sn_e2",
+          "x": 56,
+          "y": 9,
+          "group": "snow_wisp",
+          "label": "氷の精と白狼",
+          "roam": true,
+          "zone": "snow"
+        },
+        {
+          "id": "sn_e3",
+          "x": 45,
+          "y": 2,
+          "group": "snow_sentinel",
+          "label": "氷像の番兵",
+          "roam": false,
+          "strong": true,
+          "zone": "snow"
+        },
+        {
+          "id": "sn_e4",
+          "x": 53,
+          "y": 13,
+          "group": "snow_yeti",
+          "label": "雪男と氷の精",
+          "roam": true,
+          "zone": "snow"
+        },
+        {
+          "id": "dk_e1",
+          "x": 45,
+          "y": 19,
+          "group": "dusk_imps",
+          "label": "小鬼の群れ",
+          "roam": true,
+          "zone": "dusk"
+        },
+        {
+          "id": "dk_e2",
+          "x": 56,
+          "y": 22,
+          "group": "dusk_wraith",
+          "label": "怨霊と小鬼",
+          "roam": true,
+          "zone": "dusk"
+        },
+        {
+          "id": "dk_e3",
+          "x": 52,
+          "y": 27,
+          "group": "dusk_captain",
+          "label": "深淵の騎士団長",
+          "roam": false,
+          "strong": true,
+          "zone": "dusk"
+        },
+        {
+          "id": "dk_e4",
+          "x": 41,
+          "y": 17,
+          "group": "dusk_knights",
+          "label": "影の騎士と怨霊",
+          "roam": true,
+          "zone": "dusk"
         }
+      ],
+      "zoneRows": [
+        "cccccccccccccccccccccmmmmmmmmmmmmmmmmmmmmsssssssssssssssssss",
+        "ccccccccccccccccccccccmmmmmmmmmmmmmmmmmmmsssssssssssssssssss",
+        "ccccccccccccccccccccccmmmmmmmmmmmmmmmmmmssssssssssssssssssss",
+        "ccccccccccccccccccccccmmmmmmmmmmmmmmmmmmssssssssssssssssssss",
+        "cccccccccccccccccccccmmmmmmmmmmmmmmmmmmsssssssssssssssssssss",
+        "cccccccccccccccccccccmmmmmmmmmmmmmmmmmmsssssssssssssssssssss",
+        "ccccccccccccccccccccmmmmmmmmmmmmmmmmmmmmssssssssssssssssssss",
+        "cccccccccccccccccccmmmmmmmmmmmmmmmmmmmmmssssssssssssssssssss",
+        "cccccccccccccccccccmmmmmmmmmmmmmmmmmmmmmmsssssssssssssssssss",
+        "cccccccccccccccccccmmmmmmmmmmmmmmmmmmmmmmsssssssssssssssssss",
+        "cccccccccccccccccccmmmmmmmmmmmmmmmmmmmmmmmssssssssssssssssss",
+        "ccccccccccccccccccccmmmmmmmmmmmmmmmmmmmmmmssssssssssssssssss",
+        "ccccccccccccccccccccmmmmmmmmmmmmmmmmmmmmmmssssssssssssssssss",
+        "cccccccccccccccccccccmmmmmmffmmmmmmmmmmmmsssssssssssssssssss",
+        "cccccccccgggggggcccccmmmffffffffmmmmmmmmmssssssssssssssssssd",
+        "cccccccgggggggggggggffffffffffffffmmmmmmssddddddddsssssssddd",
+        "gcccgggggggggggggggffffffffffffffffffmfddddddddddddddsdddddd",
+        "gggggggggggggggggggffffffffffffffffffffddddddddddddddddddddd",
+        "ggggggggggggggggggffffffffffffffffffffdddddddddddddddddddddd",
+        "ggggggggggggggggggfffffffffffffffffffffddddddddddddddddddddd",
+        "ggggggggggggggggggfffffffffffffffffffffddddddddddddddddddddd",
+        "gggggggggggggggggggffffffffffffffffffffddddddddddddddddddddd",
+        "ggggggggggggggggggggffffffffffffffffffffdddddddddddddddddddd",
+        "ggggggggggggggggggggffffffffffffffffffffdddddddddddddddddddd",
+        "gggggggggggggggggggggffffffffffffffffffffddddddddddddddddddd",
+        "ggggggggggggggggggggggffffffffffffffffffdddddddddddddddddddd",
+        "gggggggggggggggggggggfffffffffffffffffffdddddddddddddddddddd",
+        "gggggggggggggggggggggffffffffffffffffffddddddddddddddddddddd",
+        "gggggggggggggggggggggffffffffffffffffffddddddddddddddddddddd",
+        "ggggggggggggggggggggffffffffffffffffffdddddddddddddddddddddd"
       ]
     },
     "shrine": {
@@ -1121,38 +1632,38 @@
       "name": "森の古祠",
       "typeLabel": "遺跡",
       "safe": false,
-      "width": 13,
+      "width": 15,
       "height": 13,
       "rows": [
-        "#############",
-        "#...=====...#",
-        "#...=...=...#",
-        "#.#.=.#...#.#",
-        "#.#===#===#.#",
-        "#...=.=.=...#",
-        "###.=.#.#.###",
-        "#...=...=...#",
-        "#.#.=====.#.#",
-        "#.#...=...#.#",
-        "#.....=.....#",
-        "#.....=.....#",
-        "######.######"
+        "TTT#########TTT",
+        "TT##.......##TT",
+        "T##..=====..##T",
+        "T#...=.#.=...#T",
+        "T##..=...=..##T",
+        "TT#.#=#.#=#.#TT",
+        "T~~..==.==..~~T",
+        "T~~#...=...#~~T",
+        "TT#..#.=.#..#TT",
+        "T#.....=.....#T",
+        "TT##...=...##TT",
+        "TTT##..=..##TTT",
+        "TTTTT##=##TTTTT"
       ],
       "portals": [
         {
-          "x": 6,
+          "x": 7,
           "y": 12,
           "toMap": "world",
-          "toX": 37,
-          "toY": 18,
+          "toX": 34,
+          "toY": 19,
           "label": "エルダ地方へ出る"
         }
       ],
       "npcs": [
         {
           "id": "join_seth",
-          "x": 4,
-          "y": 10,
+          "x": 11,
+          "y": 8,
           "name": "斥候ネル",
           "icon": "npc",
           "kind": "recruit",
@@ -1163,24 +1674,24 @@
       "chests": [
         {
           "id": "s_chest_1",
-          "x": 1,
-          "y": 5,
+          "x": 2,
+          "y": 3,
           "rewardType": "weapon",
           "rewardId": "ember_rod",
           "label": "火種の魔杖"
         },
         {
           "id": "s_chest_2",
-          "x": 11,
-          "y": 5,
+          "x": 12,
+          "y": 3,
           "rewardType": "weapon",
           "rewardId": "knight_lance",
           "label": "古騎士の槍"
         },
         {
           "id": "s_chest_3",
-          "x": 1,
-          "y": 1,
+          "x": 12,
+          "y": 9,
           "rewardType": "item",
           "rewardId": "revive_leaf",
           "qty": 2,
@@ -1190,16 +1701,16 @@
       "camps": [
         {
           "id": "s_camp_1",
-          "x": 8,
-          "y": 10,
+          "x": 2,
+          "y": 9,
           "name": "古祠の篝火"
         }
       ],
       "enemies": [
         {
           "id": "s_e1",
-          "x": 6,
-          "y": 7,
+          "x": 7,
+          "y": 6,
           "group": "shrine_guard",
           "label": "古祠の番兵",
           "roam": false,
@@ -1207,8 +1718,8 @@
         },
         {
           "id": "s_boss",
-          "x": 6,
-          "y": 2,
+          "x": 7,
+          "y": 1,
           "group": "shrine_boss",
           "label": "錆びた巨像・グラナ",
           "roam": false,
@@ -1218,7 +1729,7 @@
       ],
       "recLevel": 6,
       "entry": {
-        "x": 6,
+        "x": 7,
         "y": 11
       }
     },
@@ -1227,29 +1738,31 @@
       "name": "鉱夫の町 ガルナ",
       "typeLabel": "町",
       "safe": true,
-      "width": 9,
-      "height": 7,
+      "width": 12,
+      "height": 9,
       "recLevel": 7,
       "entry": {
-        "x": 4,
-        "y": 5
+        "x": 6,
+        "y": 7
       },
       "rows": [
-        "#########",
-        "#.......#",
-        "#.......#",
-        "#.......#",
-        "#.......#",
-        "#.......#",
-        "####=####"
+        "TT###TT###TT",
+        "T#...#....#T",
+        "T#........#T",
+        "TT.....~~.TT",
+        "T#.....~~.#T",
+        "T#........#T",
+        "TT##..=..##T",
+        "TTT#..=..#TT",
+        "TTTT##=##TTT"
       ],
       "portals": [
         {
-          "x": 4,
-          "y": 6,
+          "x": 6,
+          "y": 8,
           "toMap": "world",
-          "toX": 26,
-          "toY": 6,
+          "toX": 27,
+          "toY": 7,
           "label": "エルダ地方へ出る"
         }
       ],
@@ -1257,7 +1770,7 @@
         {
           "id": "garna_inn",
           "x": 2,
-          "y": 2,
+          "y": 1,
           "name": "宿屋「坑灯亭」",
           "icon": "inn",
           "kind": "inn",
@@ -1266,8 +1779,8 @@
         },
         {
           "id": "garna_shop",
-          "x": 4,
-          "y": 2,
+          "x": 8,
+          "y": 1,
           "name": "ガルナ武具店",
           "icon": "anvil",
           "kind": "shop",
@@ -1290,8 +1803,8 @@
         },
         {
           "id": "garna_foreman",
-          "x": 6,
-          "y": 2,
+          "x": 4,
+          "y": 3,
           "name": "鉱夫長ドルン",
           "icon": "npc",
           "kind": "talk",
@@ -1299,7 +1812,7 @@
         },
         {
           "id": "garna_smith",
-          "x": 2,
+          "x": 9,
           "y": 4,
           "name": "老鍛冶ハガネ",
           "icon": "npc",
@@ -1310,8 +1823,8 @@
       "chests": [
         {
           "id": "mt_chest_1",
-          "x": 6,
-          "y": 4,
+          "x": 2,
+          "y": 5,
           "rewardType": "gold",
           "amount": 120,
           "label": "120 G"
@@ -1329,34 +1842,34 @@
       "height": 13,
       "rows": [
         "###############",
-        "#...#.....#...#",
-        "#.=.#.===.#.=.#",
-        "#.=...=.=...=.#",
-        "#.=####.####=.#",
-        "#.=....=....=.#",
-        "#.####.=.####.#",
-        "#......=......#",
-        "#.##.#####.##.#",
-        "#.#...=.=...#.#",
-        "#...#.=.=.#...#",
-        "#.....=.=.....#",
-        "#######=#######"
+        "###...####...##",
+        "##.....##..=..#",
+        "#..##..=...=#.#",
+        "#.##..==.#.=..#",
+        "#.#..=#....=#.#",
+        "##..==.....==##",
+        "#..=#....#..=.#",
+        "#.=..##.#..#..#",
+        "#.=.....##...##",
+        "##.=.#........#",
+        "###.=.##..#####",
+        "#####=#########"
       ],
       "portals": [
         {
-          "x": 7,
+          "x": 5,
           "y": 12,
           "toMap": "world",
           "toX": 36,
-          "toY": 5,
+          "toY": 4,
           "label": "ガルナ山道へ出る"
         },
         {
-          "x": 13,
-          "y": 1,
+          "x": 12,
+          "y": 7,
           "toMap": "mine_b2",
-          "toX": 2,
-          "toY": 11,
+          "toX": 11,
+          "toY": 9,
           "label": "古坑道 最深部へ"
         }
       ],
@@ -1364,7 +1877,7 @@
       "chests": [
         {
           "id": "b1_chest_1",
-          "x": 1,
+          "x": 12,
           "y": 1,
           "rewardType": "weapon",
           "rewardId": "prayer_staff",
@@ -1372,8 +1885,8 @@
         },
         {
           "id": "b1_chest_2",
-          "x": 5,
-          "y": 1,
+          "x": 1,
+          "y": 5,
           "rewardType": "item",
           "rewardId": "mana_drop",
           "qty": 2,
@@ -1382,7 +1895,7 @@
         {
           "id": "b1_chest_3",
           "x": 13,
-          "y": 9,
+          "y": 10,
           "rewardType": "gold",
           "amount": 150,
           "label": "150 G"
@@ -1391,24 +1904,24 @@
       "camps": [
         {
           "id": "b1_camp_1",
-          "x": 1,
-          "y": 11,
+          "x": 6,
+          "y": 10,
           "name": "坑夫の休み場"
         }
       ],
       "enemies": [
         {
           "id": "b1_e1",
-          "x": 7,
-          "y": 9,
+          "x": 4,
+          "y": 2,
           "group": "mine_bats",
           "label": "コウモリの群れ",
           "roam": true
         },
         {
           "id": "b1_e2",
-          "x": 3,
-          "y": 5,
+          "x": 4,
+          "y": 9,
           "group": "mine_kobold",
           "label": "坑掘りコボルド",
           "roam": true
@@ -1416,15 +1929,15 @@
         {
           "id": "b1_e3",
           "x": 11,
-          "y": 5,
+          "y": 9,
           "group": "mine_kobold",
           "label": "坑掘りコボルド",
           "roam": true
         },
         {
           "id": "b1_e4",
-          "x": 7,
-          "y": 3,
+          "x": 8,
+          "y": 6,
           "group": "mine_lizards",
           "label": "岩肌トカゲのつがい",
           "roam": false,
@@ -1433,7 +1946,7 @@
       ],
       "recLevel": 7,
       "entry": {
-        "x": 7,
+        "x": 5,
         "y": 11
       }
     },
@@ -1447,26 +1960,26 @@
       "height": 13,
       "rows": [
         "###############",
-        "#.....===.....#",
-        "#.....===.....#",
-        "#..#...=...#..#",
-        "#..#.......#..#",
-        "###.##.=.##.###",
-        "#......=......#",
-        "#.~~~..=..~~~.#",
-        "#.~~~..=..~~~.#",
-        "#......=......#",
-        "#.###.===.###.#",
-        "#.....=.=.....#",
+        "####.......####",
+        "###..=====..###",
+        "##...=.~.=...##",
+        "#...==~~~==...#",
+        "#.#.=.~~~.=.#.#",
+        "#...=.....=...#",
+        "##..=.#.#.=..##",
+        "#~~.==...==.~~#",
+        "#~~..#.=.#...~#",
+        "##.....=...=.##",
+        "###....=....###",
         "###############"
       ],
       "portals": [
         {
-          "x": 1,
-          "y": 11,
+          "x": 11,
+          "y": 10,
           "toMap": "mine_b1",
-          "toX": 13,
-          "toY": 2,
+          "toX": 12,
+          "toY": 6,
           "label": "古坑道 上層へ戻る"
         }
       ],
@@ -1474,8 +1987,8 @@
       "chests": [
         {
           "id": "b2_chest_1",
-          "x": 1,
-          "y": 1,
+          "x": 2,
+          "y": 3,
           "rewardType": "item",
           "rewardId": "hi_potion",
           "qty": 3,
@@ -1483,15 +1996,15 @@
         },
         {
           "id": "b2_chest_2",
-          "x": 13,
-          "y": 1,
+          "x": 12,
+          "y": 3,
           "rewardType": "weapon",
           "rewardId": "starsteel_spear",
           "label": "星鉄の槍"
         },
         {
           "id": "b2_chest_3",
-          "x": 1,
+          "x": 12,
           "y": 9,
           "rewardType": "item",
           "rewardId": "revive_leaf",
@@ -1502,16 +2015,16 @@
       "camps": [
         {
           "id": "b2_camp_1",
-          "x": 13,
-          "y": 11,
+          "x": 3,
+          "y": 10,
           "name": "坑道の灯り"
         }
       ],
       "enemies": [
         {
           "id": "b2_e1",
-          "x": 4,
-          "y": 9,
+          "x": 3,
+          "y": 7,
           "group": "mine_mix",
           "label": "コボルドとトカゲ",
           "roam": true
@@ -1519,7 +2032,7 @@
         {
           "id": "b2_e2",
           "x": 11,
-          "y": 6,
+          "y": 7,
           "group": "mine_bats",
           "label": "コウモリの群れ",
           "roam": true
@@ -1536,7 +2049,7 @@
         {
           "id": "b2_boss",
           "x": 7,
-          "y": 2,
+          "y": 1,
           "group": "mine_boss",
           "label": "黒鉄の大蛇・ヴォルグ",
           "roam": false,
@@ -1546,8 +2059,8 @@
       ],
       "recLevel": 9,
       "entry": {
-        "x": 2,
-        "y": 11
+        "x": 11,
+        "y": 9
       }
     },
     "harbor_town": {
@@ -1555,26 +2068,28 @@
       "name": "港町 セイラ",
       "typeLabel": "町",
       "safe": true,
-      "width": 9,
-      "height": 7,
+      "width": 12,
+      "height": 9,
       "recLevel": 11,
       "entry": {
-        "x": 4,
-        "y": 5
+        "x": 6,
+        "y": 7
       },
       "rows": [
-        "#########",
-        "#.......#",
-        "#.......#",
-        "#.......#",
-        "#.......#",
-        "#.......#",
-        "####=####"
+        "~~~~~~~~~~~~",
+        "~~~:::::~~~~",
+        "T~::::::::~T",
+        "T#........#T",
+        "T#........#T",
+        "TT........TT",
+        "T#........#T",
+        "TT##..=..##T",
+        "TTTT##=##TTT"
       ],
       "portals": [
         {
-          "x": 4,
-          "y": 6,
+          "x": 6,
+          "y": 8,
           "toMap": "world",
           "toX": 9,
           "toY": 5,
@@ -1585,7 +2100,7 @@
         {
           "id": "sail_inn",
           "x": 2,
-          "y": 2,
+          "y": 3,
           "name": "宿屋「かもめ亭」",
           "icon": "inn",
           "kind": "inn",
@@ -1594,8 +2109,8 @@
         },
         {
           "id": "sail_shop",
-          "x": 4,
-          "y": 2,
+          "x": 5,
+          "y": 3,
           "name": "港の武具店",
           "icon": "anvil",
           "kind": "shop",
@@ -1618,8 +2133,8 @@
         },
         {
           "id": "sail_harbormaster",
-          "x": 6,
-          "y": 2,
+          "x": 8,
+          "y": 3,
           "name": "港長マリエ",
           "icon": "npc",
           "kind": "talk",
@@ -1627,8 +2142,8 @@
         },
         {
           "id": "sail_fisher",
-          "x": 2,
-          "y": 4,
+          "x": 3,
+          "y": 5,
           "name": "老漁師ヨハン",
           "icon": "npc",
           "kind": "talk",
@@ -1638,8 +2153,8 @@
       "chests": [
         {
           "id": "hs_chest_1",
-          "x": 6,
-          "y": 4,
+          "x": 8,
+          "y": 5,
           "rewardType": "item",
           "rewardId": "hi_potion",
           "qty": 2,
@@ -1658,34 +2173,34 @@
       "height": 13,
       "rows": [
         "###############",
-        "#~~~..#...#..~#",
-        "#~~...=.=.=...#",
-        "#....==.=.==..#",
-        "#.~~.=..=..=.~#",
-        "=..=====.====.#",
-        "#..~~...=...~~#",
-        "#.....===.....#",
-        "#.~~..=.=..~~.#",
-        "#.....=.=.....#",
-        "#..#..===..#..#",
-        "#...........=.#",
-        "############=##"
+        "##~~~..##...~##",
+        "#~~...=...=..~#",
+        "#...==.~~.==..#",
+        "##.=..~~~~..=.#",
+        "===....~~...=.#",
+        "#..~~.=..=.~~.#",
+        "#.....=..=....#",
+        "##.~~.=..=..~~#",
+        "#..~~..==.....#",
+        "#......=....###",
+        "##..~~.=..=.###",
+        "###############"
       ],
       "portals": [
         {
           "x": 0,
           "y": 5,
           "toMap": "world",
-          "toX": 3,
+          "toX": 5,
           "toY": 11,
           "label": "潮風の海岸へ出る"
         },
         {
-          "x": 12,
-          "y": 12,
+          "x": 10,
+          "y": 11,
           "toMap": "sea_cave_2",
-          "toX": 12,
-          "toY": 11,
+          "toX": 11,
+          "toY": 9,
           "label": "潮騒の洞窟 深淵へ"
         }
       ],
@@ -1693,7 +2208,7 @@
       "chests": [
         {
           "id": "sc1_chest_1",
-          "x": 12,
+          "x": 11,
           "y": 1,
           "rewardType": "weapon",
           "rewardId": "shell_dagger",
@@ -1721,30 +2236,30 @@
         {
           "id": "sc1_camp_1",
           "x": 1,
-          "y": 11,
+          "y": 10,
           "name": "潮だまりの焚き火"
         }
       ],
       "enemies": [
         {
           "id": "sc1_e1",
-          "x": 3,
-          "y": 9,
+          "x": 4,
+          "y": 5,
           "group": "sea_jelly",
           "label": "クラゲの群れ",
           "roam": true
         },
         {
           "id": "sc1_e2",
-          "x": 9,
-          "y": 3,
+          "x": 11,
+          "y": 5,
           "group": "sea_fish",
           "label": "半魚人とクラゲ",
           "roam": true
         },
         {
           "id": "sc1_e3",
-          "x": 10,
+          "x": 11,
           "y": 9,
           "group": "sea_ghost",
           "label": "彷徨う船乗り",
@@ -1776,26 +2291,26 @@
       "height": 13,
       "rows": [
         "###############",
-        "#~~~..===..~~~#",
+        "#~~~.......~~~#",
         "#~~...===...~~#",
-        "#~....=.=....~#",
-        "#..#..=.=..#..#",
+        "##...=...=..###",
+        "#~...=.~.=...~#",
         "#..#.==.==.#..#",
-        "#....=...=....#",
-        "#~~..=...=..~~#",
-        "#~~..=====..~~#",
-        "#.....=.=.....#",
-        "#.###.=.=.###.#",
-        "#.....=.=.....#",
-        "############=##"
+        "#....~...~....#",
+        "#~~..~=.=~..~~#",
+        "##..===.===..##",
+        "#....#...#....#",
+        "#~.........=.~#",
+        "##~~..#.#..~~##",
+        "###############"
       ],
       "portals": [
         {
-          "x": 12,
-          "y": 12,
+          "x": 11,
+          "y": 10,
           "toMap": "sea_cave_1",
-          "toX": 12,
-          "toY": 11,
+          "toX": 10,
+          "toY": 10,
           "label": "潮騒の洞窟 浅瀬へ戻る"
         }
       ],
@@ -1803,8 +2318,8 @@
       "chests": [
         {
           "id": "sc2_chest_1",
-          "x": 1,
-          "y": 9,
+          "x": 2,
+          "y": 3,
           "rewardType": "item",
           "rewardId": "revive_leaf",
           "qty": 2,
@@ -1812,7 +2327,7 @@
         },
         {
           "id": "sc2_chest_2",
-          "x": 13,
+          "x": 1,
           "y": 9,
           "rewardType": "item",
           "rewardId": "hi_potion",
@@ -1821,8 +2336,8 @@
         },
         {
           "id": "sc2_chest_3",
-          "x": 5,
-          "y": 1,
+          "x": 13,
+          "y": 9,
           "rewardType": "gold",
           "amount": 600,
           "label": "600 G"
@@ -1831,15 +2346,15 @@
       "camps": [
         {
           "id": "sc2_camp_1",
-          "x": 1,
-          "y": 11,
+          "x": 3,
+          "y": 10,
           "name": "洞窟の灯"
         }
       ],
       "enemies": [
         {
           "id": "sc2_e1",
-          "x": 3,
+          "x": 2,
           "y": 6,
           "group": "deep_mix",
           "label": "半魚人と船乗り",
@@ -1847,7 +2362,7 @@
         },
         {
           "id": "sc2_e2",
-          "x": 11,
+          "x": 12,
           "y": 6,
           "group": "sea_ghost",
           "label": "彷徨う船乗り",
@@ -1856,7 +2371,7 @@
         {
           "id": "sc2_e3",
           "x": 7,
-          "y": 6,
+          "y": 5,
           "group": "deep_eel",
           "label": "深みの大ウツボ",
           "roam": false,
@@ -1865,22 +2380,589 @@
         {
           "id": "sc2_boss",
           "x": 7,
-          "y": 2,
+          "y": 1,
           "group": "sea_boss",
           "label": "大鋏の主・カルキノス",
           "roam": false,
           "isBoss": true,
-          "clearText": "大鋏の主が崩れ落ち、洞窟に穏やかな潮騒が戻った。港から、ふたたび船が出せるだろう。この先の旅路は、まだ霧の向こうにある。"
+          "clearText": "大鋏の主が崩れ落ち、洞窟に穏やかな潮騒が戻った。海が静まると、北東の峠を閉ざしていた季節外れの吹雪も、いつの間にかやんでいた。"
         }
       ],
       "recLevel": 13,
       "entry": {
-        "x": 12,
-        "y": 11
+        "x": 11,
+        "y": 9
       }
+    },
+    "snow_town": {
+      "id": "snow_town",
+      "name": "雪の村 リーヴェ",
+      "typeLabel": "村",
+      "safe": true,
+      "width": 12,
+      "height": 9,
+      "recLevel": 15,
+      "entry": {
+        "x": 5,
+        "y": 7
+      },
+      "rows": [
+        "TTTT###TTTTT",
+        "TT#.....#.TT",
+        "T#........TT",
+        "T#....~~...#",
+        "TT....~~...T",
+        "T#........#T",
+        "TT#..=...#TT",
+        "TTT#.=..#TTT",
+        "TTTTT=#TTTTT"
+      ],
+      "portals": [
+        {
+          "x": 5,
+          "y": 8,
+          "toMap": "world",
+          "toX": 47,
+          "toY": 8,
+          "label": "エルダ地方へ出る"
+        }
+      ],
+      "npcs": [
+        {
+          "id": "frost_inn",
+          "x": 5,
+          "y": 1,
+          "name": "宿屋「白樺亭」",
+          "icon": "inn",
+          "kind": "inn",
+          "cost": 60,
+          "text": "「吹雪の中をよく来たね。薪はたっぷりあるよ。温かい寝床で休むなら60Gだ。」"
+        },
+        {
+          "id": "frost_shop",
+          "x": 2,
+          "y": 2,
+          "name": "雪国の武具店",
+          "icon": "anvil",
+          "kind": "shop",
+          "stockWeapons": [
+            "frost_sword",
+            "ice_halberd",
+            "glacier_axe",
+            "aurora_staff",
+            "snowowl_bow",
+            "coral_spear",
+            "pearl_staff"
+          ],
+          "stockItems": [
+            "potion",
+            "hi_potion",
+            "elixir",
+            "mana_drop",
+            "moon_drop",
+            "revive_leaf"
+          ],
+          "text": "「この寒さだ、鉄はすぐに脆くなる。だが壊れるほど強くなるあんたらには、かえって好都合だろう？」"
+        },
+        {
+          "id": "frost_elder",
+          "x": 3,
+          "y": 4,
+          "name": "村長オルガ",
+          "icon": "npc",
+          "kind": "talk",
+          "text": "「北東の氷穴に、氷牙の竜が眠っておる。竜が目を覚ましてから、南の荒野の黒い門が開かなくなった。門の向こうには魔王の城があると伝わっておる。」"
+        },
+        {
+          "id": "frost_hunter",
+          "x": 10,
+          "y": 3,
+          "name": "狩人トーヴァ",
+          "icon": "npc",
+          "kind": "talk",
+          "text": "「剣と矛、杖と弓。雪国の道具も、二つ使い切ると何か閃くらしいよ。祖父は、それで極光を見たって言ってた。」"
+        }
+      ],
+      "chests": [
+        {
+          "id": "fs_chest_1",
+          "x": 9,
+          "y": 5,
+          "rewardType": "item",
+          "label": "霊樹の雫 x2",
+          "rewardId": "elixir",
+          "qty": 2
+        }
+      ],
+      "camps": [],
+      "enemies": []
+    },
+    "ice_cave_1": {
+      "id": "ice_cave_1",
+      "name": "氷穴 上層",
+      "typeLabel": "洞窟",
+      "safe": false,
+      "width": 16,
+      "height": 14,
+      "recLevel": 16,
+      "entry": {
+        "x": 6,
+        "y": 12
+      },
+      "rows": [
+        "################",
+        "###...###...####",
+        "##...~~##.....##",
+        "#..=.~~..=..~~.#",
+        "#.==...#.=..~~.#",
+        "#.=....#.==....#",
+        "##=..###..=..###",
+        "#..=......=....#",
+        "#~~=.##...==.#.#",
+        "#~~.=...#..=...#",
+        "##..=...#..=.=.#",
+        "#...==.....=..##",
+        "###...=....=.###",
+        "######=#########"
+      ],
+      "portals": [
+        {
+          "x": 6,
+          "y": 13,
+          "toMap": "world",
+          "toX": 55,
+          "toY": 4,
+          "label": "白霜の雪原へ出る"
+        },
+        {
+          "x": 13,
+          "y": 10,
+          "toMap": "ice_cave_2",
+          "toX": 8,
+          "toY": 10,
+          "label": "氷穴 最奥へ"
+        }
+      ],
+      "npcs": [],
+      "chests": [
+        {
+          "id": "ic1_chest_1",
+          "x": 5,
+          "y": 1,
+          "rewardType": "weapon",
+          "label": "氷晶の短剣",
+          "rewardId": "frost_dagger"
+        },
+        {
+          "id": "ic1_chest_2",
+          "x": 14,
+          "y": 5,
+          "rewardType": "item",
+          "label": "月露の大瓶 x2",
+          "rewardId": "moon_drop",
+          "qty": 2
+        },
+        {
+          "id": "ic1_chest_3",
+          "x": 10,
+          "y": 12,
+          "rewardType": "gold",
+          "label": "900 G",
+          "amount": 900
+        }
+      ],
+      "camps": [
+        {
+          "id": "ic1_camp_1",
+          "x": 1,
+          "y": 11,
+          "name": "氷穴の焚き火"
+        }
+      ],
+      "enemies": [
+        {
+          "id": "ic1_e1",
+          "x": 10,
+          "y": 2,
+          "group": "snow_wisp",
+          "label": "氷の精と白狼",
+          "roam": true
+        },
+        {
+          "id": "ic1_e2",
+          "x": 4,
+          "y": 5,
+          "group": "snow_yeti",
+          "label": "雪男と氷の精",
+          "roam": true
+        },
+        {
+          "id": "ic1_e3",
+          "x": 7,
+          "y": 9,
+          "group": "ice_mix",
+          "label": "雪男と若い氷竜",
+          "roam": true
+        },
+        {
+          "id": "ic1_e4",
+          "x": 8,
+          "y": 7,
+          "group": "snow_sentinel",
+          "label": "氷像の番兵",
+          "roam": false,
+          "strong": true
+        }
+      ]
+    },
+    "ice_cave_2": {
+      "id": "ice_cave_2",
+      "name": "氷穴 最奥",
+      "typeLabel": "洞窟",
+      "safe": false,
+      "dark": true,
+      "width": 16,
+      "height": 14,
+      "recLevel": 18,
+      "entry": {
+        "x": 8,
+        "y": 10
+      },
+      "rows": [
+        "################",
+        "#####.....######",
+        "###~~.===.~~####",
+        "##..~.=.=.~...##",
+        "#...==...==....#",
+        "#.#.=.~~~.=.#..#",
+        "#...=.~~~.=....#",
+        "##..=.....=.~~.#",
+        "#~~.===.===.~~.#",
+        "#~~..#...#.....#",
+        "##.......#....##",
+        "#...==..=.....##",
+        "###..##...##.###",
+        "################"
+      ],
+      "portals": [
+        {
+          "x": 8,
+          "y": 11,
+          "toMap": "ice_cave_1",
+          "toX": 13,
+          "toY": 9,
+          "label": "氷穴 上層へ戻る"
+        }
+      ],
+      "npcs": [],
+      "chests": [
+        {
+          "id": "ic2_chest_1",
+          "x": 2,
+          "y": 3,
+          "rewardType": "item",
+          "label": "命の若葉 x3",
+          "rewardId": "revive_leaf",
+          "qty": 3
+        },
+        {
+          "id": "ic2_chest_2",
+          "x": 13,
+          "y": 3,
+          "rewardType": "item",
+          "label": "霊樹の雫 x2",
+          "rewardId": "elixir",
+          "qty": 2
+        },
+        {
+          "id": "ic2_chest_3",
+          "x": 12,
+          "y": 10,
+          "rewardType": "gold",
+          "label": "1200 G",
+          "amount": 1200
+        }
+      ],
+      "camps": [
+        {
+          "id": "ic2_camp_1",
+          "x": 1,
+          "y": 11,
+          "name": "凍えた灯"
+        }
+      ],
+      "enemies": [
+        {
+          "id": "ic2_e1",
+          "x": 14,
+          "y": 6,
+          "group": "ice_drakes",
+          "label": "若い氷竜の群れ",
+          "roam": true
+        },
+        {
+          "id": "ic2_e2",
+          "x": 3,
+          "y": 7,
+          "group": "ice_mix",
+          "label": "雪男と若い氷竜",
+          "roam": true
+        },
+        {
+          "id": "ic2_e3",
+          "x": 7,
+          "y": 7,
+          "group": "ice_giant",
+          "label": "霜の巨人",
+          "roam": false,
+          "strong": true
+        },
+        {
+          "id": "ic2_boss",
+          "x": 7,
+          "y": 1,
+          "group": "ice_boss",
+          "label": "氷牙の竜・フロスベル",
+          "roam": false,
+          "isBoss": true,
+          "clearText": "氷牙の竜が崩れ落ちると、氷穴に張りつめていた冷気がゆるんだ。遠く南の荒野で、黒い茨のほどける音がした気がする。"
+        }
+      ]
+    },
+    "castle_1": {
+      "id": "castle_1",
+      "name": "魔王城 城門",
+      "typeLabel": "城",
+      "safe": false,
+      "width": 16,
+      "height": 14,
+      "recLevel": 21,
+      "entry": {
+        "x": 8,
+        "y": 12
+      },
+      "rows": [
+        "~~~##########~~~",
+        "~~##...#=#...##~",
+        "~##...==.==...##",
+        "##....=...=....#",
+        "#..##.=.#.=.##.#",
+        "#.#...==.==..#.#",
+        "#...#...=...#..#",
+        "##....#.=.#....#",
+        "~#....#.=.#...#~",
+        "~##.....=.....#~",
+        "~~##..#.=.#.##~~",
+        "~~~##...=...#~~~",
+        "~~~~###.=.###~~~",
+        "~~~~~~##=##~~~~~"
+      ],
+      "portals": [
+        {
+          "x": 8,
+          "y": 13,
+          "toMap": "world",
+          "toX": 53,
+          "toY": 24,
+          "label": "黄昏の荒野へ出る"
+        },
+        {
+          "x": 8,
+          "y": 1,
+          "toMap": "castle_2",
+          "toX": 7,
+          "toY": 11,
+          "label": "魔王城 玉座の間へ"
+        }
+      ],
+      "npcs": [],
+      "chests": [
+        {
+          "id": "cs1_chest_1",
+          "x": 4,
+          "y": 1,
+          "rewardType": "weapon",
+          "label": "魂喰らいの短剣",
+          "rewardId": "soul_dagger"
+        },
+        {
+          "id": "cs1_chest_2",
+          "x": 12,
+          "y": 1,
+          "rewardType": "item",
+          "label": "霊樹の雫 x3",
+          "rewardId": "elixir",
+          "qty": 3
+        },
+        {
+          "id": "cs1_chest_3",
+          "x": 13,
+          "y": 9,
+          "rewardType": "gold",
+          "label": "1500 G",
+          "amount": 1500
+        }
+      ],
+      "camps": [
+        {
+          "id": "cs1_camp_1",
+          "x": 4,
+          "y": 9,
+          "name": "城門の焚き火"
+        }
+      ],
+      "enemies": [
+        {
+          "id": "cs1_e1",
+          "x": 4,
+          "y": 3,
+          "group": "castle_guard",
+          "label": "魔像と影の騎士",
+          "roam": true
+        },
+        {
+          "id": "cs1_e2",
+          "x": 3,
+          "y": 7,
+          "group": "dusk_knights",
+          "label": "影の騎士と怨霊",
+          "roam": true
+        },
+        {
+          "id": "cs1_e3",
+          "x": 13,
+          "y": 7,
+          "group": "castle_mix",
+          "label": "魔像と怨霊と小鬼",
+          "roam": true
+        },
+        {
+          "id": "cs1_e4",
+          "x": 8,
+          "y": 5,
+          "group": "dusk_captain",
+          "label": "深淵の騎士団長",
+          "roam": false,
+          "strong": true
+        }
+      ]
+    },
+    "castle_2": {
+      "id": "castle_2",
+      "name": "魔王城 玉座の間",
+      "typeLabel": "城",
+      "safe": false,
+      "dark": true,
+      "width": 16,
+      "height": 14,
+      "recLevel": 23,
+      "entry": {
+        "x": 7,
+        "y": 11
+      },
+      "rows": [
+        "################",
+        "#####.....######",
+        "####..===..#####",
+        "###...=.=...####",
+        "##...==.==...###",
+        "#..#..=.=..#...#",
+        "#..#..=.=..#...#",
+        "#...#.=.=.#....#",
+        "##.....=......##",
+        "#..##..=..##...#",
+        "#..#...=...#...#",
+        "##....#=#....###",
+        "####...=...#####",
+        "################"
+      ],
+      "portals": [
+        {
+          "x": 7,
+          "y": 12,
+          "toMap": "castle_1",
+          "toX": 8,
+          "toY": 2,
+          "label": "魔王城 城門へ戻る"
+        }
+      ],
+      "npcs": [],
+      "chests": [
+        {
+          "id": "cs2_chest_1",
+          "x": 3,
+          "y": 3,
+          "rewardType": "item",
+          "label": "命の若葉 x3",
+          "rewardId": "revive_leaf",
+          "qty": 3
+        },
+        {
+          "id": "cs2_chest_2",
+          "x": 11,
+          "y": 3,
+          "rewardType": "item",
+          "label": "月露の大瓶 x3",
+          "rewardId": "moon_drop",
+          "qty": 3
+        },
+        {
+          "id": "cs2_chest_3",
+          "x": 13,
+          "y": 8,
+          "rewardType": "gold",
+          "label": "2000 G",
+          "amount": 2000
+        }
+      ],
+      "camps": [
+        {
+          "id": "cs2_camp_1",
+          "x": 2,
+          "y": 10,
+          "name": "最後の灯"
+        }
+      ],
+      "enemies": [
+        {
+          "id": "cs2_e1",
+          "x": 2,
+          "y": 6,
+          "group": "castle_mix",
+          "label": "魔像と怨霊と小鬼",
+          "roam": true
+        },
+        {
+          "id": "cs2_e2",
+          "x": 13,
+          "y": 6,
+          "group": "castle_guard",
+          "label": "魔像と影の騎士",
+          "roam": true
+        },
+        {
+          "id": "cs2_e3",
+          "x": 7,
+          "y": 5,
+          "group": "castle_dragon",
+          "label": "屍竜",
+          "roam": false,
+          "strong": true
+        },
+        {
+          "id": "cs2_boss",
+          "x": 7,
+          "y": 1,
+          "group": "castle_boss",
+          "label": "魔王ノクス",
+          "roam": false,
+          "isBoss": true,
+          "ending": true,
+          "clearText": "魔王ノクスが崩れ落ち、城を覆っていた黄昏が晴れていく。長い旅は、ここでひとつの終わりを迎えた。"
+        }
+      ]
     }
   };
-
   // 戦闘・成長の決まった数値（ゲーム本体と図鑑の両方がここを読む）
   const RULES = {
     favMult: 1.25,          // 得意武器の威力と、壊したときの強化の倍率
@@ -1916,10 +2998,28 @@
     { visit: 'sea_cave_1', text: '海岸の南西にある潮騒の洞窟へ' },
     { visit: 'sea_cave_2', text: '洞窟の奥、灯りの届かない深淵へ' },
     { boss: 'sc2_boss', text: '深淵にいる大鋏の主を倒そう' },
+    { zone: 'snow', text: '山道の東、吹雪のやんだ峠を越えて雪原へ' },
+    { visit: 'snow_town', text: '雪原にある雪の村リーヴェへ' },
+    { visit: 'ice_cave_1', text: '雪原の北東にある氷穴へ' },
+    { visit: 'ice_cave_2', text: '氷穴の奥、凍てついた最奥へ' },
+    { boss: 'ic2_boss', text: '氷穴の最奥にいる氷牙の竜を倒そう' },
+    { zone: 'dusk', text: '雪原の南、黒い茨の門を抜けて黄昏の荒野へ' },
+    { visit: 'castle_1', text: '荒野の南東にそびえる魔王城へ' },
+    { visit: 'castle_2', text: '魔王城の奥、玉座の間へ' },
+    { boss: 'cs2_boss', text: '玉座の間にいる魔王ノクスを倒そう' },
     { text: '武器を壊して、上位の記憶を集めよう' }
   ];
 
+  // 地上の地図のその位置の地方（zoneRows の文字と zones の code で決める）。地方の無い地図は null
+  function zoneAt(map, x, y) {
+    if (!map || !map.zones || !map.zoneRows) return null;
+    const row = map.zoneRows[y];
+    const code = row && row[x];
+    return (code && map.zones.find((z) => z.code === code)) || null;
+  }
+
   window.GameData = {
+    zoneAt,
     RULES,
     OBJECTIVES,
     KIND_LABELS,

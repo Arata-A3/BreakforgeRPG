@@ -1435,3 +1435,31 @@ button.tile { border: none; }
 /* 宿屋に泊まったあとの効き目の残り */
 .inn-badge { font-size: 11px; font-weight: 700; color: var(--accent); border: 1px solid var(--accent); border-radius: 999px; padding: 1px 8px; white-space: nowrap; align-self: flex-end; }
 .inn-badge[hidden] { display: none; }
+
+/* 雪原・荒野・氷穴・魔王城のマス。絵（js/sprites.js）がまだ無い間は、この色で見分ける */
+.tile.ts-snow:not(.chip-bg), .tile.ts-snowtown:not(.chip-bg) { background: #a3b7c0; color: #2d4450; }
+.tile.ts-snow.road:not(.chip-bg), .tile.ts-snowtown.road:not(.chip-bg) { background: #8b8c84; }
+.tile.ts-snow.wall:not(.chip-bg), .tile.ts-snowtown.wall:not(.chip-bg) { background: #5b6d78; color: #d8e6ec; }
+.tile.ts-snow.tree:not(.chip-bg), .tile.ts-snowtown.tree:not(.chip-bg) { background: #3c675b; color: #d8f2e8; }
+.tile.ts-snow.water:not(.chip-bg), .tile.ts-snowtown.water:not(.chip-bg) { background: #5b8db2; color: #e6f3ff; }
+.tile.ts-ice:not(.chip-bg) { background: #6f93a6; color: #e6f3ff; }
+.tile.ts-ice.wall:not(.chip-bg) { background: #2b4655; color: #a9cde0; }
+.tile.ts-ice.water:not(.chip-bg) { background: #3d6f95; }
+.tile.ts-dusk:not(.chip-bg) { background: #43384a; color: #d9c6e6; }
+.tile.ts-dusk.road:not(.chip-bg) { background: #5d4838; }
+.tile.ts-dusk.wall:not(.chip-bg) { background: #231c27; color: #9a86a8; }
+.tile.ts-dusk.tree:not(.chip-bg) { background: #302a2c; color: #a89a90; }
+.tile.ts-dusk.water:not(.chip-bg) { background: #2a2144; color: #b49cff; }
+.tile.ts-castle:not(.chip-bg) { background: #3b3646; color: #d9c6e6; }
+.tile.ts-castle.road:not(.chip-bg) { background: #6a2f3a; }
+.tile.ts-castle.wall:not(.chip-bg) { background: #1c1922; color: #8c7f9a; }
+.tile.ts-castle.water:not(.chip-bg) { background: #24183a; color: #b49cff; }
+.wm.ts-snow.floor { background: #a3b7c0; } .wm.ts-snow.road { background: #8b8c84; } .wm.ts-snow.wall { background: #5b6d78; }
+.wm.ts-snow.tree { background: #3c675b; } .wm.ts-snow.water { background: #5b8db2; }
+.wm.ts-dusk.floor { background: #43384a; } .wm.ts-dusk.road { background: #5d4838; } .wm.ts-dusk.wall { background: #231c27; }
+.wm.ts-dusk.tree { background: #302a2c; } .wm.ts-dusk.water { background: #2a2144; }
+
+/* 旅の終わり */
+.ending-title { text-align: center; font-size: 20px; font-weight: 700; letter-spacing: 0.1em; color: var(--accent); margin: 6px 0 12px; }
+.ending-text p { line-height: 1.9; margin: 0 0 10px; }
+.ending-party { display: grid; gap: 6px; margin: 8px 0; }
