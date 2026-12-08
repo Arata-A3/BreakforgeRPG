@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '0.25';
+  const APP_VERSION = '0.26';
   const SAVE_VERSION = 2;
 
   const {
@@ -548,12 +548,12 @@
     const map = MAPS[game.pos.mapId];
     const nx = game.pos.x + dx;
     const ny = game.pos.y + dy;
-    if (nx < 0 || nx >= map.width || ny < 0 || ny >= map.height) return;
+    if (nx < 0 || nx >= map.width || ny < 0 || ny >= map.height) { bumpAndRender(dx, dy); return; }
 
     const tileCh = map.rows[ny][nx];
     if (!isWalkableTile(tileCh)) {
       addExploreLog('その先は進めそうにない。', 'muted');
-      renderExplore();
+      bumpAndRender(dx, dy);
       return;
     }
 
@@ -561,7 +561,7 @@
     const targetEnt = findEntityAt(map, nx, ny);
     if (targetEnt && (targetEnt.kind === 'gate' || (targetEnt.kind === 'portal' && !isPortalOpen(targetEnt.data)))) {
       addExploreLog(targetEnt.data.lockedText || '先へは進めないようだ。', 'muted');
-      renderExplore();
+      bumpAndRender(dx, dy);
       return;
     }
     if (targetEnt && targetEnt.kind === 'npc') {
@@ -2058,7 +2058,7 @@
     let entHtml = '';
     if (isHero) {
       const chip = chipHtml('hero');
-      entHtml = `<span class="tile-entity${chip ? ' has-chip' : ''}">${chip || iconSvg('hero')}</span>`;
+      entHtml = `<span class="tile-entity hero-ent${chip ? ' has-chip' : ''}">${chip || iconSvg('hero')}</span>`;
     } else if (ent) {
       let eCls = 'ent-npc';
       let eIcon = 'npc';
@@ -2096,24 +2096,91 @@
     return (Math.max(1, n) * PIXEL_STEP) / dpr;
   }
 
-  function snapMapTiles() {
+  // 地図の窓（#map-grid）の大きさを決める。CSS が決める本来のマスの大きさを測り、ドットがそろう大きさにする。
+  // 窓は 9x7 マス分で、中の層（.map-layer）は外側 1 マスずつ広い 11x9 マス。層をずらして歩く動きを見せる
+  let mapTile = 0;
+  let mapTileKey = '';
+  function snapMapTiles(force = false) {
     const grid = $('map-grid');
-    if (!grid || !document.documentElement.classList.contains('has-chips')) return;
-    ['--tile', 'grid-template-columns', 'grid-template-rows', 'width', 'max-width'].forEach((k) => grid.style.removeProperty(k));
-    const first = grid.querySelector('.tile');
-    if (!first) return;
-    const natural = first.getBoundingClientRect().width;
-    if (!natural) return;
-    // 少し大きくするだけで済むとき（地図全体で 12px まで）は切り上げ、それ以外は切り下げる
-    const up = snapCell(natural, 'round');
-    const t = up > natural && (up - natural) * 9 > 12 ? snapCell(natural) : up;
-    grid.style.setProperty('--tile', t + 'px');
-    grid.style.setProperty('grid-template-columns', `repeat(9, ${t}px)`);
-    grid.style.setProperty('grid-template-rows', `repeat(7, ${t}px)`);
-    grid.style.setProperty('width', 'auto');
+    if (!grid) return;
+    const dpr = window.devicePixelRatio || 1;
+    const key = `${window.innerWidth}x${window.innerHeight}@${dpr}`;
+    if (force || !mapTile || key !== mapTileKey) {
+      ['--tile', 'width', 'height', 'max-width'].forEach((k) => grid.style.removeProperty(k));
+      grid.classList.remove('layered');
+      const cs = getComputedStyle(grid);
+      const padL = parseFloat(cs.paddingLeft) || 0;
+      const padR = parseFloat(cs.paddingRight) || 0;
+      const gap = parseFloat(cs.columnGap) || 0;
+      const natural = (grid.clientWidth - padL - padR - gap * 8) / 9;
+      if (!natural || natural < 4) return;
+      if (document.documentElement.classList.contains('has-chips')) {
+        // 少し大きくするだけで済むとき（地図全体で 12px まで）は切り上げ、それ以外は切り下げる
+        const up = snapCell(natural, 'round');
+        mapTile = up > natural && (up - natural) * 9 > 12 ? snapCell(natural) : up;
+      } else {
+        mapTile = Math.floor(natural);
+      }
+      mapTileKey = key;
+    }
+    // 窓の内側の余白は 0 にする（余白があると、外側のマスがそこから見えてしまう）
+    grid.classList.add('layered');
+    const cs = getComputedStyle(grid);
+    const frameX = (parseFloat(cs.borderLeftWidth) || 0) + (parseFloat(cs.borderRightWidth) || 0);
+    const frameY = (parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.borderBottomWidth) || 0);
+    grid.style.setProperty('--tile', mapTile + 'px');
+    grid.style.setProperty('width', (mapTile * 9 + frameX) + 'px');
+    grid.style.setProperty('height', (mapTile * 7 + frameY) + 'px');
     grid.style.setProperty('max-width', 'none');
   }
-  window.addEventListener('resize', () => { if (game && !battle) snapMapTiles(); });
+
+  // 1 歩進んだら、層と主人公を 1 マス前の位置から今の位置へ滑らせる
+  const STEP_MS = 130;
+  let lastView = null;
+  const reduceMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function animateMapStep(mapId, startX, startY) {
+    const prev = lastView;
+    lastView = { mapId, startX, startY, x: game.pos.x, y: game.pos.y };
+    const layer = $('map-grid').querySelector('.map-layer');
+    if (!layer) return;
+    if (pendingBump) {
+      const hero = layer.querySelector('.hero-ent');
+      if (hero && !reduceMotion()) {
+        hero.style.setProperty('--bx', pendingBump.dx * mapTile * 0.3 + 'px');
+        hero.style.setProperty('--by', pendingBump.dy * mapTile * 0.3 + 'px');
+        hero.classList.add('bump');
+      }
+      pendingBump = null;
+    }
+    if (!prev || prev.mapId !== mapId || reduceMotion()) return;
+    const dx = game.pos.x - prev.x;
+    const dy = game.pos.y - prev.y;
+    if (Math.abs(dx) + Math.abs(dy) !== 1) return;
+    const hero = layer.querySelector('.hero-ent');
+    const t = mapTile;
+    layer.style.transition = 'none';
+    layer.style.transform = `translate(${(startX - prev.startX) * t}px, ${(startY - prev.startY) * t}px)`;
+    if (hero) {
+      hero.style.transition = 'none';
+      hero.style.transform = `translate(${-dx * t}px, ${-dy * t}px)`;
+    }
+    void layer.offsetWidth;
+    layer.style.transition = `transform ${STEP_MS}ms linear`;
+    layer.style.transform = '';
+    if (hero) {
+      hero.style.transition = `transform ${STEP_MS}ms linear`;
+      hero.style.transform = '';
+    }
+  }
+
+  // 進めない向きに押したとき、主人公が少し前に出て戻る（ぶつかった感じ）
+  let pendingBump = null;
+  function bumpAndRender(dx, dy) {
+    pendingBump = { dx, dy };
+    renderExplore();
+  }
+
+  window.addEventListener('resize', () => { if (game && !battle) snapMapTiles(true); });
 
   function renderExplore() {
     renderHeader();
@@ -2160,17 +2227,25 @@
       }
     }
 
+    // 見えている 9x7 の外側にも 1 マスずつ描いておく（歩くときに滑らせて見せるため。ふだんは枠の外に隠れる）
     let gridHtml = '';
-    for (let vy = 0; vy < vh; vy++) {
-      for (let vx = 0; vx < vw; vx++) {
+    for (let vy = -1; vy <= vh; vy++) {
+      for (let vx = -1; vx <= vw; vx++) {
         const mx = startX + vx;
         const my = startY + vy;
-        if (mx >= map.width || my >= map.height) {
-          gridHtml += '<div class="tile fog"></div>';
+        if (mx < 0 || my < 0 || mx >= map.width || my >= map.height) {
+          gridHtml += '<div class="tile fog" aria-hidden="true"></div>';
           continue;
         }
         const key = `${mx},${my}`;
         const isRev = revealedSet.has(key);
+        const outer = vx < 0 || vy < 0 || vx >= vw || vy >= vh;
+        if (outer) {
+          if (!isRev) { gridHtml += '<div class="tile fog" aria-hidden="true"></div>'; continue; }
+          const o = tileParts(map, mx, my);
+          gridHtml += `<div class="tile ${o.tileCls}" style="${o.tileStyle}" aria-hidden="true">${o.entHtml || o.terrainIcon}</div>`;
+          continue;
+        }
         const qm = key === mkTile ? mkHtml : '';
         if (!isRev) {
           gridHtml += `<div class="tile fog" aria-hidden="true">${qm}</div>`;
@@ -2194,8 +2269,9 @@
         }
       }
     }
-    $('map-grid').innerHTML = gridHtml;
+    $('map-grid').innerHTML = `<div class="map-layer">${gridHtml}</div>`;
     snapMapTiles();
+    animateMapStep(map.id, startX, startY);
 
     renderPartyStrip($('explore-party'));
 
