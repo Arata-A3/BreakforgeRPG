@@ -216,7 +216,7 @@ LAYOUTS = {
 # 出口（portals）と門（gates）は world.py の POI / GATES から決まる
 WORLD_PLACES = {
     # 人
-    'join_lila': (25, 21), 'forest_peddler': (32, 18), 'dusk_smith': (49, 17),
+    'join_lila': (25, 21), 'forest_peddler': (32, 18), 'dusk_smith': (49, 17), 'dusk_pilgrim': (46, 17),
     # 宝箱
     'm_chest_1': (16, 27), 'm_chest_2': (2, 17), 'm_chest_3': (14, 15),
     'f_chest_1': (23, 27), 'f_chest_2': (36, 27), 'f_chest_3': (25, 16),

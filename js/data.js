@@ -1229,6 +1229,15 @@
             "revive_leaf"
           ],
           "text": "「こんな荒野まで来るとはな。魔王の城へ行くなら、壊しがいのある得物を持っていけ。」"
+        },
+        {
+          "id": "dusk_pilgrim",
+          "x": 46,
+          "y": 17,
+          "name": "荒野の巡礼者",
+          "icon": "npc",
+          "kind": "talk",
+          "text": "「魔王の城を見に来たのか。ここでは誰もが、何かを失って立っている。……頼みを聞いてくれるなら、礼はしよう。」"
         }
       ],
       "chests": [
@@ -2981,6 +2990,41 @@
     innRewardMult: 1.5      // 宿屋の効果: 経験値とお金の倍率
   };
 
+  // サブクエスト: 町の人（giver）から受けて、達成したらその人に報告すると、ごほうびをもらえる
+  // goal.kind: defeat = 受けたあとに、その印の魔物を倒す / chests = その宝箱を開ける（受ける前に開けた分も数える）
+  const QUESTS = [
+    { id: 'q_goblins', giver: 'village_chief', title: 'ゴブリンの群れを追い払え', text: '草原の北東に居座るゴブリンの群れを倒してほしい。',
+      goal: { kind: 'defeat', targets: [{ mapId: 'world', id: 'm_e3' }] }, reward: { gold: 150, item: 'hi_potion', qty: 2 } },
+    { id: 'q_meadow_chests', giver: 'village_chief', title: '草原の忘れ物', text: '草原に、旅人が置いていった宝箱が3つあるらしい。全部見つけてきておくれ。',
+      goal: { kind: 'chests', targets: [{ mapId: 'world', id: 'm_chest_1' }, { mapId: 'world', id: 'm_chest_2' }, { mapId: 'world', id: 'm_chest_3' }] }, reward: { weapon: 'iron_sword' } },
+    { id: 'q_forest_guard', giver: 'village_chief', title: '森の重装隊', text: '霧の深森で、重装のゴブリン隊が道をふさいでいる。蹴散らしてくれんか。',
+      goal: { kind: 'defeat', targets: [{ mapId: 'world', id: 'f_e3' }] }, reward: { gold: 300, item: 'revive_leaf', qty: 1 } },
+    { id: 'q_lizards', giver: 'garna_foreman', title: '岩肌トカゲの駆除', text: '山道の北に、岩肌トカゲのつがいが巣を作った。運び屋が通れなくて困っとる。',
+      goal: { kind: 'defeat', targets: [{ mapId: 'world', id: 'mt_e3' }] }, reward: { gold: 500 } },
+    { id: 'q_mine_chests', giver: 'garna_foreman', title: '坑道の置き荷', text: '古坑道の上層に、逃げるときに置いてきた荷が3つある。拾ってきてくれ。',
+      goal: { kind: 'chests', targets: [{ mapId: 'mine_b1', id: 'b1_chest_1' }, { mapId: 'mine_b1', id: 'b1_chest_2' }, { mapId: 'mine_b1', id: 'b1_chest_3' }] }, reward: { gold: 200, item: 'mana_drop', qty: 3 } },
+    { id: 'q_golem', giver: 'garna_smith', title: '鉱石ゴーレムの鉱石', text: '坑道の最深部をうろつく鉱石ゴーレム。あれを倒せば、いい鉱石が手に入るんだがな。',
+      goal: { kind: 'defeat', targets: [{ mapId: 'mine_b2', id: 'b2_e3' }] }, reward: { weapon: 'starsteel_spear' } },
+    { id: 'q_shells', giver: 'sail_harbormaster', title: '浜の貝殻騎士', text: '海岸の浜に、貝殻の騎士たちが居座っているの。漁師が網を干せなくて困ってるわ。',
+      goal: { kind: 'defeat', targets: [{ mapId: 'world', id: 'c_e3' }] }, reward: { gold: 800 } },
+    { id: 'q_sea_chests', giver: 'sail_harbormaster', title: '流れ着いた積み荷', text: '潮騒の洞窟の浅瀬に、沈んだ船の積み荷が流れ着いているはず。3つ全部、回収してきて。',
+      goal: { kind: 'chests', targets: [{ mapId: 'sea_cave_1', id: 'sc1_chest_1' }, { mapId: 'sea_cave_1', id: 'sc1_chest_2' }, { mapId: 'sea_cave_1', id: 'sc1_chest_3' }] }, reward: { item: 'hi_potion', qty: 3 } },
+    { id: 'q_eel', giver: 'sail_fisher', title: '深みの大ウツボ', text: '洞窟の深淵に、とんでもない大ウツボがおる。あいつを仕留めたら、わしの弓をやろう。',
+      goal: { kind: 'defeat', targets: [{ mapId: 'sea_cave_2', id: 'sc2_e3' }] }, reward: { weapon: 'harpoon_bow' } },
+    { id: 'q_sentinel', giver: 'frost_elder', title: '氷像の番兵', text: '雪原の北に、氷像の番兵が立っておる。村の狩人が近づけんのじゃ。',
+      goal: { kind: 'defeat', targets: [{ mapId: 'world', id: 'sn_e3' }] }, reward: { gold: 1200 } },
+    { id: 'q_snow_chests', giver: 'frost_elder', title: '雪に埋もれた箱', text: '雪原と氷穴に、吹雪で失くした村の箱がある。見つけてきてくれんか。',
+      goal: { kind: 'chests', targets: [{ mapId: 'world', id: 'sn_chest_1' }, { mapId: 'world', id: 'sn_chest_2' }, { mapId: 'ice_cave_1', id: 'ic1_chest_2' }] }, reward: { item: 'elixir', qty: 2 } },
+    { id: 'q_giant', giver: 'frost_hunter', title: '霜の巨人', text: '氷穴の最奥に、霜の巨人がいる。倒せたら、とっておきの杖をあげる。',
+      goal: { kind: 'defeat', targets: [{ mapId: 'ice_cave_2', id: 'ic2_e3' }] }, reward: { weapon: 'aurora_staff' } },
+    { id: 'q_captain', giver: 'dusk_pilgrim', title: '深淵の騎士団長', text: '荒野の南を、深淵の騎士団長が見回っている。あれを倒してくれ。',
+      goal: { kind: 'defeat', targets: [{ mapId: 'world', id: 'dk_e3' }] }, reward: { gold: 2500 } },
+    { id: 'q_castle_chests', giver: 'dusk_pilgrim', title: '城の宝物', text: '荒野と魔王城の城門に、奪われた宝がある。取り返してきてほしい。',
+      goal: { kind: 'chests', targets: [{ mapId: 'world', id: 'dk_chest_1' }, { mapId: 'castle_1', id: 'cs1_chest_2' }, { mapId: 'castle_1', id: 'cs1_chest_3' }] }, reward: { item: 'elixir', qty: 3 } },
+    { id: 'q_dragon', giver: 'dusk_pilgrim', title: '玉座の屍竜', text: '玉座の間には、屍竜が眠っている。……あれを鎮めてくれたら、この斧を託そう。',
+      goal: { kind: 'defeat', targets: [{ mapId: 'castle_2', id: 'cs2_e3' }] }, reward: { weapon: 'ruin_axe' } }
+  ];
+
   // 次の目的: 上から順に見て、まだ満たしていない最初のものを出す
   // visit: その場所に入ったことがあるか / boss: その印のボスを倒したか
   const OBJECTIVES = [
@@ -3022,6 +3066,7 @@
     zoneAt,
     RULES,
     OBJECTIVES,
+    QUESTS,
     KIND_LABELS,
     WEAPONS,
     ITEMS,
