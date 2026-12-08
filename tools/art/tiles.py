@@ -15,16 +15,17 @@ N = 16
 
 
 class Pic:
-    def __init__(self, base=None):
-        self.im = Image.new('RGBA', (N, N), (0, 0, 0, 0) if base is None else base + (255,))
+    def __init__(self, base=None, size=N):
+        self.n = size
+        self.im = Image.new('RGBA', (size, size), (0, 0, 0, 0) if base is None else base + (255,))
 
     def px(self, x, y, c):
-        if 0 <= x < N and 0 <= y < N:
-            self.im.putpixel((x % N, y % N), c + (255,) if len(c) == 3 else c)
+        if 0 <= x < self.n and 0 <= y < self.n:
+            self.im.putpixel((x % self.n, y % self.n), c + (255,) if len(c) == 3 else c)
 
     def wpx(self, x, y, c):
         """端でつながる（地面の模様用）"""
-        self.im.putpixel((x % N, y % N), c + (255,))
+        self.im.putpixel((x % self.n, y % self.n), c + (255,))
 
     def rect(self, x, y, w, h, c):
         for yy in range(y, y + h):
@@ -38,8 +39,8 @@ class Pic:
         self.rect(x, y, 1, h, c)
 
     def disc(self, cx, cy, r, c):
-        for y in range(N):
-            for x in range(N):
+        for y in range(self.n):
+            for x in range(self.n):
                 if (x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2 <= r * r:
                     self.px(x, y, c)
 
@@ -49,13 +50,13 @@ class Pic:
     def outline(self, c):
         """透明でないマスの外側を 1 ドットの縁で囲む（印用）"""
         src = self.im.copy()
-        for y in range(N):
-            for x in range(N):
-                if src.getpixel((x, y))[3]:
+        for y in range(self.n):
+            for x in range(self.n):
+                if src.getpixel((x, y))[3] >= 200:
                     continue
                 for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
                     nx, ny = x + dx, y + dy
-                    if 0 <= nx < N and 0 <= ny < N and src.getpixel((nx, ny))[3]:
+                    if 0 <= nx < self.n and 0 <= ny < self.n and src.getpixel((nx, ny))[3] >= 200:
                         self.px(x, y, c)
                         break
 
@@ -774,11 +775,302 @@ PEOPLE = {
 }
 
 
+# ---------- 細かい小物（32x32 ドット。宝箱・焚き火・入口・門など） ----------
+M = 32
+INK = (38, 26, 34)
+
+
+def P32():
+    return Pic(size=M)
+
+
+def blend(p, x, y, c, a):
+    """半透明に重ねる（光や影）"""
+    if not (0 <= x < M and 0 <= y < M):
+        return
+    r, g, b, al = p.im.getpixel((x, y))
+    if al == 0:
+        p.im.putpixel((x, y), c + (int(255 * a),))
+        return
+    p.im.putpixel((x, y), (int(r + (c[0] - r) * a), int(g + (c[1] - g) * a), int(b + (c[2] - b) * a), al))
+
+
+def ell(p, cx, cy, rx, ry, c, a=None):
+    for y in range(M):
+        for x in range(M):
+            if ((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2 <= 1:
+                if a is None:
+                    p.px(x, y, c)
+                else:
+                    blend(p, x, y, c, a)
+
+
+def ball(p, cx, cy, r, mid, light, dark):
+    """左上から光の当たる丸い岩・石"""
+    for y in range(M):
+        for x in range(M):
+            dx, dy = x + 0.5 - cx, y + 0.5 - cy
+            if dx * dx + dy * dy <= r * r:
+                k = (dx + dy) / r
+                p.px(x, y, light if k < -0.55 else dark if k > 0.45 else mid)
+
+
+def ground_shadow(p, cx, cy, rx, ry):
+    ell(p, cx, cy, rx, ry, (20, 16, 30), 0.28)
+
+
+def chest32():
+    p = P32()
+    ground_shadow(p, 16, 28, 13, 3)
+    lid, lid_d, body_c, body_d = (214, 138, 66), (170, 100, 46), (186, 112, 52), (132, 76, 36)
+    gold, gold_l, gold_d = (240, 190, 70), (255, 234, 150), (186, 132, 40)
+    # ふた（上が丸い）
+    for y, (x0, x1) in zip(range(7, 15), [(8, 23), (6, 25), (5, 26), (4, 27), (4, 27), (4, 27), (4, 27), (4, 27)]):
+        p.hline(x0, y, x1 - x0 + 1, lid if y < 11 else lid_d)
+    p.hline(8, 8, 12, lighten(lid, 0.3))
+    p.rect(4, 15, 24, 2, gold_d)
+    p.hline(4, 15, 24, gold)
+    # 箱
+    p.rect(4, 17, 24, 10, body_c)
+    for y in (20, 23):
+        p.hline(5, y, 22, body_d)
+    p.rect(4, 25, 24, 2, body_d)
+    # 金具
+    for x in (7, 23):
+        p.rect(x, 7 if x == 7 else 7, 2, 20, gold)
+        p.vline(x, 8, 18, gold_l)
+        p.vline(x + 1, 8, 18, gold_d)
+    p.rect(13, 13, 6, 7, gold)
+    p.hline(13, 13, 6, gold_l)
+    p.rect(15, 16, 2, 2, INK)
+    p.px(15, 18, INK)
+    p.outline(INK)
+    return p
+
+
+def campfire32():
+    p = P32()
+    ell(p, 16, 22, 14, 8, (255, 160, 60), 0.18)          # ほのかな光
+    for cx in (6, 10, 16, 22, 26):                        # 石の輪
+        ball(p, cx, 26 - (2 if cx in (10, 22) else 0) - (3 if cx == 16 else 0) + 3, 2.6, (128, 120, 120), (172, 166, 164), (86, 80, 84))
+    for i in range(13):                                    # 交差した薪
+        p.rect(8 + i, 24 - i // 3, 2, 2, (128, 80, 46))
+        p.rect(22 - i, 24 - i // 3, 2, 2, (150, 96, 54))
+    flames = [((232, 80, 40), [(16, 4), (11, 12), (9, 20), (23, 20), (21, 12)]),
+              ((255, 146, 48), [(16, 8), (13, 14), (12, 20), (20, 20), (19, 14)]),
+              ((255, 222, 104), [(16, 12), (14, 17), (14, 21), (18, 21), (18, 17)])]
+    for col, pts in flames:
+        top = pts[0][1]
+        for y in range(top, 22):
+            t = (y - top) / max(1, 21 - top)
+            half = int(1 + t ** 0.7 * ((pts[2][0] - pts[3][0]) * -0.5))
+            p.hline(16 - half, y, half * 2, col)
+    p.px(16, 15, (255, 250, 220))
+    p.px(16, 16, (255, 250, 220))
+    for x, y in ((10, 6), (22, 8), (19, 3)):
+        p.px(x, y, (255, 200, 90))
+    p.outline(INK)
+    return p
+
+
+def village_gate32():
+    p = P32()
+    ground_shadow(p, 16, 29, 14, 2)
+    wood, wood_l, wood_d = (164, 108, 62), (204, 148, 92), (110, 70, 40)
+    roof, roof_l, roof_d = (190, 70, 56), (230, 110, 86), (136, 44, 38)
+    for x in (5, 24):                                     # 柱
+        p.rect(x, 9, 4, 20, wood)
+        p.vline(x, 9, 20, wood_l)
+        p.vline(x + 3, 9, 20, wood_d)
+    p.rect(3, 9, 26, 3, wood)                             # 梁
+    p.hline(3, 9, 26, wood_l)
+    p.hline(3, 11, 26, wood_d)
+    for y in range(1, 9):                                 # 屋根
+        w = 4 + (y - 1) * 2
+        p.hline(16 - w // 2 - 2, y, w + 4, roof)
+        p.px(16 - w // 2 - 2, y, roof_l)
+        p.px(16 + w // 2 + 1, y, roof_d)
+    for y in (3, 5, 7):
+        p.hline(16 - (y + 2), y, 2 * (y + 2), roof_d)
+    p.rect(11, 13, 10, 6, (226, 196, 140))                # 看板
+    p.hline(11, 13, 10, (246, 224, 176))
+    p.vline(13, 12, 1, wood_d)
+    p.vline(18, 12, 1, wood_d)
+    p.hline(13, 15, 6, (150, 104, 60))
+    p.hline(13, 17, 4, (150, 104, 60))
+    p.outline(INK)
+    return p
+
+
+def cave32():
+    p = P32()
+    ball(p, 16, 22, 15, (138, 122, 108), (176, 160, 142), (98, 84, 76))
+    ell(p, 16, 25, 8.5, 9, (18, 12, 20))
+    ell(p, 16, 27, 6, 6, (6, 4, 10))
+    for cx, cy, r in ((5, 27, 3.5), (27, 27, 3.5), (9, 12, 2.5), (24, 13, 2.2)):
+        ball(p, cx, cy, r, (124, 110, 98), (168, 152, 136), (86, 74, 68))
+    p.rect(0, 30, M, 2, (0, 0, 0, 0))
+    p.outline(INK)
+    return p
+
+
+def shrine32():
+    p = P32()
+    ground_shadow(p, 16, 29, 14, 2)
+    st, st_l, st_d, moss = (170, 176, 160), (206, 212, 196), (118, 124, 112), (96, 150, 90)
+    for x in (5, 23):
+        p.rect(x, 8, 5, 21, st)
+        p.vline(x, 8, 21, st_l)
+        p.vline(x + 4, 8, 21, st_d)
+        for y in (12, 18, 24):
+            p.hline(x, y, 5, st_d)
+    p.rect(2, 4, 28, 4, st)
+    p.hline(2, 4, 28, st_l)
+    p.hline(2, 7, 28, st_d)
+    p.rect(10, 9, 13, 20, (34, 46, 40))
+    p.rect(12, 11, 9, 18, (20, 28, 26))
+    for x, y in ((3, 4), (4, 4), (8, 5), (25, 4), (26, 5), (6, 14), (24, 20), (9, 27)):
+        p.px(x, y, moss)
+    p.outline(INK)
+    return p
+
+
+def stairs32(down):
+    p = P32()
+    p.rect(3, 3, 26, 26, (92, 86, 104))
+    p.hline(3, 3, 26, (130, 124, 140))
+    for i in range(5):
+        k = i / 4
+        c = darken((214, 206, 218), 0.75 * (k if down else 1 - k))
+        y = 6 + i * 4
+        inset = i if down else 4 - i
+        p.rect(6 + inset, y, 20 - inset * 2, 3, c)
+        p.hline(6 + inset, y, 20 - inset * 2, lighten(c, 0.25))
+    p.outline(INK)
+    return p
+
+
+def sign32():
+    p = P32()
+    ground_shadow(p, 16, 29, 7, 2)
+    p.rect(14, 12, 4, 17, (132, 88, 52))
+    p.vline(14, 12, 17, (170, 120, 76))
+    board, board_l, board_d = (220, 176, 108), (244, 210, 150), (170, 124, 70)
+    p.rect(3, 5, 22, 8, board)
+    p.hline(3, 5, 22, board_l)
+    p.hline(3, 12, 22, board_d)
+    for i in range(4):                                     # 矢印の先
+        p.vline(25 + i, 5 + i, 8 - 2 * i, board if i < 3 else board_d)
+    for x in (6, 21):
+        p.px(x, 8, (90, 60, 40))
+    p.hline(8, 8, 10, board_d)
+    p.hline(8, 10, 7, board_d)
+    for x, y in ((11, 28), (12, 27), (19, 28), (20, 27)):
+        p.px(x, y, (90, 150, 70))
+    p.outline(INK)
+    return p
+
+
+def stone_gate32():
+    p = P32()
+    ground_shadow(p, 16, 29, 14, 2)
+    st, st_l, st_d = (150, 146, 140), (192, 188, 180), (100, 96, 92)
+    p.rect(3, 6, 26, 23, st)
+    p.hline(3, 6, 26, st_l)
+    for y in range(4):
+        p.hline(5 + y, 5 - y, 22 - 2 * y, st)
+    p.rect(8, 10, 16, 19, (96, 90, 92))
+    p.vline(16, 10, 19, (60, 56, 60))
+    ell(p, 16, 18, 4, 4, (170, 150, 90))
+    ell(p, 16, 18, 2.4, 2.4, (120, 96, 50))
+    for y in (14, 22):
+        p.hline(3, y, 5, st_d)
+        p.hline(24, y, 5, st_d)
+    p.outline(INK)
+    return p
+
+
+def rockfall32():
+    p = P32()
+    ground_shadow(p, 16, 28, 15, 3)
+    for cx, cy, r in ((9, 22, 7), (22, 22, 7.5), (15, 13, 6.5), (25, 13, 3.5), (5, 14, 3)):
+        ball(p, cx, cy, r, (140, 124, 110), (184, 168, 150), (96, 84, 76))
+    p.outline(INK)
+    return p
+
+
+def snow_pass32():
+    p = P32()
+    for cx, cy, r in ((9, 22, 8), (23, 22, 8), (16, 13, 7.5)):
+        ball(p, cx, cy, r, (222, 234, 246), (252, 254, 255), (176, 196, 220))
+    for x, y in ((3, 4), (27, 6), (12, 2), (21, 2), (6, 9)):
+        p.px(x, y, (255, 255, 255))
+        p.px(x + 1, y + 1, (200, 220, 240))
+    p.outline((62, 84, 118))
+    return p
+
+
+def thorn_gate32():
+    p = stone_gate32()
+    vine = (36, 24, 34)
+    for i in range(24):
+        x = 4 + i
+        y = 9 + int(3 * ((i * 7) % 5) / 4)
+        p.px(x, y, vine)
+        p.px(x, 26 - (i * 3) % 5, vine)
+    for x, y in ((8, 14), (9, 15), (10, 16), (22, 13), (21, 14), (20, 15), (12, 22), (19, 21)):
+        p.px(x, y, vine)
+    for x, y in ((7, 10), (24, 11), (13, 25), (20, 24), (16, 9)):
+        p.px(x, y, (200, 50, 80))
+    return p
+
+
+def castle_gate32():
+    p = P32()
+    ground_shadow(p, 16, 30, 15, 2)
+    wall, wall_l, wall_d = (78, 68, 98), (106, 94, 128), (52, 44, 68)
+    for x in (2, 23):                                     # 塔
+        p.rect(x, 9, 7, 21, wall)
+        p.vline(x, 9, 21, wall_l)
+        p.vline(x + 6, 9, 21, wall_d)
+        for y in range(6):
+            p.hline(x + 3 - y // 2, 3 + y, 1 + (y // 2) * 2, (60, 40, 80))
+        p.rect(x + 2, 14, 3, 3, (255, 176, 80))
+    p.rect(9, 13, 14, 17, wall)
+    for x in range(9, 23, 3):
+        p.rect(x, 11, 2, 2, wall)
+    p.rect(12, 18, 8, 12, (24, 16, 30))
+    for x in range(13, 20, 2):
+        p.vline(x, 18, 12, (90, 80, 96))
+    p.hline(12, 22, 8, (90, 80, 96))
+    p.hline(12, 26, 8, (90, 80, 96))
+    p.outline(INK)
+    return p
+
+
+MARKS32 = {
+    'chest': chest32,
+    'campfire': campfire32,
+    'town_gate': village_gate32,
+    'cave_entrance': cave32,
+    'shrine_entrance': shrine32,
+    'stairs_down': lambda: stairs32(True),
+    'stairs_up': lambda: stairs32(False),
+    'exit': sign32,
+    'stone_gate': stone_gate32,
+    'rockfall': rockfall32,
+    'snow_pass': snow_pass32,
+    'thorn_gate': thorn_gate32,
+    'castle_gate': castle_gate32,
+}
+
+
 def draw_all():
     """名前 → 32x32 の RGBA 画像"""
     out = {}
-    for name, fn in {**TILES, **overlays(), **MARKS, **PEOPLE}.items():
-        out[name] = fn().im.resize((N * 2, N * 2), Image.NEAREST)
+    for name, fn in {**TILES, **overlays(), **MARKS, **PEOPLE, **MARKS32}.items():
+        im = fn().im
+        out[name] = im if im.size[0] == 2 * N else im.resize((N * 2, N * 2), Image.NEAREST)
     return out
 
 
@@ -791,7 +1083,7 @@ def preview(path):
     sheet = Image.new('RGBA', (cols * 34 * s, rows * 34 * s), (24, 32, 40, 255))
     for i, n in enumerate(names):
         im = pics[n]
-        if n in MARKS or n in PEOPLE:
+        if n in MARKS or n in PEOPLE or n in MARKS32:
             bg = Image.new('RGBA', im.size, (118, 200, 86, 255))
             bg.alpha_composite(im)
             im = bg
