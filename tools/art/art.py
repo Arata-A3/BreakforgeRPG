@@ -288,14 +288,14 @@ def cmd_build(args):
                 chips = [c for c in chips if c[0] != n] + [(n, col, a)]
         print(f"ok   {sh['id']}: {len(made) if sh['kind'] != 'illust' else len([1 for n, _ in sh['cells'] if n in enemies])} 個")
 
-    # 地図のマスと出口・焚き火・門の印は、手で決めたドット絵（tiles.py）を使う。画像生成AIの絵より優先する
+    # 地図のマス・出口や門の印・人と魔物の印・宝箱は、手で決めたドット絵（tiles.py）を使う。画像生成AIの絵より優先する
     import numpy as _np
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import tiles as _tiles
     for n, im in _tiles.draw_all().items():
         arr = _np.asarray(im.convert('RGBA'))
         chips = [c for c in chips if c[0] != n] + [(n, arr[:, :, :3].astype(_np.float32), arr[:, :, 3].copy())]
-    print(f'ok   tiles.py: {len(_tiles.TILES) + len(_tiles.MARKS)} 個')
+    print(f'ok   tiles.py: {len(_tiles.TILES) + len(_tiles.MARKS) + len(_tiles.PEOPLE)} 個')
 
     # 使わなくなった敵の絵を消す
     if enemy_dir.exists():

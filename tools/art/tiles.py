@@ -160,6 +160,15 @@ def bricks(base, mortar, h=4, w=8):
     return p
 
 
+def town_wall():
+    """町の建物の壁。濃いレンガに、上の縁と下の影を付けて、明るい石畳の床と見分ける"""
+    p = bricks((170, 78, 48), (96, 42, 28))
+    p.hline(0, 0, N, (210, 112, 70))
+    p.hline(0, N - 1, N, (70, 30, 22))
+    p.hline(0, N - 2, N, (110, 50, 32))
+    return p
+
+
 def blocks(base, line, hi, size=8):
     p = slabs(base, line, size)
     for y in range(N):
@@ -296,8 +305,8 @@ TILES = {
     'water': water,
     'tree': lambda: tree(grass()),
     'mountain': lambda: peak(grass()),
-    'town_floor': lambda: slabs((230, 216, 188), (204, 186, 152)),
-    'town_wall': lambda: bricks((206, 112, 64), (138, 70, 40)),
+    'town_floor': lambda: slabs((240, 230, 206), (222, 208, 180)),
+    'town_wall': town_wall,
     'shrine_floor': lambda: slabs((176, 202, 142), (140, 168, 112)),
     'shrine_wall': lambda: blocks((84, 114, 82), (50, 72, 52), (112, 146, 100)),
     'cave_floor': lambda: pebbles((218, 164, 106), [(3, 5), (11, 3), (8, 12)]),
@@ -449,10 +458,211 @@ MARKS = {
 }
 
 
+# ---------- 人・魔物・宝箱（前の絵の色と特徴を残し、16x16 でくっきり描く） ----------
+OUT = (34, 24, 30)
+SKIN = ((255, 216, 178), (232, 176, 140))
+EYE = (40, 30, 50)
+
+
+def body(p, cloth, cloth2, boots, skin=SKIN):
+    """ちびキャラの体（頭は 4..11、体は 5..10）"""
+    s1, s2 = skin
+    p.rect(5, 9, 6, 4, cloth)                 # 胴
+    p.rect(8, 9, 3, 4, cloth2)                # 胴の影
+    p.rect(4, 9, 1, 3, cloth)                 # 腕
+    p.rect(11, 9, 1, 3, cloth2)
+    p.px(4, 12, s1)
+    p.px(11, 12, s2)
+    p.rect(6, 13, 2, 2, boots)                # 足
+    p.rect(8, 13, 2, 2, darken(boots, 0.2))
+    p.rect(5, 3, 6, 6, s1)                    # 顔
+    p.rect(9, 3, 2, 6, s2)
+    p.px(6, 6, EYE)
+    p.px(9, 6, EYE)
+    p.px(6, 5, lighten(EYE, 0.5))
+    p.px(9, 5, lighten(EYE, 0.5))
+
+
+def hair_short(p, h, h2):
+    p.rect(4, 1, 8, 3, h)
+    p.rect(4, 4, 1, 3, h)
+    p.rect(11, 4, 1, 3, h2)
+    p.rect(9, 1, 3, 2, h2)
+    p.px(5, 4, h)
+    p.px(7, 4, h)
+    p.px(10, 4, h2)
+
+
+def hair_long(p, h, h2, down=12):
+    hair_short(p, h, h2)
+    p.rect(3, 3, 2, down - 2, h)
+    p.rect(11, 3, 2, down - 2, h2)
+
+
+def figure(pal, hair='short', extra=None):
+    p = Pic()
+    if extra and extra.get('back'):
+        extra['back'](p)
+    body(p, pal['cloth'], pal['cloth2'], pal['boots'])
+    h, h2 = pal['hair'], pal.get('hair2', darken(pal['hair'], 0.25))
+    if hair == 'short':
+        hair_short(p, h, h2)
+    elif hair == 'long':
+        hair_long(p, h, h2)
+    elif hair == 'braids':
+        hair_short(p, h, h2)
+        for x in (3, 12):
+            for y in range(5, 12):
+                p.px(x, y, h if y % 2 else h2)
+    elif hair == 'buns':
+        hair_short(p, h, h2)
+        p.disc(4, 1.5, 1.6, h2)
+        p.disc(12, 1.5, 1.6, h2)
+    elif hair == 'hood':
+        p.rect(4, 1, 8, 3, h)
+        p.rect(3, 3, 2, 7, h)
+        p.rect(11, 3, 2, 7, h2)
+        p.rect(9, 1, 3, 2, h2)
+        p.px(12, 2, h2)
+        p.px(13, 3, h2)
+    if extra and extra.get('front'):
+        extra['front'](p)
+    p.outline(OUT)
+    return p
+
+
+def sword(p):
+    p.rect(13, 3, 1, 7, (220, 230, 240))
+    p.px(13, 2, (255, 255, 255))
+    p.rect(12, 10, 3, 1, (200, 160, 60))
+    p.px(13, 11, (120, 80, 50))
+
+
+def axe(p):
+    p.rect(13, 4, 1, 9, (130, 86, 52))
+    p.rect(12, 3, 3, 1, (190, 200, 210))
+    p.rect(14, 2, 2, 4, (190, 200, 210))
+    p.px(15, 2, (240, 246, 250))
+
+
+def staff(p):
+    p.rect(2, 3, 1, 12, (140, 94, 56))
+    p.disc(2.5, 2.5, 1.7, (120, 230, 150))
+    p.px(2, 2, (230, 255, 230))
+
+
+def dagger(p):
+    p.rect(13, 8, 1, 3, (220, 230, 240))
+    p.px(13, 7, (255, 255, 255))
+    p.rect(12, 11, 3, 1, (90, 90, 100))
+
+
+def ladle(p):
+    p.rect(13, 5, 1, 7, (200, 200, 210))
+    p.rect(12, 4, 3, 2, (200, 200, 210))
+
+
+def hammer(p):
+    p.rect(13, 6, 1, 7, (130, 86, 52))
+    p.rect(12, 3, 3, 3, (150, 156, 166))
+
+
+def apron(color):
+    return lambda p: p.rect(5, 10, 6, 3, color)
+
+
+def hat(p):
+    p.rect(3, 1, 10, 1, (120, 78, 46))
+    p.rect(5, 0, 6, 1, (150, 100, 60))
+    p.rect(4, 0, 1, 1, (0, 0, 0, 0))
+
+
+def backpack(p):
+    p.rect(11, 8, 3, 5, (150, 100, 56))
+    p.px(12, 9, (200, 150, 90))
+
+
+def slime(body_c, hi, eye=(255, 230, 120)):
+    p = Pic()
+    for y, (x, w) in enumerate([(6, 4), (4, 8), (3, 10), (2, 12), (2, 12), (1, 14), (1, 14), (1, 14), (2, 12)]):
+        p.hline(x, 6 + y, w, body_c)
+    p.rect(4, 8, 2, 2, hi)
+    p.px(6, 7, hi)
+    p.rect(5, 10, 2, 2, eye)
+    p.rect(9, 10, 2, 2, eye)
+    p.outline(OUT)
+    return p
+
+
+def horned():
+    p = Pic()
+    c, c2 = (150, 44, 40), (110, 30, 30)
+    p.rect(4, 4, 8, 7, c)
+    p.rect(9, 4, 3, 7, c2)
+    p.rect(3, 11, 10, 3, c)
+    p.rect(9, 11, 4, 3, c2)
+    p.rect(4, 14, 2, 1, c2)
+    p.rect(10, 14, 2, 1, c2)
+    for x, y in ((3, 3), (2, 2), (2, 1), (12, 3), (13, 2), (13, 1)):
+        p.px(x, y, (240, 220, 190))
+    p.rect(5, 7, 2, 1, (255, 200, 60))
+    p.rect(9, 7, 2, 1, (255, 200, 60))
+    p.outline(OUT)
+    return p
+
+
+def crowned():
+    p = Pic()
+    c, c2 = (44, 40, 60), (28, 26, 40)
+    p.rect(4, 5, 8, 6, c)
+    p.rect(9, 5, 3, 6, c2)
+    p.rect(2, 11, 12, 4, c)
+    p.rect(9, 11, 5, 4, c2)
+    p.rect(4, 3, 8, 2, (240, 196, 60))
+    for x in (4, 7, 8, 11):
+        p.px(x, 2, (240, 196, 60))
+    p.px(7, 3, (220, 60, 80))
+    p.rect(5, 7, 2, 1, (255, 70, 70))
+    p.rect(9, 7, 2, 1, (255, 70, 70))
+    p.outline(OUT)
+    return p
+
+
+def chest():
+    p = Pic()
+    wood, wood2, metal = (196, 120, 58), (150, 86, 40), (250, 206, 90)
+    p.rect(2, 5, 12, 4, wood)
+    p.rect(2, 5, 12, 1, lighten(wood, 0.25))
+    p.rect(2, 9, 12, 5, wood2)
+    p.rect(2, 8, 12, 1, darken(wood2, 0.3))
+    p.rect(4, 5, 1, 9, metal)
+    p.rect(11, 5, 1, 9, metal)
+    p.rect(7, 8, 2, 3, metal)
+    p.px(7, 9, OUT)
+    p.outline(OUT)
+    return p
+
+
+PEOPLE = {
+    'hero': lambda: figure({'hair': (178, 40, 60), 'cloth': (72, 150, 110), 'cloth2': (52, 116, 86), 'boots': (110, 70, 46)}, 'short', {'front': sword}),
+    'gard': lambda: figure({'hair': (236, 120, 50), 'cloth': (64, 132, 80), 'cloth2': (46, 100, 60), 'boots': (100, 70, 46)}, 'braids', {'front': axe}),
+    'lila': lambda: figure({'hair': (232, 234, 240), 'hair2': (184, 190, 204), 'cloth': (238, 240, 232), 'cloth2': (150, 200, 150), 'boots': (120, 150, 110)}, 'long', {'back': staff}),
+    'seth': lambda: figure({'hair': (52, 46, 66), 'hair2': (34, 30, 46), 'cloth': (56, 52, 72), 'cloth2': (38, 34, 52), 'boots': (40, 36, 50)}, 'hood', {'front': dagger}),
+    'villager': lambda: figure({'hair': (140, 92, 56), 'cloth': (196, 150, 104), 'cloth2': (164, 118, 80), 'boots': (110, 76, 50)}, 'long'),
+    'innkeeper': lambda: figure({'hair': (214, 130, 70), 'cloth': (170, 110, 150), 'cloth2': (136, 84, 120), 'boots': (110, 76, 50)}, 'buns', {'front': lambda p: (apron((250, 250, 244))(p), ladle(p))}),
+    'blacksmith': lambda: figure({'hair': (170, 80, 48), 'cloth': (120, 84, 60), 'cloth2': (92, 62, 44), 'boots': (70, 52, 40)}, 'short', {'front': lambda p: (apron((90, 62, 44))(p), hammer(p))}),
+    'merchant': lambda: figure({'hair': (196, 70, 60), 'cloth': (220, 170, 80), 'cloth2': (184, 136, 60), 'boots': (110, 76, 50)}, 'short', {'back': backpack, 'front': hat}),
+    'monster': lambda: slime((70, 60, 140), (120, 110, 200)),
+    'strong_monster': horned,
+    'boss_monster': crowned,
+    'chest': chest,
+}
+
+
 def draw_all():
     """名前 → 32x32 の RGBA 画像"""
     out = {}
-    for name, fn in {**TILES, **MARKS}.items():
+    for name, fn in {**TILES, **MARKS, **PEOPLE}.items():
         out[name] = fn().im.resize((N * 2, N * 2), Image.NEAREST)
     return out
 
@@ -466,7 +676,7 @@ def preview(path):
     sheet = Image.new('RGBA', (cols * 34 * s, rows * 34 * s), (24, 32, 40, 255))
     for i, n in enumerate(names):
         im = pics[n]
-        if n in MARKS:
+        if n in MARKS or n in PEOPLE:
             bg = Image.new('RGBA', im.size, (118, 200, 86, 255))
             bg.alpha_composite(im)
             im = bg

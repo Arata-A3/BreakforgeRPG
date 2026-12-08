@@ -1502,3 +1502,21 @@ button.area-objective:hover span:last-child, button.area-objective:focus-visible
 .battle-turn-row .battle-turn-banner { flex: 1; min-width: 0; }
 .all-attack { flex: none; white-space: nowrap; }
 .all-attack:disabled { opacity: 0.45; }
+
+/* 地図の窓と、中の層（外側 1 マスずつ広い）。歩くと層が滑る */
+.map-grid.layered { display: block; position: relative; overflow: hidden; padding: 0 !important; }
+.map-layer {
+  position: absolute; left: calc(0px - var(--tile)); top: calc(0px - var(--tile));
+  display: grid; grid-template-columns: repeat(11, var(--tile)); grid-template-rows: repeat(9, var(--tile)); gap: 0;
+  will-change: transform;
+}
+.map-layer .tile { width: var(--tile); height: var(--tile); aspect-ratio: auto; border-radius: 0; }
+.map-layer .tile.hero-tile { box-shadow: none !important; background-color: transparent; }
+.map-layer .tile-entity { z-index: 1; }
+.map-layer .hero-ent { z-index: 2; box-shadow: inset 0 0 0 2px var(--accent); will-change: transform; }
+.hero-ent.bump { animation: hero-bump 200ms ease-out; }
+@keyframes hero-bump {
+  0% { transform: translate(0, 0); }
+  40% { transform: translate(var(--bx), var(--by)); }
+  100% { transform: translate(0, 0); }
+}
