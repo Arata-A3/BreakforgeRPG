@@ -1513,6 +1513,7 @@ button.area-objective:hover span:last-child, button.area-objective:focus-visible
 .map-layer .tile { width: var(--tile); height: var(--tile); aspect-ratio: auto; border-radius: 0; }
 .map-layer .tile.hero-tile { box-shadow: none !important; background-color: transparent; }
 .map-layer .tile-entity { z-index: 1; }
+.map-layer [data-sym] { z-index: 2; will-change: transform; }
 .map-layer .hero-ent { z-index: 2; box-shadow: inset 0 0 0 2px var(--accent); will-change: transform; }
 .hero-ent.bump { animation: hero-bump 200ms ease-out; }
 @keyframes hero-bump {

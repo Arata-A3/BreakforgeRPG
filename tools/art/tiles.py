@@ -464,39 +464,47 @@ SKIN = ((255, 216, 178), (232, 176, 140))
 EYE = (40, 30, 50)
 
 
-def body(p, cloth, cloth2, boots, skin=SKIN):
-    """ちびキャラの体（頭は 4..11、体は 5..10）"""
+def body(p, cloth, cloth2, boots, skin=SKIN, eye=EYE):
+    """ちびキャラ: 大きな頭（3..12）に、光の入った 2x2 の目・頬の赤み・小さな口。体は小さく"""
     s1, s2 = skin
-    p.rect(5, 9, 6, 4, cloth)                 # 胴
-    p.rect(8, 9, 3, 4, cloth2)                # 胴の影
-    p.rect(4, 9, 1, 3, cloth)                 # 腕
-    p.rect(11, 9, 1, 3, cloth2)
+    p.rect(5, 10, 6, 3, cloth)                # 胴
+    p.rect(8, 10, 3, 3, cloth2)
+    p.rect(4, 10, 1, 2, cloth)                # 腕
+    p.rect(11, 10, 1, 2, cloth2)
     p.px(4, 12, s1)
     p.px(11, 12, s2)
     p.rect(6, 13, 2, 2, boots)                # 足
     p.rect(8, 13, 2, 2, darken(boots, 0.2))
-    p.rect(5, 3, 6, 6, s1)                    # 顔
-    p.rect(9, 3, 2, 6, s2)
-    p.px(6, 6, EYE)
-    p.px(9, 6, EYE)
-    p.px(6, 5, lighten(EYE, 0.5))
-    p.px(9, 5, lighten(EYE, 0.5))
+    p.rect(4, 4, 8, 5, s1)                    # 顔（あごは丸く）
+    p.rect(5, 9, 6, 1, s1)
+    p.rect(11, 5, 1, 4, s2)
+    for ex in (5, 9):                         # 目
+        p.rect(ex, 6, 2, 2, eye)
+        p.px(ex, 6, (255, 255, 255))
+        p.px(ex + 1, 7, lighten(eye, 0.35))
+    p.px(4, 8, (255, 158, 168))               # 頬
+    p.px(11, 8, (255, 158, 168))
+    p.px(7, 9, (214, 106, 110))               # 口
+    p.px(8, 9, (214, 106, 110))
 
 
 def hair_short(p, h, h2):
-    p.rect(4, 1, 8, 3, h)
-    p.rect(4, 4, 1, 3, h)
-    p.rect(11, 4, 1, 3, h2)
-    p.rect(9, 1, 3, 2, h2)
-    p.px(5, 4, h)
-    p.px(7, 4, h)
-    p.px(10, 4, h2)
+    p.rect(4, 1, 8, 1, h)
+    p.rect(3, 2, 10, 3, h)
+    p.rect(9, 2, 4, 2, h2)
+    p.rect(3, 5, 1, 4, h)                     # もみあげ
+    p.rect(12, 5, 1, 4, h2)
+    for x in (4, 5, 7, 10, 11):               # 前髪のぎざぎざ
+        p.px(x, 5, h if x < 9 else h2)
+    p.px(5, 2, lighten(h, 0.35))              # 髪のつや
+    p.px(6, 2, lighten(h, 0.35))
+    p.px(7, 3, lighten(h, 0.2))
 
 
 def hair_long(p, h, h2, down=12):
     hair_short(p, h, h2)
-    p.rect(3, 3, 2, down - 2, h)
-    p.rect(11, 3, 2, down - 2, h2)
+    p.rect(2, 4, 2, down - 3, h)
+    p.rect(12, 4, 2, down - 3, h2)
 
 
 def figure(pal, hair='short', extra=None):
@@ -511,20 +519,25 @@ def figure(pal, hair='short', extra=None):
         hair_long(p, h, h2)
     elif hair == 'braids':
         hair_short(p, h, h2)
-        for x in (3, 12):
-            for y in range(5, 12):
+        for x in (2, 13):
+            for y in range(6, 13):
                 p.px(x, y, h if y % 2 else h2)
+        p.px(2, 13, (90, 150, 90))
+        p.px(13, 13, (90, 150, 90))
+        p.rect(4, 0, 8, 2, (70, 140, 86))     # 緑の帽子
+        p.rect(3, 1, 10, 1, (52, 112, 66))
     elif hair == 'buns':
         hair_short(p, h, h2)
-        p.disc(4, 1.5, 1.6, h2)
-        p.disc(12, 1.5, 1.6, h2)
+        p.disc(3.5, 1.5, 1.8, h2)
+        p.disc(12.5, 1.5, 1.8, h2)
     elif hair == 'hood':
-        p.rect(4, 1, 8, 3, h)
-        p.rect(3, 3, 2, 7, h)
-        p.rect(11, 3, 2, 7, h2)
-        p.rect(9, 1, 3, 2, h2)
-        p.px(12, 2, h2)
-        p.px(13, 3, h2)
+        p.rect(4, 0, 8, 2, h)
+        p.rect(3, 1, 10, 4, h)
+        p.rect(9, 1, 4, 3, h2)
+        p.rect(2, 3, 2, 8, h)
+        p.rect(12, 3, 2, 8, h2)
+        for x in (4, 6, 10, 11):
+            p.px(x, 5, h)
     if extra and extra.get('front'):
         extra['front'](p)
     p.outline(OUT)
@@ -532,64 +545,70 @@ def figure(pal, hair='short', extra=None):
 
 
 def sword(p):
-    p.rect(13, 3, 1, 7, (220, 230, 240))
-    p.px(13, 2, (255, 255, 255))
-    p.rect(12, 10, 3, 1, (200, 160, 60))
-    p.px(13, 11, (120, 80, 50))
+    p.rect(14, 3, 1, 7, (220, 230, 240))
+    p.px(14, 2, (255, 255, 255))
+    p.rect(13, 10, 3, 1, (200, 160, 60))
+    p.px(14, 11, (120, 80, 50))
 
 
 def axe(p):
-    p.rect(13, 4, 1, 9, (130, 86, 52))
-    p.rect(12, 3, 3, 1, (190, 200, 210))
-    p.rect(14, 2, 2, 4, (190, 200, 210))
-    p.px(15, 2, (240, 246, 250))
+    p.rect(14, 5, 1, 8, (130, 86, 52))
+    p.rect(13, 3, 2, 3, (190, 200, 210))
+    p.px(15, 3, (190, 200, 210))
+    p.px(15, 4, (190, 200, 210))
+    p.px(13, 3, (240, 246, 250))
 
 
 def staff(p):
-    p.rect(2, 3, 1, 12, (140, 94, 56))
-    p.disc(2.5, 2.5, 1.7, (120, 230, 150))
-    p.px(2, 2, (230, 255, 230))
+    p.rect(1, 4, 1, 11, (140, 94, 56))
+    p.disc(1.5, 3, 1.6, (120, 230, 150))
+    p.px(1, 2, (230, 255, 230))
 
 
 def dagger(p):
     p.rect(13, 8, 1, 3, (220, 230, 240))
     p.px(13, 7, (255, 255, 255))
     p.rect(12, 11, 3, 1, (90, 90, 100))
+    p.px(14, 12, (90, 90, 100))
 
 
 def ladle(p):
-    p.rect(13, 5, 1, 7, (200, 200, 210))
-    p.rect(12, 4, 3, 2, (200, 200, 210))
+    p.rect(14, 6, 1, 6, (200, 200, 210))
+    p.rect(13, 4, 3, 2, (200, 200, 210))
 
 
 def hammer(p):
-    p.rect(13, 6, 1, 7, (130, 86, 52))
-    p.rect(12, 3, 3, 3, (150, 156, 166))
+    p.rect(14, 6, 1, 7, (130, 86, 52))
+    p.rect(13, 3, 3, 3, (150, 156, 166))
 
 
 def apron(color):
-    return lambda p: p.rect(5, 10, 6, 3, color)
+    return lambda p: p.rect(5, 11, 6, 2, color)
 
 
 def hat(p):
-    p.rect(3, 1, 10, 1, (120, 78, 46))
-    p.rect(5, 0, 6, 1, (150, 100, 60))
-    p.rect(4, 0, 1, 1, (0, 0, 0, 0))
+    p.rect(2, 2, 12, 1, (120, 78, 46))
+    p.rect(4, 0, 8, 2, (150, 100, 60))
 
 
 def backpack(p):
-    p.rect(11, 8, 3, 5, (150, 100, 56))
-    p.px(12, 9, (200, 150, 90))
+    p.rect(12, 8, 3, 5, (150, 100, 56))
+    p.px(13, 9, (200, 150, 90))
 
 
 def slime(body_c, hi, eye=(255, 230, 120)):
     p = Pic()
     for y, (x, w) in enumerate([(6, 4), (4, 8), (3, 10), (2, 12), (2, 12), (1, 14), (1, 14), (1, 14), (2, 12)]):
         p.hline(x, 6 + y, w, body_c)
-    p.rect(4, 8, 2, 2, hi)
-    p.px(6, 7, hi)
-    p.rect(5, 10, 2, 2, eye)
-    p.rect(9, 10, 2, 2, eye)
+    p.rect(4, 8, 2, 1, hi)
+    p.px(4, 9, hi)
+    for ex in (5, 9):                         # まるい目
+        p.rect(ex, 10, 2, 2, eye)
+        p.px(ex, 10, (255, 255, 255))
+    p.px(7, 12, darken(body_c, 0.4))          # 口
+    p.px(8, 12, darken(body_c, 0.4))
+    p.px(4, 12, lighten(body_c, 0.35))        # 頬
+    p.px(11, 12, lighten(body_c, 0.35))
     p.outline(OUT)
     return p
 
