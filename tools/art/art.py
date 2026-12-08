@@ -2,7 +2,7 @@
 
 使い方（リポジトリの一番上で）:
   python tools/art/art.py prompts        tools/art/prompts.md に Gemini へ渡すプロンプトを書き出す
-  python tools/art/art.py build          art/raw/<シートのid>.png を切り分けて、次のものを作る
+  python tools/art/art.py build          art/raw/<シートのid>.png を切り分け、tiles.py の地図のマスと印を足して、次のものを作る
                                            img/sprites.png   地形・印・武器と道具（32x32 ドット）をまとめた 1 枚
                                            （同じ名前の絵があれば、あとのシートで上書きする。描き直し用）
                                            img/enemies/*.webp 敵の絵
@@ -287,6 +287,15 @@ def cmd_build(args):
             for (n, _), (col, a) in zip(made, q):
                 chips = [c for c in chips if c[0] != n] + [(n, col, a)]
         print(f"ok   {sh['id']}: {len(made) if sh['kind'] != 'illust' else len([1 for n, _ in sh['cells'] if n in enemies])} 個")
+
+    # 地図のマスと出口・焚き火・門の印は、手で決めたドット絵（tiles.py）を使う。画像生成AIの絵より優先する
+    import numpy as _np
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import tiles as _tiles
+    for n, im in _tiles.draw_all().items():
+        arr = _np.asarray(im.convert('RGBA'))
+        chips = [c for c in chips if c[0] != n] + [(n, arr[:, :, :3].astype(_np.float32), arr[:, :, 3].copy())]
+    print(f'ok   tiles.py: {len(_tiles.TILES) + len(_tiles.MARKS)} 個')
 
     # 使わなくなった敵の絵を消す
     if enemy_dir.exists():

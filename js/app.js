@@ -1,15 +1,16 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '0.24';
+  const APP_VERSION = '0.25';
   const SAVE_VERSION = 2;
 
   const {
-    RULES, OBJECTIVES, KIND_LABELS, WEAPONS, ITEMS, SKILLS, COMBOS, CHARACTER_DEFS,
+    RULES, OBJECTIVES, QUESTS, KIND_LABELS, WEAPONS, ITEMS, SKILLS, COMBOS, CHARACTER_DEFS,
     ENEMIES, ENCOUNTER_GROUPS, MAPS, zoneAt
   } = window.GameData;
   const { iconSvg, hydrateIcons, hasChip, chipStyle, chipHtml, weaponIcon, itemIcon, enemyArt } = window.Icons;
 
+  const QUEST_BY_ID = Object.fromEntries(QUESTS.map((q) => [q.id, q]));
   const COMBO_SKILL_IDS = new Set(COMBOS.filter((c) => c.skill).map((c) => c.skill));
   const comboTag = (skillId) => (COMBO_SKILL_IDS.has(skillId) ? ' <span class="pill accent">上位</span>' : '');
 
@@ -57,7 +58,7 @@
     hero.weaponUid = 1;
     const g = {
       saveVersion: SAVE_VERSION,
-      settings: { holdWalk: true },
+      settings: { holdWalk: true, questMarker: true, autoEquip: true, battleSpeed: 'normal' },
       pos: { mapId: 'village', x: MAPS.village.entry.x, y: MAPS.village.entry.y },
       respawn: { mapId: 'village', x: MAPS.village.entry.x, y: MAPS.village.entry.y, label: 'エルダ村・炉端亭' },
       gold: 50,
@@ -69,7 +70,9 @@
         weapons: [{ uid: 1, defId: startWep, dur: WEAPONS[startWep].maxDur }],
         items: { potion: 2 }
       },
-      flags: { chests: {}, recruited: { hero: true }, bosses: {}, clearedArea1: false },
+      flags: { chests: {}, recruited: { hero: true }, bosses: {}, clearedArea1: false, camps: {} },
+      // クエスト: active = 受けたもの（倒した印など）/ done = 報告まで済んだもの / tracked = 目印を出すもの（'main' はメイン）
+      quests: { active: {}, done: {}, tracked: 'main' },
       revealed: {},
       defeatedEnemies: {},
       codex: { seenWeapons: [startWep], seenItems: ['potion'], seenEnemies: [], brokenTotal: 0 },
@@ -122,6 +125,9 @@
     // 画面の明るさの設定は v0.8 でなくした（色はゲーム独自の1種類）
     delete game.settings.theme;
     if (typeof game.settings.holdWalk !== 'boolean') game.settings.holdWalk = true;
+    if (typeof game.settings.questMarker !== 'boolean') game.settings.questMarker = true;
+    if (typeof game.settings.autoEquip !== 'boolean') game.settings.autoEquip = true;
+    if (!['normal', 'fast'].includes(game.settings.battleSpeed)) game.settings.battleSpeed = 'normal';
     game.pos = migratePos(game.pos, def.pos);
     game.respawn = { ...migratePos(game.respawn, def.respawn), label: (game.respawn && game.respawn.label) || def.respawn.label };
     if (!Number.isFinite(game.gold) || game.gold < 0) game.gold = 0;
@@ -134,6 +140,15 @@
     if (!game.flags.chests) game.flags.chests = {};
     if (!game.flags.recruited) game.flags.recruited = { hero: true };
     if (!game.flags.bosses) game.flags.bosses = {};
+    if (!game.flags.camps || typeof game.flags.camps !== 'object') game.flags.camps = {};
+    if (!game.quests || typeof game.quests !== 'object') game.quests = def.quests;
+    if (!game.quests.active || typeof game.quests.active !== 'object') game.quests.active = {};
+    if (!game.quests.done || typeof game.quests.done !== 'object') game.quests.done = {};
+    Object.keys(game.quests.active).forEach((id) => {
+      if (!QUEST_BY_ID[id]) delete game.quests.active[id];
+      else if (!Array.isArray(game.quests.active[id].killed)) game.quests.active[id].killed = [];
+    });
+    if (game.quests.tracked !== 'main' && !game.quests.active[game.quests.tracked]) game.quests.tracked = 'main';
     if (!game.revealed) game.revealed = {};
     if (!game.defeatedEnemies) game.defeatedEnemies = {};
     if (!game.codex) game.codex = def.codex;
@@ -364,6 +379,18 @@
       const heal = Math.max(1, Math.round(maxHp * 0.2));
       member.hp = Math.min(maxHp, member.hp + heal);
       logs.push({ text: `残光が ${cdef.name} を包み、HPが ${heal} 回復した。`, cls: 'heal' });
+    }
+
+    // 壊れたら次の武器を持つ（設定）: 同じ武器 → 同じ種類 → 得意な種類 の順に、誰も持っていないものを選ぶ
+    if (game.settings.autoEquip) {
+      const free = game.bag.weapons.filter((w) => !getWeaponOwner(w.uid));
+      const pick = free.find((w) => w.defId === wDef.id)
+        || free.find((w) => WEAPONS[w.defId].kind === wDef.kind)
+        || free.find((w) => isFavWeapon(member, WEAPONS[w.defId]));
+      if (pick) {
+        member.weaponUid = pick.uid;
+        logs.push({ text: `${cdef.name} は ${WEAPONS[pick.defId].name} に持ち替えた。`, cls: 'muted' });
+      }
     }
   }
 
@@ -645,6 +672,7 @@
         game.gold += c.amount;
       }
       addExploreLog(`宝箱を開けた！ ${c.label} を手に入れた！`, 'accent');
+      questsOnChest(game.pos.mapId, c);
       showToast(`${c.label} を入手！`);
       saveGame();
       renderExplore();
@@ -653,6 +681,7 @@
 
     if (ent.kind === 'camp') {
       const camp = ent.data;
+      game.flags.camps[camp.id] = true;
       restParty(camp.name, true);
       return;
     }
@@ -661,7 +690,7 @@
       const npc = ent.data;
       if (npc.kind === 'talk') {
         addExploreLog(`${npc.name}: ${npc.text}`);
-        openInfoModal(npc.name, `<p>${esc(npc.text)}</p>`);
+        openTalkModal(npc);
       } else if (npc.kind === 'recruit') {
         openRecruitModal(npc);
       } else if (npc.kind === 'inn') {
@@ -730,15 +759,337 @@
   }
 
   // ---------- 次の目的 ----------
-  function currentObjective() {
+  function currentObjectiveEntry() {
     const visited = (mapId) => (game.revealed[mapId] || []).length > 0;
-    const next = OBJECTIVES.find((o) => {
+    return OBJECTIVES.find((o) => {
       if (o.visit) return !visited(o.visit);
       if (o.zone) return !zoneVisited('world', o.zone);
       if (o.boss) return !game.flags.bosses[o.boss];
       return true;
-    });
+    }) || null;
+  }
+
+  function currentObjective() {
+    const next = currentObjectiveEntry();
     return next ? next.text : '';
+  }
+
+  // ---------- クエスト（メインは次の目的、サブは町の人の依頼） ----------
+  function questProgress(q) {
+    const a = game.quests.active[q.id] || { killed: [] };
+    const doneOne = (t) => (q.goal.kind === 'defeat' ? a.killed.includes(t.mapId + ':' + t.id) : !!game.flags.chests[t.id]);
+    return { done: q.goal.targets.filter(doneOne).length, total: q.goal.targets.length, doneOne };
+  }
+
+  // offer = まだ受けていない / active = 受けた / ready = 達成して報告を待つ / done = 報告まで済んだ
+  function questState(q) {
+    if (game.quests.done[q.id]) return 'done';
+    if (!game.quests.active[q.id]) return 'offer';
+    const pr = questProgress(q);
+    return pr.done >= pr.total ? 'ready' : 'active';
+  }
+
+  function findNpc(npcId) {
+    for (const m of Object.values(MAPS)) {
+      const n = m.npcs.find((nn) => nn.id === npcId);
+      if (n) return { mapId: m.id, x: n.x, y: n.y, name: n.name, place: placeAt(m, n.x, n.y).name };
+    }
+    return null;
+  }
+
+  function findSymbol(mapId, id) {
+    const m = MAPS[mapId];
+    const e = m && [...m.enemies, ...m.chests].find((ee) => ee.id === id);
+    return e ? { mapId, x: e.x, y: e.y, label: e.label } : null;
+  }
+
+  function questRewardText(q) {
+    const r = q.reward;
+    const parts = [];
+    if (r.gold) parts.push(`${r.gold} G`);
+    if (r.item) parts.push(`${ITEMS[r.item].name} x${r.qty || 1}`);
+    if (r.weapon) parts.push(WEAPONS[r.weapon].name);
+    return parts.join('、');
+  }
+
+  function questLine(q) {
+    const st = questState(q);
+    if (st === 'ready') return `${findNpc(q.giver).name}に報告しよう（${q.title}）`;
+    const pr = questProgress(q);
+    return `${q.title}（${pr.done}/${pr.total}）`;
+  }
+
+  // 画面上の目的の行: 目印を付けたクエスト（メインなら次の目的）
+  function trackedLine() {
+    const tr = game.quests.tracked;
+    if (tr && tr !== 'main' && game.quests.active[tr]) return 'サブ: ' + questLine(QUEST_BY_ID[tr]);
+    return currentObjective();
+  }
+
+  function acceptQuest(q) {
+    game.quests.active[q.id] = { killed: [] };
+    game.quests.tracked = q.id;
+    addExploreLog(`依頼「${q.title}」を引き受けた。`, 'accent');
+    showToast(`依頼「${q.title}」を引き受けた`);
+    saveGame();
+  }
+
+  function reportQuest(q) {
+    const r = q.reward;
+    if (r.gold) game.gold += r.gold;
+    if (r.item) addItemToBag(r.item, r.qty || 1);
+    if (r.weapon) addWeaponToBag(r.weapon);
+    delete game.quests.active[q.id];
+    game.quests.done[q.id] = true;
+    if (game.quests.tracked === q.id) game.quests.tracked = 'main';
+    addExploreLog(`依頼「${q.title}」を果たした！ ${questRewardText(q)} を受け取った。`, 'heal');
+    showToast(`${questRewardText(q)} を受け取った！`);
+    saveGame();
+  }
+
+  // 倒した・開けたで進んだクエストを知らせる（達成したら報告先も）
+  function noteQuestStep(q, label, logs) {
+    const pr = questProgress(q);
+    logs.push(`依頼「${q.title}」: ${label}（${pr.done}/${pr.total}）`);
+    if (pr.done >= pr.total) {
+      logs.push(`依頼「${q.title}」を達成した。${findNpc(q.giver).name}に報告しよう。`);
+      showToast(`依頼「${q.title}」達成！`);
+    }
+  }
+
+  function questsOnDefeat(mapId, sym, logs) {
+    Object.keys(game.quests.active).forEach((qid) => {
+      const q = QUEST_BY_ID[qid];
+      if (q.goal.kind !== 'defeat' || !q.goal.targets.some((t) => t.mapId === mapId && t.id === sym.id)) return;
+      const key = mapId + ':' + sym.id;
+      const a = game.quests.active[qid];
+      if (a.killed.includes(key)) return;
+      a.killed.push(key);
+      noteQuestStep(q, `${sym.label} を倒した`, logs);
+    });
+  }
+
+  function questsOnChest(mapId, chest) {
+    const logs = [];
+    Object.keys(game.quests.active).forEach((qid) => {
+      const q = QUEST_BY_ID[qid];
+      if (q.goal.kind === 'chests' && q.goal.targets.some((t) => t.mapId === mapId && t.id === chest.id)) noteQuestStep(q, '宝箱を見つけた', logs);
+    });
+    logs.forEach((t) => addExploreLog(t, 'accent'));
+  }
+
+  // 目印を出す場所（null なら出さない）。別の場所なら mapId だけのこともある
+  function questTarget() {
+    if (!game.settings.questMarker) return null;
+    const tr = game.quests.tracked;
+    if (tr && tr !== 'main' && game.quests.active[tr]) {
+      const q = QUEST_BY_ID[tr];
+      if (questState(q) === 'ready') return findNpc(q.giver);
+      const pr = questProgress(q);
+      const t = q.goal.targets.find((tt) => !pr.doneOne(tt));
+      return t ? findSymbol(t.mapId, t.id) : null;
+    }
+    const o = currentObjectiveEntry();
+    if (!o) return null;
+    if (o.boss) {
+      const m = Object.values(MAPS).find((mm) => mm.enemies.some((e) => e.id === o.boss));
+      return m ? findSymbol(m.id, o.boss) : null;
+    }
+    if (o.visit) return { mapId: o.visit };
+    if (o.zone) {
+      const gate = (MAPS.world.gates || []).find((g) => g.zone === o.zone);
+      if (gate) return { mapId: 'world', x: gate.x, y: gate.y };
+      const vp = MAPS.village.portals.find((pp) => pp.toMap === 'world');
+      return { mapId: 'world', x: vp.toX, y: vp.toY };
+    }
+    return null;
+  }
+
+  // 今いる場所から目的の場所へ行くには、どの出口を通ればよいか（出口のつながりをたどる）
+  function nextPortalToward(fromId, toId) {
+    const first = { [fromId]: null };
+    const q = [fromId];
+    while (q.length) {
+      const m = q.shift();
+      if (m === toId) return first[m];
+      for (const p of MAPS[m].portals) {
+        if (p.toMap in first || !MAPS[p.toMap]) continue;
+        first[p.toMap] = m === fromId ? p : first[m];
+        q.push(p.toMap);
+      }
+    }
+    return null;
+  }
+
+  // この場所で目印を出すマス
+  function markerPos() {
+    const t = questTarget();
+    if (!t) return null;
+    if (t.mapId === game.pos.mapId) return Number.isInteger(t.x) ? { x: t.x, y: t.y } : null;
+    const p = nextPortalToward(game.pos.mapId, t.mapId);
+    return p ? { x: p.x, y: p.y } : null;
+  }
+
+  function questCardHtml(q, withGiverActions) {
+    const st = questState(q);
+    const pr = questProgress(q);
+    const giver = findNpc(q.giver);
+    const stLabel = { offer: '受けられる', active: `進行中 ${pr.done}/${pr.total}`, ready: '達成・報告待ち', done: '達成済み' }[st];
+    let btns = '';
+    if (withGiverActions && st === 'offer') btns += `<button type="button" class="btn-sm primary" data-q-accept="${q.id}">引き受ける</button>`;
+    if (withGiverActions && st === 'ready') btns += `<button type="button" class="btn-sm primary" data-q-report="${q.id}">報告する</button>`;
+    if ((st === 'active' || st === 'ready') && game.quests.tracked !== q.id) btns += `<button type="button" class="btn-sm" data-q-track="${q.id}">目印を付ける</button>`;
+    if ((st === 'active' || st === 'ready') && game.quests.tracked === q.id) btns += '<span class="pill accent">目印を付けている</span>';
+    return `<div class="card quest-card q-${st}">
+      <div class="card-row"><strong>${esc(q.title)}</strong><span class="pill">${stLabel}</span></div>
+      <div class="list-btn-sub">${esc(q.text)}</div>
+      <div class="list-btn-sub">依頼人: ${esc(giver.name)}（${esc(giver.place)}） ／ ごほうび: ${esc(questRewardText(q))}</div>
+      ${btns ? `<div class="card-row quest-btns">${btns}</div>` : ''}
+    </div>`;
+  }
+
+  function bindQuestButtons(reopen) {
+    const body = $('modal-body');
+    body.querySelectorAll('[data-q-accept]').forEach((b) => { b.onclick = () => { acceptQuest(QUEST_BY_ID[b.dataset.qAccept]); reopen(); renderExplore(); }; });
+    body.querySelectorAll('[data-q-report]').forEach((b) => { b.onclick = () => { reportQuest(QUEST_BY_ID[b.dataset.qReport]); reopen(); renderExplore(); }; });
+    body.querySelectorAll('[data-q-track]').forEach((b) => { b.onclick = () => { game.quests.tracked = b.dataset.qTrack; saveGame(); reopen(); renderExplore(); }; });
+  }
+
+  // 町の人と話す。依頼を持っていれば、受ける・報告するもここで
+  function openTalkModal(npc) {
+    const qs = QUESTS.filter((q) => q.giver === npc.id && questState(q) !== 'done');
+    const doneN = QUESTS.filter((q) => q.giver === npc.id && questState(q) === 'done').length;
+    const html = `<p>${esc(npc.text)}</p>`
+      + (qs.length ? `<div class="list-btn-sub">依頼</div>${qs.map((q) => questCardHtml(q, true)).join('')}` : '')
+      + (doneN ? `<div class="list-btn-sub">果たした依頼 ${doneN} 件</div>` : '');
+    openInfoModal(npc.name, html);
+    bindQuestButtons(() => openTalkModal(npc));
+  }
+
+  // クエストの一覧（目的の行を押すと開く）
+  function openQuestModal() {
+    if (battle) return;
+    stopHoldWalk();
+    stopAutoWalk();
+    const main = currentObjective();
+    const mine = QUESTS.filter((q) => ['active', 'ready'].includes(questState(q)));
+    const offers = QUESTS.filter((q) => questState(q) === 'offer' && (game.revealed[findNpc(q.giver).mapId] || []).length > 0);
+    const doneN = QUESTS.filter((q) => questState(q) === 'done').length;
+    const html = `
+      <div class="card">
+        <strong>目的地の目印</strong>
+        <div class="tab-row">
+          <button type="button" class="tab-btn ${game.settings.questMarker ? 'active' : ''}" data-q-marker="on">出す</button>
+          <button type="button" class="tab-btn ${game.settings.questMarker ? '' : 'active'}" data-q-marker="off">出さない</button>
+        </div>
+        <div class="list-btn-sub">目印を付けたクエストの行き先に、地図で旗を出す。見えている所の外なら、地図の端に向きを示す矢印を出す。</div>
+      </div>
+      <div class="card quest-card">
+        <div class="card-row"><strong>メイン</strong>${game.quests.tracked === 'main' ? '<span class="pill accent">目印を付けている</span>' : '<button type="button" class="btn-sm" data-q-track="main">目印を付ける</button>'}</div>
+        <div>${esc(main)}</div>
+      </div>
+      <div class="list-btn-sub">受けているサブクエスト（${mine.length}）</div>
+      ${mine.map((q) => questCardHtml(q, false)).join('') || '<div class="list-btn-sub">町の人と話すと、依頼を受けられる。</div>'}
+      ${offers.length ? `<div class="list-btn-sub">まだ受けていない依頼（${offers.length}）</div>${offers.map((q) => questCardHtml(q, false)).join('')}` : ''}
+      <div class="list-btn-sub">果たした依頼 ${doneN} / ${QUESTS.length}</div>
+    `;
+    openModal('クエスト', html, { fixedSize: true });
+    bindQuestButtons(openQuestModal);
+    $('modal-body').querySelectorAll('[data-q-marker]').forEach((b) => {
+      b.onclick = () => { game.settings.questMarker = b.dataset.qMarker === 'on'; saveGame(); openQuestModal(); renderExplore(); };
+    });
+  }
+
+  // ---------- 拠点へ戻る（行ったことのある町と、休んだ焚き火へ一瞬で） ----------
+  function travelSpots() {
+    const out = [];
+    Object.values(MAPS).forEach((m) => {
+      if (m.safe && (game.revealed[m.id] || []).length > 0) out.push({ key: 'town:' + m.id, name: m.name, sub: m.typeLabel, mapId: m.id, x: m.entry.x, y: m.entry.y, rec: m.recLevel || 1 });
+      m.camps.forEach((c) => {
+        if (!game.flags.camps[c.id]) return;
+        const spot = [[0, 1], [0, -1], [-1, 0], [1, 0]].map(([dx, dy]) => [c.x + dx, c.y + dy])
+          .find(([x, y]) => m.rows[y] && isWalkableTile(m.rows[y][x]) && !findEntityAt(m, x, y));
+        if (spot) out.push({ key: 'camp:' + c.id, name: c.name, sub: placeAt(m, c.x, c.y).name, mapId: m.id, x: spot[0], y: spot[1], rec: placeAt(m, c.x, c.y).recLevel });
+      });
+    });
+    return out.sort((a, b) => a.rec - b.rec);
+  }
+
+  function openTravelModal() {
+    const spots = travelSpots();
+    const list = spots.map((sp) => `
+      <button type="button" class="list-btn" data-travel="${esc(sp.key)}">
+        <span><strong>${esc(sp.name)}</strong> <span class="pill">${esc(sp.sub)}</span></span>
+        <span class="rec-badge ${recClass(sp.rec)}">推奨 Lv.${sp.rec}</span>
+      </button>`).join('');
+    openModal('地図', `
+      ${mapTabs('travel')}
+      <div class="list-btn-sub">行ったことのある町と、休んだことのある焚き火へ、すぐに戻れる。</div>
+      ${list || '<div class="list-btn-sub">まだ戻れる所が無い。町に入るか、焚き火で休むと増える。</div>'}
+    `, { fixedSize: true });
+    bindMapTabs();
+    $('modal-body').querySelectorAll('[data-travel]').forEach((b) => {
+      b.onclick = () => {
+        const sp = spots.find((ss) => ss.key === b.dataset.travel);
+        if (!sp || battle) return;
+        game.pos = { mapId: sp.mapId, x: sp.x, y: sp.y };
+        MAPS[sp.mapId].enemies.forEach((e) => { delete e._pos; });
+        revealAround(sp.mapId, sp.x, sp.y);
+        addExploreLog(`${sp.name} へ戻った。`, 'accent');
+        saveGame();
+        closeModal();
+        renderExplore();
+      };
+    });
+  }
+
+  // ---------- 魔物の印を押したとき（戦うか避けるかを選ぶ） ----------
+  function openEnemyInfo(sym, x, y) {
+    const map = MAPS[game.pos.mapId];
+    const ids = ENCOUNTER_GROUPS[sym.group] || [];
+    const names = ids.map((id) => (game.codex.seenEnemies.includes(id) ? ENEMIES[id].name : '???')).join('・');
+    const rec = placeAt(map, x, y).recLevel;
+    const kind = sym.isBoss ? 'ボス（逃げられない）' : sym.strong ? '強敵（逃げられない）' : 'ふつうの魔物';
+    const adj = Math.abs(x - game.pos.x) + Math.abs(y - game.pos.y) === 1;
+    openModal(symbolLabelOf(sym), `
+      <div class="card">
+        <div class="card-row"><strong>${esc(kind)}</strong><span class="rec-badge ${recClass(rec)}">推奨 Lv.${rec}</span></div>
+        <div class="list-btn-sub">${esc(names)}</div>
+        <div class="list-btn-sub">仲間の平均 Lv.${partyAvgLevel()}${sym.roam ? '。うろついているので、近づくと向こうから来ることもある。' : '。その場から動かない。'}</div>
+      </div>
+      <div class="card-row">
+        <button type="button" class="btn-sm primary" id="m-enemy-go">${adj ? '戦う' : '向かう'}</button>
+        <button type="button" class="btn-sm" id="m-enemy-no">やめる</button>
+      </div>
+    `);
+    $('m-enemy-no').onclick = closeModal;
+    $('m-enemy-go').onclick = () => {
+      closeModal();
+      if (adj) movePlayer(x - game.pos.x, y - game.pos.y);
+      else startAutoWalk(x, y);
+    };
+  }
+
+  // 魔物の印の名前（まだ出会っていない群れは伏せる）
+  function symbolLabelOf(sym) {
+    const ids = ENCOUNTER_GROUPS[sym.group] || [];
+    return ids.some((id) => game.codex.seenEnemies.includes(id)) || sym.isBoss ? sym.label : '魔物の気配';
+  }
+
+  // 「調べる」ボタンの文字: 目の前のものに合わせる
+  function inspectLabel() {
+    const map = MAPS[game.pos.mapId];
+    for (const [dx, dy] of [[0, 0], [0, -1], [1, 0], [0, 1], [-1, 0]]) {
+      const ent = findEntityAt(map, game.pos.x + dx, game.pos.y + dy);
+      if (!ent) continue;
+      if (ent.kind === 'npc') return ent.data.kind === 'shop' ? '買う' : ent.data.kind === 'inn' ? '泊まる' : '話す';
+      if (ent.kind === 'chest') return '開ける';
+      if (ent.kind === 'camp') return '休む';
+      if (ent.kind === 'portal') return isPortalOpen(ent.data) ? (ent.data.toMap === 'world' ? '出る' : '入る') : '調べる';
+      if (ent.kind === 'enemy') return '戦う';
+      return '調べる';
+    }
+    return '調べる';
   }
 
   // ---------- 全体地図 ----------
@@ -747,20 +1098,23 @@
     stopHoldWalk();
     stopAutoWalk();
     if (tab === 'world') { openWorldMapModal(); return; }
+    if (tab === 'travel') { openTravelModal(); return; }
     const map = MAPS[game.pos.mapId];
     const revealedSet = new Set(game.revealed[map.id] || []);
+    const mk = markerPos();
     let cells = '';
     for (let y = 0; y < map.height; y++) {
       for (let x = 0; x < map.width; x++) {
+        const qm = mk && mk.x === x && mk.y === y ? `<span class="q-pin">${iconSvg('flag')}</span>` : '';
         if (!revealedSet.has(`${x},${y}`)) {
-          cells += '<div class="tile fog"></div>';
+          cells += `<div class="tile fog">${qm}</div>`;
           continue;
         }
         const { tileCls, tileStyle, terrainIcon, entHtml, isHero } = tileParts(map, x, y);
         const canGo = !isHero && (isWalkableTile(map.rows[y][x]) || entHtml);
         cells += canGo
-          ? `<button type="button" class="tile ${tileCls}" style="${tileStyle}" data-map-goto="${x},${y}" aria-label="ここへ歩く">${entHtml || terrainIcon}</button>`
-          : `<div class="tile ${tileCls}${isHero ? ' hero-tile' : ''}" style="${tileStyle}">${entHtml || terrainIcon}</div>`;
+          ? `<button type="button" class="tile ${tileCls}" style="${tileStyle}" data-map-goto="${x},${y}" aria-label="ここへ歩く">${entHtml || terrainIcon}${qm}</button>`
+          : `<div class="tile ${tileCls}${isHero ? ' hero-tile' : ''}" style="${tileStyle}">${entHtml || terrainIcon}${qm}</div>`;
       }
     }
     const legend = [
@@ -924,7 +1278,7 @@
 
   // ---------- 世界地図 ----------
   function mapTabs(cur) {
-    return `<div class="tab-row sticky-tabs"><button type="button" class="tab-btn ${cur === 'here' ? 'active' : ''}" data-map-tab="here">この場所</button><button type="button" class="tab-btn ${cur === 'world' ? 'active' : ''}" data-map-tab="world">世界地図</button></div>`;
+    return `<div class="tab-row sticky-tabs"><button type="button" class="tab-btn ${cur === 'here' ? 'active' : ''}" data-map-tab="here">この場所</button><button type="button" class="tab-btn ${cur === 'world' ? 'active' : ''}" data-map-tab="world">世界地図</button><button type="button" class="tab-btn ${cur === 'travel' ? 'active' : ''}" data-map-tab="travel">戻る</button></div>`;
   }
 
   function bindMapTabs() {
@@ -935,7 +1289,7 @@
 
   // 全体地図のマスの大きさ: 大きな地図は小さく（横は中で動かせる）
   function fullMapCell(map) {
-    return map.width > 20 ? 18 : 26;
+    return snapCell(map.width > 20 ? 18 : 26, 'round');
   }
 
   function openWorldMapModal() {
@@ -1109,6 +1463,7 @@
 
   function buildRoundQueue() {
     battle.partyGuardMult = 1.0;
+    battle.autoRound = false;
     const actors = [];
     aliveMembers().forEach((m) => {
       const st = getMemberStats(m);
@@ -1176,6 +1531,10 @@
       renderBattle();
       // 手番ごとに保存しておき、再読み込みで結果を引き直せないようにする
       saveGame();
+      // 「全員こうげき」を押したラウンドは、残りの仲間も自動でこうげきする
+      if (battle.autoRound) {
+        setTimeout(() => { if (battle && battle.autoRound && battle.activeActor === m && !battle.busy) cmdAttack(); }, game.settings.battleSpeed === 'fast' ? 90 : 220);
+      }
     } else {
       const foe = battle.foes.find((f) => f.uid === next.uid);
       if (!foe || foe.hp <= 0) {
@@ -1185,7 +1544,7 @@
       battle.activeActor = null;
       battle.busy = true;
       renderBattle();
-      setTimeout(() => executeFoeTurn(foe), 220);
+      setTimeout(() => executeFoeTurn(foe), game.settings.battleSpeed === 'fast' ? 70 : 220);
     }
   }
 
@@ -1481,6 +1840,7 @@
     const sym = battle.sourceSymbol;
     if (!game.defeatedEnemies[mapId]) game.defeatedEnemies[mapId] = {};
     game.defeatedEnemies[mapId][sym.id] = true;
+    questsOnDefeat(mapId, sym, rewardLogs);
 
     const firstEnding = !!(sym.isBoss && sym.ending && !game.flags.ending);
     if (sym.isBoss) {
@@ -1727,6 +2087,34 @@
     return { tileCls, tileStyle, terrainIcon, entHtml, isHero };
   }
 
+  // ドット絵をくっきり見せるため、マスの大きさを「画面の画素で 16 の倍数」に切り下げる。
+  // 半端な倍率で拡げると、ドットの幅がそろわず荒く・チカチカして見える
+  const PIXEL_STEP = 16;
+  function snapCell(cssPx, mode = 'floor') {
+    const dpr = window.devicePixelRatio || 1;
+    const n = Math[mode]((cssPx * dpr) / PIXEL_STEP);
+    return (Math.max(1, n) * PIXEL_STEP) / dpr;
+  }
+
+  function snapMapTiles() {
+    const grid = $('map-grid');
+    if (!grid || !document.documentElement.classList.contains('has-chips')) return;
+    ['--tile', 'grid-template-columns', 'grid-template-rows', 'width', 'max-width'].forEach((k) => grid.style.removeProperty(k));
+    const first = grid.querySelector('.tile');
+    if (!first) return;
+    const natural = first.getBoundingClientRect().width;
+    if (!natural) return;
+    // 少し大きくするだけで済むとき（地図全体で 12px まで）は切り上げ、それ以外は切り下げる
+    const up = snapCell(natural, 'round');
+    const t = up > natural && (up - natural) * 9 > 12 ? snapCell(natural) : up;
+    grid.style.setProperty('--tile', t + 'px');
+    grid.style.setProperty('grid-template-columns', `repeat(9, ${t}px)`);
+    grid.style.setProperty('grid-template-rows', `repeat(7, ${t}px)`);
+    grid.style.setProperty('width', 'auto');
+    grid.style.setProperty('max-width', 'none');
+  }
+  window.addEventListener('resize', () => { if (game && !battle) snapMapTiles(); });
+
   function renderExplore() {
     renderHeader();
     const map = MAPS[game.pos.mapId];
@@ -1746,12 +2134,31 @@
     const innEl = $('ui-inn-buff');
     innEl.hidden = !(game.innBuff > 0);
     innEl.textContent = `宿の効き目 あと${game.innBuff}戦`;
-    $('ui-objective').textContent = currentObjective();
+    $('ui-objective').textContent = trackedLine();
+    $('btn-inspect').textContent = inspectLabel();
 
     // 9x7 viewport centered on player
     const vw = 9, vh = 7;
     const startX = Math.max(0, Math.min(map.width - vw, game.pos.x - Math.floor(vw / 2)));
     const startY = Math.max(0, Math.min(map.height - vh, game.pos.y - Math.floor(vh / 2)));
+
+    // 目的地の目印: 見えている所の中なら旗、外なら地図の端に向きを示す矢印
+    const mk = markerPos();
+    let mkTile = null;
+    let mkHtml = '';
+    if (mk && !(mk.x === game.pos.x && mk.y === game.pos.y)) {
+      const inView = mk.x >= startX && mk.x < startX + vw && mk.y >= startY && mk.y < startY + vh;
+      if (inView) {
+        mkTile = `${mk.x},${mk.y}`;
+        mkHtml = `<span class="q-pin" aria-label="目的地">${iconSvg('flag')}</span>`;
+      } else {
+        const ex = Math.max(startX, Math.min(startX + vw - 1, mk.x));
+        const ey = Math.max(startY, Math.min(startY + vh - 1, mk.y));
+        const deg = Math.round(Math.atan2(mk.y - game.pos.y, mk.x - game.pos.x) * 180 / Math.PI);
+        mkTile = `${ex},${ey}`;
+        mkHtml = `<span class="q-arrow" style="--rot:${deg}deg" aria-label="目的地の向き"></span>`;
+      }
+    }
 
     let gridHtml = '';
     for (let vy = 0; vy < vh; vy++) {
@@ -1764,8 +2171,9 @@
         }
         const key = `${mx},${my}`;
         const isRev = revealedSet.has(key);
+        const qm = key === mkTile ? mkHtml : '';
         if (!isRev) {
-          gridHtml += '<div class="tile fog" aria-hidden="true"></div>';
+          gridHtml += `<div class="tile fog" aria-hidden="true">${qm}</div>`;
           continue;
         }
         const ch = map.rows[my][mx];
@@ -1778,15 +2186,16 @@
         if (isAdj) {
           const dx = mx - game.pos.x;
           const dy = my - game.pos.y;
-          gridHtml += `<button type="button" class="${classes}" style="${tileStyle}" data-step="${dx},${dy}" aria-label="移動">${entHtml || terrainIcon}</button>`;
+          gridHtml += `<button type="button" class="${classes}" style="${tileStyle}" data-step="${dx},${dy}" aria-label="移動">${entHtml || terrainIcon}${qm}</button>`;
         } else if (!isHero && (isWalkableTile(ch) || entHtml)) {
-          gridHtml += `<button type="button" class="${classes} goto" style="${tileStyle}" data-goto="${mx},${my}" aria-label="ここへ歩く">${entHtml || terrainIcon}</button>`;
+          gridHtml += `<button type="button" class="${classes} goto" style="${tileStyle}" data-goto="${mx},${my}" aria-label="ここへ歩く">${entHtml || terrainIcon}${qm}</button>`;
         } else {
-          gridHtml += `<div class="${classes}" style="${tileStyle}">${entHtml || terrainIcon}</div>`;
+          gridHtml += `<div class="${classes}" style="${tileStyle}">${entHtml || terrainIcon}${qm}</div>`;
         }
       }
     }
     $('map-grid').innerHTML = gridHtml;
+    snapMapTiles();
 
     renderPartyStrip($('explore-party'));
 
@@ -1840,6 +2249,7 @@
       ['cmd-attack', 'cmd-skill', 'cmd-bag', 'cmd-flee'].forEach((id) => {
         $(id).disabled = !canAct;
       });
+      $('btn-all-attack').disabled = !canAct || !!battle.autoRound;
       const actor = battle.activeActor;
       if (actor) {
         const st = getMemberStats(actor);
@@ -2324,15 +2734,17 @@
   }
 
   function openSettingsModal() {
-    const html = `
+    const toggle = (key, title, desc, opts = [[true, 'オン'], [false, 'オフ']]) => `
       <div class="card">
-        <strong>移動ボタンやマスの長押しで歩き続ける</strong>
-        <div class="tab-row">
-          <button type="button" class="tab-btn ${game.settings.holdWalk ? 'active' : ''}" data-set-hold="on">オン</button>
-          <button type="button" class="tab-btn ${game.settings.holdWalk ? '' : 'active'}" data-set-hold="off">オフ</button>
-        </div>
-        <div class="list-btn-sub">押している間は歩き続け、人・宝箱・魔物・出口などに出会ったら止まる。</div>
-      </div>
+        <strong>${title}</strong>
+        <div class="tab-row">${opts.map(([v, label]) => `<button type="button" class="tab-btn ${game.settings[key] === v ? 'active' : ''}" data-set-key="${key}" data-set-val='${JSON.stringify(v)}'${key === 'holdWalk' ? ` data-set-hold="${v ? 'on' : 'off'}"` : ''}>${label}</button>`).join('')}</div>
+        <div class="list-btn-sub">${desc}</div>
+      </div>`;
+    const html = `
+      ${toggle('holdWalk', '移動ボタンやマスの長押しで歩き続ける', '押している間は歩き続け、人・宝箱・魔物・出口などに出会ったら止まる。')}
+      ${toggle('questMarker', '目的地の目印', '目印を付けたクエストの行き先に、地図で旗と矢印を出す。', [[true, '出す'], [false, '出さない']])}
+      ${toggle('autoEquip', '武器が壊れたら次の武器を持つ', '同じ武器 → 同じ種類 → 得意な種類の順に、誰も持っていない武器をバッグから持つ。')}
+      ${toggle('battleSpeed', '戦闘の速さ', '魔物が動く間の待ち時間。', [['normal', 'ふつう'], ['fast', '速い']])}
       <div class="card">
         <strong>冒険の記録</strong>
         <div class="list-btn-sub">記録は自動で保存し、予備も残しています。ブラウザのデータを消すときや、別の端末で続けるときは、先に書き出しておいてください。</div>
@@ -2351,11 +2763,12 @@
       </div>
     `;
     openModal('設定', html);
-    $('modal-body').querySelectorAll('[data-set-hold]').forEach((btn) => {
+    $('modal-body').querySelectorAll('[data-set-key]').forEach((btn) => {
       btn.onclick = () => {
-        game.settings.holdWalk = btn.dataset.setHold === 'on';
+        game.settings[btn.dataset.setKey] = JSON.parse(btn.dataset.setVal);
         saveGame();
         openSettingsModal();
+        renderExplore();
       };
     });
     $('m-save-now').onclick = () => saveGame(true);
@@ -2389,15 +2802,30 @@
       btn.addEventListener('click', () => onStepClick(btn));
       btn.addEventListener('pointerdown', (e) => onStepPointerDown(e, btn));
     });
+    // 魔物の印のマスを押したら、戦う前に説明を出す（移動ボタンで踏み込んだときは、そのまま戦う）
+    const enemyAt = (x, y) => {
+      const ent = findEntityAt(MAPS[game.pos.mapId], x, y);
+      return ent && ent.kind === 'enemy' ? ent.data : null;
+    };
     $('map-grid').addEventListener('click', (e) => {
       const btn = e.target.closest('[data-step]');
-      if (btn) { stopAutoWalk(); onStepClick(btn); return; }
+      if (btn) {
+        stopAutoWalk();
+        const [dx, dy] = dirOf(btn);
+        const sym = enemyAt(game.pos.x + dx, game.pos.y + dy);
+        if (sym && Date.now() >= suppressStepClickUntil) { openEnemyInfo(sym, game.pos.x + dx, game.pos.y + dy); return; }
+        onStepClick(btn);
+        return;
+      }
       const go = e.target.closest('[data-goto]');
       if (go) {
         const [x, y] = go.dataset.goto.split(',').map(Number);
+        const sym = enemyAt(x, y);
+        if (sym) { stopAutoWalk(); openEnemyInfo(sym, x, y); return; }
         startAutoWalk(x, y);
       }
     });
+    $('btn-quest').addEventListener('click', openQuestModal);
     $('map-grid').addEventListener('pointerdown', (e) => {
       const btn = e.target.closest('[data-step]');
       if (btn) onStepPointerDown(e, btn);
@@ -2436,6 +2864,11 @@
     });
 
     $('cmd-attack').addEventListener('click', cmdAttack);
+    $('btn-all-attack').addEventListener('click', () => {
+      if (!battle || battle.busy || !battle.activeActor) return;
+      battle.autoRound = true;
+      cmdAttack();
+    });
     $('cmd-skill').addEventListener('click', () => {
       if (!battle || battle.busy || !battle.activeActor) return;
       battle.subMode = 'skill';
