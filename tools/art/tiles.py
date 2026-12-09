@@ -601,6 +601,49 @@ def dagger(p):
     p.rect(24, 25, 2, 2, (70, 60, 70))
 
 
+def spear(p):
+    p.rect(26, 4, 2, 24, (140, 96, 58))
+    p.vline(26, 4, 24, (178, 128, 84))
+    p.rect(26, 0, 2, 4, (216, 226, 238))
+    p.px(25, 3, (196, 206, 220))
+    p.px(28, 3, (196, 206, 220))
+    p.px(26, 0, (255, 255, 255))
+    p.rect(25, 9, 4, 1, (150, 60, 140))
+
+
+def holy_staff(p):
+    p.rect(3, 8, 2, 22, (214, 178, 92))
+    p.vline(3, 8, 22, (246, 222, 140))
+    ball(p, 4, 6, 3.4, (250, 246, 220), (255, 255, 255), (220, 196, 120))
+
+
+def horns(p):
+    """魔族の角（頭の両側に、上へ反る）"""
+    for x, y in ((8, 3), (7, 2), (7, 1), (6, 0)):
+        p.rect(x, y, 2, 1, (88, 70, 104))
+    for x, y in ((22, 3), (23, 2), (23, 1), (24, 0)):
+        p.rect(x, y, 2, 1, (64, 50, 78))
+    p.px(7, 1, (150, 128, 170))
+
+
+def tricorn(p):
+    """海賊の三角帽（金の縁）"""
+    p.rect(3, 6, 26, 3, (46, 40, 52))
+    p.rect(8, 0, 16, 6, (56, 48, 62))
+    p.hline(3, 6, 26, (226, 186, 72))
+    p.px(3, 5, (46, 40, 52))
+    p.px(28, 5, (46, 40, 52))
+    p.rect(14, 2, 4, 3, (236, 232, 220))
+    p.px(15, 3, (46, 40, 52))
+
+
+def circlet(p):
+    """聖女の額の金の輪と青い石"""
+    p.hline(8, 9, 16, (240, 202, 86))
+    p.rect(15, 8, 2, 2, (90, 160, 240))
+    p.px(15, 8, (200, 230, 255))
+
+
 def ladle(p):
     p.rect(26, 10, 2, 14, (196, 198, 210))
     ell(p, 27, 9, 3, 2.4, (214, 216, 226))
@@ -696,11 +739,18 @@ def crowned32():
     return p
 
 
+# 主人公になれる4人の色（地図の前・後ろ・横向きと顔で同じ色を使う）
+HERO_PAL = {'hair': (186, 40, 64), 'cloth': (72, 150, 110), 'cloth2': (50, 114, 84), 'boots': (110, 70, 46), 'eye': (70, 120, 90)}
+LUCIEL_PAL = {'hair': (210, 200, 238), 'hair2': (156, 140, 200), 'cloth': (92, 54, 124), 'cloth2': (62, 36, 86), 'boots': (44, 34, 56), 'eye': (220, 64, 92)}
+ROSETTA_PAL = {'hair': (176, 62, 40), 'hair2': (128, 40, 28), 'cloth': (186, 46, 54), 'cloth2': (132, 30, 40), 'boots': (62, 44, 36), 'eye': (56, 112, 156)}
+SERENA_PAL = {'hair': (246, 210, 104), 'hair2': (206, 162, 62), 'cloth': (244, 244, 250), 'cloth2': (196, 206, 230), 'boots': (206, 194, 160), 'eye': (76, 128, 214)}
+
+
 PEOPLE = {
     'hero': lambda: figure({'hair': (186, 40, 64), 'cloth': (72, 150, 110), 'cloth2': (50, 114, 84), 'boots': (110, 70, 46), 'eye': (70, 120, 90)}, 'short', front=sword),
-    'gard': lambda: figure({'hair': (238, 122, 52), 'cloth': (66, 134, 82), 'cloth2': (46, 100, 62), 'boots': (100, 70, 46), 'eye': (90, 70, 40)}, 'braids', front=axe),
-    'lila': lambda: figure({'hair': (234, 236, 244), 'hair2': (184, 190, 206), 'cloth': (240, 242, 234), 'cloth2': (150, 202, 150), 'boots': (120, 150, 110), 'eye': (80, 140, 120)}, 'long', back=staff),
-    'seth': lambda: figure({'hair': (54, 48, 70), 'hair2': (34, 30, 48), 'cloth': (58, 54, 76), 'cloth2': (40, 36, 54), 'boots': (40, 36, 50), 'eye': (120, 70, 130)}, 'hood', front=dagger),
+    'luciel': lambda: figure(LUCIEL_PAL, 'long', front=lambda p: (horns(p), spear(p))),
+    'rosetta': lambda: figure(ROSETTA_PAL, 'long', front=lambda p: (tricorn(p), axe(p))),
+    'serena': lambda: figure(SERENA_PAL, 'long', back=holy_staff, front=circlet),
     'villager': lambda: figure({'hair': (142, 94, 58), 'cloth': (198, 152, 106), 'cloth2': (166, 120, 82), 'boots': (110, 76, 50)}, 'long'),
     'innkeeper': lambda: figure({'hair': (216, 132, 72), 'cloth': (172, 112, 152), 'cloth2': (138, 86, 122), 'boots': (110, 76, 50)}, 'buns', front=lambda p: (apron((250, 250, 244))(p), ladle(p))),
     'blacksmith': lambda: figure({'hair': (172, 82, 50), 'cloth': (122, 86, 62), 'cloth2': (94, 64, 46), 'boots': (70, 52, 40)}, 'short', front=lambda p: (apron((92, 64, 46))(p), hammer(p))),
@@ -1350,6 +1400,12 @@ ENEMY_LOOKS = {
     'abyss_captain': ('knight', (118, 42, 54), (255, 200, 80)),
     'bone_dragon': ('dragon', (220, 214, 196), (170, 110, 255)),
     'boss_noctis': ('demon', (86, 52, 118)),
+    'tide_slime': ('slime', (70, 190, 200)),
+    'beach_crab': ('crab', (232, 120, 84)),
+    'snow_slime': ('slime', (214, 232, 250), (90, 150, 240)),
+    'frost_goblin': ('goblin', (140, 186, 214)),
+    'night_bat': ('bat', (70, 62, 120), (255, 220, 90)),
+    'night_goblin': ('goblin', (96, 92, 150), (255, 140, 200)),
 }
 
 
@@ -1363,33 +1419,76 @@ def enemy_pics():
 
 
 # ---------- 主人公の後ろ姿と横向き（左向き。右向きは画面で左右反転） ----------
-HERO_PAL = {'hair': (186, 40, 64), 'cloth': (72, 150, 110), 'cloth2': (50, 114, 84), 'boots': (110, 70, 46), 'eye': (70, 120, 90)}
+# 背中の武器（後ろ姿）: 左上から右下へ斜めに背負う
+def back_weapon(p, kind):
+    if kind == 'staff':
+        for i in range(22):
+            x, y = 6 + i // 3, 4 + i
+            p.rect(x, y, 2, 2, (214, 178, 92))
+        ball(p, 6, 4, 3, (250, 246, 220), (255, 255, 255), (220, 196, 120))
+        return
+    for i in range(24 if kind == 'spear' else 22):
+        x, y = 25 - i // 2 - i // 4, (0 if kind == 'spear' else 2) + i
+        tip = (i < 4) if kind == 'sword' else (i >= 20)
+        if kind == 'sword':
+            c = (120, 80, 50) if i < 4 else (216, 226, 238)
+        elif kind == 'spear':
+            c = (216, 226, 238) if i < 3 else (140, 96, 58)
+        else:
+            c = (134, 88, 54)
+        p.rect(x, y, 2, 2, c)
+    if kind == 'sword':
+        p.rect(22, 5, 5, 1, (212, 168, 64))
+    if kind == 'axe':
+        ball(p, 25, 4, 4, (188, 198, 210), (236, 242, 250), (132, 142, 156))
 
 
-def hero_back():
-    pal = HERO_PAL
+def hero_back(pal=HERO_PAL, weapon='sword', long_hair=False, acc=None):
     p = Pic()
-    for i in range(22):                                   # 背中の剣（髪と体の後ろ。柄と剣先だけ見える）
-        x, y = 25 - i // 2 - i // 4, 2 + i
-        p.rect(x, y, 2, 2, (120, 80, 50) if i < 4 else (216, 226, 238))
-    p.rect(22, 5, 5, 1, (212, 168, 64))
+    back_weapon(p, weapon)
     face_and_body(p, pal)
-    h, h2 = pal['hair'], darken(pal['hair'], 0.25)
+    h, h2 = pal['hair'], pal.get('hair2', darken(pal['hair'], 0.25))
     for y in range(1, 21):
         for x in range(5, 27):
             if ((x + 0.5 - 16) / 10) ** 2 + ((y + 0.5 - 10.5) / 10) ** 2 <= 1:
                 p.px(x, y, h if x < 19 else h2)
+    if long_hair:                                          # 背中に垂れる長い髪
+        p.rect(8, 18, 16, 7, h)
+        p.rect(19, 18, 5, 7, h2)
+        for x in range(8, 24, 3):
+            p.px(x, 25, h if x < 19 else h2)
     for x, y in ((12, 4), (13, 4), (14, 3), (11, 5), (12, 5), (15, 3), (13, 9), (19, 12)):
         p.px(x, y, lighten(h, 0.35) if y < 8 else darken(h, 0.2))
+    if acc:
+        acc(p)
     p.outline(INK)
     return p
 
 
-def hero_side():
-    pal = HERO_PAL
+# 横向きで前の手に持つ武器
+def side_weapon(p, kind):
+    if kind == 'sword':
+        p.rect(6, 7, 2, 15, (216, 226, 238))
+        p.vline(6, 7, 15, (250, 252, 255))
+        p.rect(4, 21, 6, 2, (212, 168, 64))
+        p.rect(6, 23, 2, 3, (120, 80, 50))
+    elif kind == 'spear':
+        p.rect(6, 4, 2, 24, (140, 96, 58))
+        p.rect(6, 0, 2, 4, (216, 226, 238))
+        p.px(5, 3, (196, 206, 220))
+        p.px(8, 3, (196, 206, 220))
+    elif kind == 'axe':
+        p.rect(6, 8, 2, 18, (134, 88, 54))
+        ball(p, 5, 8, 4, (188, 198, 210), (236, 242, 250), (132, 142, 156))
+    elif kind == 'staff':
+        p.rect(6, 7, 2, 21, (214, 178, 92))
+        ball(p, 7, 5, 3, (250, 246, 220), (255, 255, 255), (220, 196, 120))
+
+
+def hero_side(pal=HERO_PAL, weapon='sword', long_hair=False, acc=None):
     p = Pic()
     s1, s2 = SKIN
-    h, h2 = pal['hair'], darken(pal['hair'], 0.25)
+    h, h2 = pal['hair'], pal.get('hair2', darken(pal['hair'], 0.25))
     eye = pal['eye']
     ell(p, 16, 30.5, 7, 1.6, (20, 16, 40), 0.3)
     p.rect(12, 21, 8, 5, pal['cloth'])                   # 体
@@ -1399,6 +1498,9 @@ def hero_side():
     p.rect(16, 28, 3, 2, darken(pal['boots'], 0.2))
     p.rect(11, 26, 3, 2, darken(pal['cloth2'], 0.3))      # 前の足
     p.rect(10, 28, 4, 2, pal['boots'])
+    if long_hair:                                         # 背中に垂れる長い髪
+        p.rect(18, 14, 6, 11, h2)
+        p.rect(18, 14, 3, 11, h)
     p.rect(9, 9, 13, 10, s1)                              # 顔（左を向く）
     p.rect(10, 19, 10, 1, s1)
     p.rect(12, 20, 7, 1, s1)
@@ -1422,18 +1524,49 @@ def hero_side():
     p.rect(17, 13, 2, 1, s2)                              # 耳
     for x, y in ((12, 3), (13, 3), (14, 2), (11, 4), (12, 4)):
         p.px(x, y, lighten(h, 0.4))
-    p.rect(10, 21, 3, 4, pal['cloth'])                    # 前の腕と剣
+    p.rect(10, 21, 3, 4, pal['cloth'])                    # 前の腕と武器
     p.rect(10, 24, 2, 2, s1)
-    p.rect(6, 7, 2, 15, (216, 226, 238))
-    p.vline(6, 7, 15, (250, 252, 255))
-    p.rect(4, 21, 6, 2, (212, 168, 64))
-    p.rect(6, 23, 2, 3, (120, 80, 50))
+    side_weapon(p, weapon)
+    if acc:
+        acc(p)
     p.outline(INK)
     return p
 
 
+def side_horns(p):
+    for x, y in ((14, 2), (13, 1), (13, 0)):
+        p.rect(x, y, 2, 1, (88, 70, 104))
+    for x, y in ((20, 2), (21, 1), (22, 0)):
+        p.rect(x, y, 2, 1, (64, 50, 78))
+
+
+def side_tricorn(p):
+    p.rect(5, 6, 22, 3, (46, 40, 52))
+    p.rect(10, 0, 14, 6, (56, 48, 62))
+    p.hline(5, 6, 22, (226, 186, 72))
+    p.px(5, 5, (46, 40, 52))
+
+
+def side_circlet(p):
+    p.hline(8, 9, 10, (240, 202, 86))
+    p.rect(9, 8, 2, 2, (90, 160, 240))
+
+
+# 主人公になれる4人の、後ろ姿と横向き（チップ名は <id>_up / <id>_side。アイラだけ hero_up / hero_side）
+HERO_VIEWS = {
+    'hero_up': lambda: hero_back(),
+    'hero_side': lambda: hero_side(),
+    'luciel_up': lambda: hero_back(LUCIEL_PAL, 'spear', True, horns),
+    'luciel_side': lambda: hero_side(LUCIEL_PAL, 'spear', True, side_horns),
+    'rosetta_up': lambda: hero_back(ROSETTA_PAL, 'axe', True, tricorn),
+    'rosetta_side': lambda: hero_side(ROSETTA_PAL, 'axe', True, side_tricorn),
+    'serena_up': lambda: hero_back(SERENA_PAL, 'staff', True),
+    'serena_side': lambda: hero_side(SERENA_PAL, 'staff', True, side_circlet),
+}
+
+
 # ---------- 仲間の顔（32x32 の大写し。仲間の欄と戦闘の画面に出す） ----------
-def portrait(pal, style):
+def portrait(pal, style, acc=None):
     p = Pic()
     s1, s2 = SKIN
     h = pal['hair']
@@ -1488,22 +1621,47 @@ def portrait(pal, style):
         p.rect(7, 0, 18, 4, (72, 140, 86))                # 緑の帽子
         p.rect(3, 3, 26, 2, (54, 112, 68))
         p.hline(8, 0, 9, (110, 180, 120))
+    if acc:
+        acc(p)
     p.outline(INK)
     return p
 
 
+def face_horns(p):
+    for x, y in ((5, 5), (4, 4), (4, 3), (3, 2), (3, 1), (2, 0)):
+        p.rect(x, y, 2, 1, (88, 70, 104))
+    for x, y in ((25, 5), (26, 4), (26, 3), (27, 2), (27, 1), (28, 0)):
+        p.rect(x, y, 2, 1, (64, 50, 78))
+    p.px(3, 1, (150, 128, 170))
+
+
+def face_tricorn(p):
+    p.rect(0, 6, 32, 3, (46, 40, 52))
+    p.rect(5, 0, 22, 6, (56, 48, 62))
+    p.hline(0, 6, 32, (226, 186, 72))
+    p.rect(14, 1, 4, 4, (236, 232, 220))
+    p.px(15, 2, (46, 40, 52))
+    p.px(16, 3, (46, 40, 52))
+
+
+def face_circlet(p):
+    p.hline(4, 11, 24, (240, 202, 86))
+    p.rect(15, 10, 2, 3, (90, 160, 240))
+    p.px(15, 10, (200, 230, 255))
+
+
 PORTRAITS = {
     'face_hero': lambda: portrait({'hair': (186, 40, 64), 'cloth': (72, 150, 110), 'eye': (70, 120, 90)}, 'short'),
-    'face_gard': lambda: portrait({'hair': (238, 122, 52), 'cloth': (66, 134, 82), 'eye': (90, 70, 40)}, 'braids'),
-    'face_lila': lambda: portrait({'hair': (234, 236, 244), 'hair2': (184, 190, 206), 'cloth': (240, 242, 234), 'eye': (80, 140, 120)}, 'long'),
-    'face_seth': lambda: portrait({'hair': (54, 48, 70), 'hair2': (34, 30, 48), 'cloth': (58, 54, 76), 'eye': (120, 70, 130)}, 'hood'),
+    'face_luciel': lambda: portrait(LUCIEL_PAL, 'long', face_horns),
+    'face_rosetta': lambda: portrait(ROSETTA_PAL, 'long', face_tricorn),
+    'face_serena': lambda: portrait(SERENA_PAL, 'long', face_circlet),
 }
 
 
 def draw_all():
     """名前 → 32x32 の RGBA 画像"""
     out = {}
-    for name, fn in {**TILES, **overlays(), **PEOPLE, 'hero_up': hero_back, 'hero_side': hero_side, **PORTRAITS, **MARKS32, **enemy_pics()}.items():
+    for name, fn in {**TILES, **overlays(), **PEOPLE, **HERO_VIEWS, **PORTRAITS, **MARKS32, **enemy_pics()}.items():
         im = fn().im
         assert im.size == (N, N), name
         out[name] = im

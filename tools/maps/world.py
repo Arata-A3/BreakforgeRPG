@@ -6,10 +6,15 @@
   js/data.js への書き込みは tools/maps/maps.py --write で行う（人・宝箱の位置といっしょに）
 
 形は乱数（種を固定）で作るので、同じ設定なら毎回同じ地図になる。
-町・ダンジョンの入口、門、道は POI・GATES・ROADS に手で書く。宝箱・人・魔物の位置は maps.py の WORLD_PLACES に書く。
+大陸を 3x3 の 9 つの地方に分ける。四隅は主人公たちの故郷（弱い）、辺はボスのいる地方、真ん中は魔王城の荒野（いちばん強い）。
+門は無く、最初からどこへでも歩いて行ける。地方の境目は尾根か川で、道が横切るところだけ通れる。
+町・ダンジョンの入口と道は POI・ROADS に手で書く。宝箱・人・魔物の位置は maps.py の WORLD_PLACES に書く。
 
 地形の文字: '#' 山・崖（通れない） 'T' 木（通れない） '~' 水（通れない） '.' 地面 '=' 道 ':' 砂浜
-地方の文字: c 潮風の海岸 / m ガルナ山道 / s 雪原 / g エルダ草原 / f 霧の深森 / d 魔王城の荒野
+地方の文字:
+  c 潮風の海岸（北西）   m ガルナ山道（北）   s 白霜の雪原（北東）
+  w 潮騒の磯（西）       d 黄昏の荒野（真ん中） e 凍てつく氷原（東）
+  g エルダ草原（南西）   f 霧の深森（南）     n 夜霧の丘（南東）
 """
 import argparse
 import math
@@ -18,27 +23,33 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-W, H = 60, 30
+W, H = 60, 42
 SEED = 7
+
+GRID = ['cms', 'wde', 'gfn']
+
 
 # 地方の境目の線（少し曲げる）
 def b1(y):  # 西と真ん中の境（x）
     return 20 + round(1.3 * math.sin(y * 0.55 + 0.4) + 0.8 * math.sin(y * 0.21 + 1.3))
 
+
 def b2(y):  # 真ん中と東の境（x）
     return 40 + round(1.3 * math.sin(y * 0.5 + 2.1) + 0.8 * math.sin(y * 0.19))
 
-def hz(x):  # 北と南の境（y）
-    return 15 + round(1.2 * math.sin(x * 0.37 + 0.6) + 0.7 * math.sin(x * 0.13 + 2.0))
+
+def h1(x):  # 北と真ん中の境（y）
+    return 14 + round(1.2 * math.sin(x * 0.37 + 0.6) + 0.7 * math.sin(x * 0.13 + 2.0))
+
+
+def h2(x):  # 真ん中と南の境（y）
+    return 28 + round(1.2 * math.sin(x * 0.31 + 1.7) + 0.7 * math.sin(x * 0.17 + 0.5))
 
 
 def zone_of(x, y):
-    north = y < hz(x)
-    if x < b1(y):
-        return 'c' if north else 'g'
-    if x < b2(y):
-        return 'm' if north else 'f'
-    return 's' if north else 'd'
+    col = 0 if x < b1(y) else 1 if x < b2(y) else 2
+    row = 0 if y < h1(x) else 1 if y < h2(x) else 2
+    return GRID[row][col]
 
 
 # ---------- なめらかな乱数（値ノイズ） ----------
@@ -64,49 +75,46 @@ class Noise:
         return a + (b - a) * sy
 
 
-# ---------- 入口・門・道 ----------
+# ---------- 入口・道 ----------
 # 入口（portal）の位置。ここは必ず道になる
 POI = {
-    'village': (6, 24),
-    'shrine': (34, 18),
-    'mine_town': (27, 6),
-    'mine_b1': (36, 3),
-    'harbor_town': (9, 4),
-    'sea_cave_1': (4, 11),
-    'snow_town': (47, 7),
-    'ice_cave_1': (55, 3),
-    'castle_1': (53, 25),
+    'harbor_town': (8, 4),       # 北西の角: 港町セイラ
+    'mine_town': (26, 5),        # 北: 鉱夫の町ガルナ
+    'mine_b1': (35, 3),          # 北: 古坑道
+    'snow_town': (51, 5),        # 北東の角: 雪の村リーヴェ
+    'sea_cave_1': (4, 21),       # 西: 潮騒の洞窟
+    'castle_1': (30, 21),        # 真ん中: 魔王城
+    'ice_cave_1': (55, 21),      # 東: 氷穴
+    'village': (7, 36),          # 南西の角: エルダ村
+    'shrine': (31, 37),          # 南: 森の古祠
+    'vespa': (51, 36),           # 南東の角: 隠れ里ヴェスパ
 }
-# 門（ボスを倒すと開く）。境目の尾根の上に置き、ここだけ通れる
-GATES = {
-    'gate_stone': (30, 14),     # 森 → 山道（古祠の巨像）
-    'gate_rocks': (20, 7),      # 山道 → 海岸（坑道の大蛇）
-    'gate_snow': (40, 9),       # 山道 → 雪原（洞窟の大鋏）
-    'gate_dark': (47, 15),      # 雪原 → 荒野（氷の洞窟の主）
-}
-# 道（折れ線）。点を順につなぐ
+# 道（折れ線）。点を順につなぐ。地方の境目は、道が横切るところだけ通れる
 ROADS = [
-    # 草原: 村 → 東の橋 → 森
-    [(6, 24), (6, 22), (12, 22), (12, 20), (17, 20), (17, 21), (24, 21)],
-    [(12, 22), (12, 26), (15, 26)],
-    # 森: 橋 → 古祠、森の中を北の石門へ
-    [(24, 21), (24, 23), (29, 23), (29, 19), (34, 19), (34, 18)],
-    [(29, 19), (30, 19), (30, 14)],
-    # 山道: 石門 → 町 → 坑道
-    [(30, 14), (30, 10), (27, 10), (27, 6)],
-    [(30, 10), (33, 10), (33, 6), (36, 6), (36, 3)],
-    # 山道 → 落石 → 海岸
-    [(27, 8), (22, 8), (22, 7), (20, 7)],
-    # 海岸: 落石 → 港町、港町 → 洞窟
-    [(20, 7), (17, 7), (17, 8), (12, 8), (12, 5), (9, 5), (9, 4)],
-    [(12, 8), (7, 8), (7, 11), (4, 11)],
-    # 山道 → 吹雪の峠 → 雪原の村
-    [(33, 10), (36, 10), (36, 9), (40, 9), (44, 9), (44, 8), (47, 8), (47, 7)],
-    # 雪原: 村 → 氷の洞窟
-    [(47, 8), (51, 8), (51, 5), (55, 5), (55, 3)],
-    # 雪原 → 黒い門 → 荒野 → 魔王城
-    [(44, 9), (44, 12), (47, 12), (47, 15), (47, 18), (50, 18), (50, 22), (53, 22), (53, 25)],
+    # 南西 → 南 → 古祠
+    [(7, 36), (7, 34), (13, 34), (27, 34), (27, 37), (31, 37)],
+    # 南 → 南東 → ヴェスパ
+    [(27, 34), (27, 32), (44, 32), (44, 34), (51, 34), (51, 36)],
+    # 南西 → 西 → 洞窟
+    [(13, 34), (13, 25), (9, 25), (9, 21), (4, 21)],
+    # 西 → 北西 → 港町
+    [(9, 21), (9, 12), (11, 12), (11, 8), (8, 8), (8, 4)],
+    # 北西 → 北 → ガルナ、坑道
+    [(11, 8), (22, 8), (22, 5), (26, 5)],
+    [(22, 8), (31, 8), (31, 5), (35, 5), (35, 3)],
+    # 北 → 北東 → リーヴェ
+    [(31, 8), (45, 8), (45, 5), (51, 5)],
+    # 北東 → 東 → 氷穴
+    [(45, 8), (47, 8), (47, 17), (52, 17), (52, 21), (55, 21)],
+    # 東 → 南東
+    [(47, 17), (47, 29), (51, 29), (51, 34)],
+    # 真ん中の魔王城へ: 西・東・南から
+    [(9, 18), (24, 18), (24, 21), (30, 21)],
+    [(47, 24), (36, 24), (36, 21), (30, 21)],
+    [(33, 32), (33, 26), (30, 26), (30, 22)],
 ]
+# 境目が川になる組（ほかは尾根）
+RIVER_PAIRS = [{'g', 'f'}, {'c', 'w'}, {'f', 'n'}]
 
 
 def polyline_cells(pts):
@@ -125,6 +133,10 @@ def polyline_cells(pts):
     return cells
 
 
+def border_kind(a, b):
+    return '~' if {a, b} in RIVER_PAIRS else '#'
+
+
 def build():
     rnd = random.Random(SEED)
     n_coast = Noise(SEED + 1, 6.0)
@@ -135,26 +147,18 @@ def build():
     zone = [[zone_of(x, y) for x in range(W)] for y in range(H)]
     g = [['.' for _ in range(W)] for _ in range(H)]
 
-    # 1. 大陸の形: 中心からの楕円の距離 + ノイズ。外は海
+    # 1. 大陸の形: 中心からの角ばった楕円の距離 + ノイズ。外は海
     cx, cy = (W - 1) / 2, (H - 1) / 2
     for y in range(H):
         for x in range(W):
             ex = (x - cx) / (W / 2 - 0.5)
             ey = (y - cy) / (H / 2 - 0.5)
-            d = (abs(ex) ** 3.4 + abs(ey) ** 3.4) ** (1 / 3.4)
-            d += (n_coast(x, y) - 0.5) * 0.46 + (n_fine(x, y) - 0.5) * 0.16
-            if d > 1.02 or x == 0 or y == 0 or x == W - 1 or y == H - 1:
+            d = (abs(ex) ** 5 + abs(ey) ** 5) ** (1 / 5)
+            d += (n_coast(x, y) - 0.5) * 0.4 + (n_fine(x, y) - 0.5) * 0.14
+            if d > 1.0 or x == 0 or y == 0 or x == W - 1 or y == H - 1:
                 g[y][x] = '~'
 
-    # 2. 地方の境目: 隣のマスが別の地方なら尾根（山）にする。草原と森の境は川
-    def border_kind(a, b):
-        pair = {a, b}
-        if pair == {'g', 'f'}:
-            return '~'
-        if pair == {'c', 'g'}:
-            return '~'
-        return '#'
-
+    # 2. 地方の境目: 隣のマスが別の地方なら尾根（山）か川にする
     for y in range(H):
         for x in range(W):
             if g[y][x] == '~':
@@ -176,7 +180,7 @@ def build():
             z = zone[y][x]
             v = n_deco(x, y)
             f = n_fine(x * 1.7, y * 1.7)
-            near_sea = any(g[y + dy][x + dx] == '~' and zone[y + dy][x + dx] == z and not is_border_water(zone, x + dx, y + dy)
+            near_sea = any(g[y + dy][x + dx] == '~' and zone[y + dy][x + dx] == z and not on_border(zone, x + dx, y + dy)
                            for dx in (-1, 0, 1) for dy in (-1, 0, 1)
                            if 0 <= x + dx < W and 0 <= y + dy < H)
             if z == 'g':
@@ -196,17 +200,31 @@ def build():
                     g[y][x] = 'T'
                 elif v < 0.18 and f > 0.6:
                     g[y][x] = '~'
+            elif z == 'w':
+                if near_sea and f > 0.25:
+                    g[y][x] = ':'
+                elif v > 0.62 and f > 0.4:
+                    g[y][x] = '#'
+                elif v < 0.22 and f > 0.5:
+                    g[y][x] = '~'
             elif z == 'm':
                 if (v > 0.56 and f > 0.3) or f > 0.82:
                     g[y][x] = '#'
                 elif v < 0.2 and f > 0.6:
                     g[y][x] = 'T'
-            elif z == 's':
-                if v > 0.68 and f > 0.42:
-                    g[y][x] = 'T'
+            elif z in 'se':
+                if v > (0.68 if z == 's' else 0.6) and f > 0.42:
+                    g[y][x] = 'T' if z == 's' else '#'
                 elif v < 0.22 and f > 0.5:
-                    g[y][x] = '#'
+                    g[y][x] = '#' if z == 's' else 'T'
                 elif v < 0.3 and f < 0.25:
+                    g[y][x] = '~'
+            elif z == 'n':
+                if v > 0.6 and f > 0.35:
+                    g[y][x] = 'T'
+                elif v < 0.2 and f > 0.55:
+                    g[y][x] = '#'
+                elif 0.3 < v < 0.36 and f < 0.3:
                     g[y][x] = '~'
             elif z == 'd':
                 if (v > 0.6 and f > 0.38) or f > 0.85:
@@ -217,54 +235,34 @@ def build():
                     g[y][x] = 'T'
 
     # 4. 道。道の下は必ず地面にし、川を渡るところは橋（道）になる
+    road_cells = set()
     for pts in ROADS:
         for (x, y) in polyline_cells(pts):
             g[y][x] = '='
-    # 入口は道
+            road_cells.add((x, y))
     for (x, y) in POI.values():
         g[y][x] = '='
-    # 門: 道が地方の境目を横切るところのうち、書いた位置にいちばん近いマスに置く
-    road_cells = {c for pts in ROADS for c in polyline_cells(pts)}
-    for gid, (gx, gy) in list(GATES.items()):
-        best = None
-        for (x, y) in road_cells:
-            for dx, dy in ((1, 0), (0, 1), (-1, 0), (0, -1)):
-                nx, ny = x + dx, y + dy
-                if (nx, ny) in road_cells and zone[ny][nx] != zone[y][x] and {zone[y][x], zone[ny][nx]} != {'g', 'f'}:
-                    d = abs(x - gx) + abs(y - gy)
-                    if best is None or d < best[0]:
-                        best = (d, (x, y))
-        if best is None:
-            raise SystemExit(f'{gid}: 道が境目を横切るところが無い')
-        GATES[gid] = best[1]
-    # 道が地方の境目を横切ったところを塞ぎ直す（門と、草原と森の間の川の橋だけ通れる）
-    gate_cells = set(GATES.values())
+    # 地方の境目で、隣どうしが両方歩けるところは塞ぎ直す（道が横切るところだけ通れる）
     for y in range(H):
         for x in range(W):
             for dx, dy in ((1, 0), (0, 1)):
                 nx, ny = x + dx, y + dy
                 if nx >= W or ny >= H or zone[y][x] == zone[ny][nx]:
                     continue
-                k = border_kind(zone[y][x], zone[ny][nx])
-                if {zone[y][x], zone[ny][nx]} == {'g', 'f'}:
-                    continue
-                if (x, y) in gate_cells or (nx, ny) in gate_cells:
+                if (x, y) in road_cells and (nx, ny) in road_cells:
                     continue
                 if g[y][x] in '.=:' and g[ny][nx] in '.=:':
-                    g[y][x] = k
+                    t = (nx, ny) if (x, y) in road_cells else (x, y)
+                    g[t[1]][t[0]] = border_kind(zone[y][x], zone[ny][nx])
     # 道のすぐ横の細かい岩・木は少し減らして、歩ける所をつなげる
     for pts in ROADS:
         for (x, y) in polyline_cells(pts):
             for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
                 nx, ny = x + dx, y + dy
                 if g[ny][nx] in 'T#' and not on_border(zone, nx, ny) and rnd.random() < 0.5:
-                    g[ny][nx] = '.' if zone[ny][nx] != 'c' else ':'
+                    g[ny][nx] = '.' if zone[ny][nx] not in 'cw' else ':'
 
     return g, zone
-
-
-def is_border_water(zone, x, y):
-    return on_border(zone, x, y)
 
 
 def on_border(zone, x, y):
@@ -276,62 +274,11 @@ def on_border(zone, x, y):
     return False
 
 
-# ---------- 確かめる ----------
-def check(g, zone):
-    """門を閉じたとき・開けたときに、行ける地方が順番どおりかを確かめる"""
-    walk = lambda ch: ch in '.=:'
-    gates = {v: k for k, v in GATES.items()}
-
-    def reach(start, open_gates):
-        seen = {start}
-        st = [start]
-        while st:
-            x, y = st.pop()
-            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                nx, ny = x + dx, y + dy
-                if not (0 <= nx < W and 0 <= ny < H) or (nx, ny) in seen or not walk(g[ny][nx]):
-                    continue
-                if (nx, ny) in gates and gates[(nx, ny)] not in open_gates:
-                    continue
-                seen.add((nx, ny))
-                st.append((nx, ny))
-        return seen
-
-    order = [
-        ([], {'g', 'f'}, ['village', 'shrine']),
-        (['gate_stone'], {'g', 'f', 'm'}, ['mine_town', 'mine_b1']),
-        (['gate_stone', 'gate_rocks'], {'g', 'f', 'm', 'c'}, ['harbor_town', 'sea_cave_1']),
-        (['gate_stone', 'gate_rocks', 'gate_snow'], {'g', 'f', 'm', 'c', 's'}, ['snow_town', 'ice_cave_1']),
-        (list(GATES), {'g', 'f', 'm', 'c', 's', 'd'}, ['castle_1']),
-    ]
-    ok = True
-    for open_gates, zones, pois in order:
-        r = reach(POI['village'], open_gates)
-        got = {zone[y][x] for (x, y) in r if (x, y) not in GATES.values()}
-        if got != zones:
-            print(f'門 {open_gates} で行ける地方が違う: {sorted(got)} / 予定 {sorted(zones)}')
-            ok = False
-        for p in pois:
-            if POI[p] not in r:
-                print(f'{p} {POI[p]} に行けない（門 {open_gates}）')
-                ok = False
-    # 地方ごとに、歩けるマスが 1 つにつながっているか
-    for z in 'cmsgfd':
-        cells = [(x, y) for y in range(H) for x in range(W) if zone[y][x] == z and walk(g[y][x])]
-        if not cells:
-            continue
-        r = reach(cells[0], list(GATES))
-        lost = [c for c in cells if c not in r]
-        if lost:
-            print(f'地方 {z}: つながっていないマス {len(lost)} 個 例 {lost[:6]}')
-            ok = False
-    return ok
+def walk(ch):
+    return ch in '.=:'
 
 
-def fix_islands(g, zone):
-    """道からつながっていない小さな歩ける所を、木か岩で埋める"""
-    walk = lambda ch: ch in '.=:'
-    start = POI['village']
+def reach_from(g, start):
     seen = {start}
     st = [start]
     while st:
@@ -341,7 +288,38 @@ def fix_islands(g, zone):
             if 0 <= nx < W and 0 <= ny < H and (nx, ny) not in seen and walk(g[ny][nx]):
                 seen.add((nx, ny))
                 st.append((nx, ny))
-    fill = {'c': 'T', 'g': 'T', 'f': 'T', 'm': '#', 's': 'T', 'd': '#'}
+    return seen
+
+
+# ---------- 確かめる ----------
+EXPECT_ZONE = {
+    'harbor_town': 'c', 'mine_town': 'm', 'mine_b1': 'm', 'snow_town': 's', 'sea_cave_1': 'w',
+    'castle_1': 'd', 'ice_cave_1': 'e', 'village': 'g', 'shrine': 'f', 'vespa': 'n',
+}
+
+
+def check(g, zone):
+    """入口がそれぞれの地方にあり、村からすべての入口と地方へ歩いて行けるかを確かめる"""
+    ok = True
+    r = reach_from(g, POI['village'])
+    for p, (x, y) in POI.items():
+        if zone[y][x] != EXPECT_ZONE[p]:
+            print(f'{p} {(x, y)} が地方 {EXPECT_ZONE[p]} の外（{zone[y][x]}）')
+            ok = False
+        if (x, y) not in r:
+            print(f'{p} {(x, y)} に行けない')
+            ok = False
+    got = {zone[y][x] for (x, y) in r}
+    if got != set('cmswdegfn'):
+        print(f'行ける地方が足りない: {sorted(got)}')
+        ok = False
+    return ok
+
+
+def fix_islands(g, zone):
+    """道からつながっていない小さな歩ける所を、木か岩で埋める"""
+    seen = reach_from(g, POI['village'])
+    fill = {'c': 'T', 'g': 'T', 'f': 'T', 'm': '#', 's': 'T', 'd': '#', 'w': '#', 'e': '#', 'n': 'T'}
     for y in range(H):
         for x in range(W):
             if walk(g[y][x]) and (x, y) not in seen:
@@ -349,7 +327,8 @@ def fix_islands(g, zone):
 
 
 COLORS = {'#': (110, 96, 80), 'T': (40, 110, 60), '~': (40, 90, 160), '.': (120, 170, 90), '=': (190, 150, 90), ':': (225, 210, 160)}
-ZTINT = {'c': (1, 1, 1), 'g': (1, 1, 1), 'f': (0.8, 0.9, 0.8), 'm': (0.95, 0.9, 0.85), 's': (1.5, 1.5, 1.7), 'd': (0.7, 0.55, 0.65)}
+ZTINT = {'c': (1, 1, 1), 'g': (1, 1, 1), 'f': (0.8, 0.9, 0.8), 'm': (0.95, 0.9, 0.85), 's': (1.5, 1.5, 1.7),
+         'd': (0.7, 0.55, 0.65), 'w': (0.9, 0.95, 1.05), 'e': (1.35, 1.4, 1.6), 'n': (0.75, 0.7, 0.95)}
 
 
 def to_png(g, zone, path):
@@ -365,8 +344,6 @@ def to_png(g, zone, path):
             d.rectangle([x * s, y * s, x * s + s - 1, y * s + s - 1], fill=c)
     for (x, y) in POI.values():
         d.rectangle([x * s + 2, y * s + 2, x * s + s - 3, y * s + s - 3], fill=(250, 60, 60))
-    for (x, y) in GATES.values():
-        d.rectangle([x * s + 2, y * s + 2, x * s + s - 3, y * s + s - 3], fill=(250, 220, 0))
     im = im.resize((W * s * 2, H * s * 2), Image.NEAREST)
     im.save(path)
 

@@ -397,6 +397,11 @@
       power: 1.6, flat: 16, usesDurability: false,
       desc: '温かな光で味方1人のHPを大きく回復する。'
     },
+    blessing: {
+      id: 'blessing', name: '祝福', mp: 6, target: 'all_allies', type: 'buff',
+      buffMult: 1.25, rounds: 3, usesDurability: false,
+      desc: '味方全員の力と魔力を、3ラウンドの間25%上げる。'
+    },
     crimson_flare: {
       id: 'crimson_flare', name: '紅蓮の火球', mp: 7, target: 'all_enemies', type: 'magic',
       power: 1.45, flat: 8, usesDurability: false,
@@ -623,44 +628,101 @@
     }
   ];
 
+  // 主人公の候補の4人。最初に選んだ1人が主人公になり、ほかの3人はそれぞれの故郷で仲間になる
+  // home: 故郷の町（始まる場所・倒れたときに戻る場所）/ recruitNpc: 故郷で仲間になるときに話しかける人
   const CHARACTER_DEFS = {
     hero: {
-      id: 'hero', name: 'アイラ', role: '旅の剣士',
-      favKinds: ['sword'],
-      favDesc: '剣（威力・破壊ボーナス2倍）',
-      base: { maxHp: 34, maxMp: 12, atk: 8, matk: 4, def: 4, spd: 8 },
-      growth: { maxHp: 6, maxMp: 2, atk: 2, matk: 1, def: 1, spd: 1 },
+      id: 'hero', name: 'アイラ', role: '村の少女', type: 'バランス',
+      favKinds: ['sword', 'bow'],
+      favDesc: '剣・弓（威力・破壊ボーナス2倍）',
+      base: { maxHp: 36, maxMp: 14, atk: 8, matk: 6, def: 5, spd: 8 },
+      growth: { maxHp: 6, maxMp: 2, atk: 2, matk: 2, def: 1, spd: 1 },
       startWeapon: 'rusty_sword',
-      joinText: '小さな鍛冶炉の残り火を胸に、未知の地へと旅立つ少女。'
+      home: { mapId: 'village', label: 'エルダ村・炉端亭', area: '南西のエルダ村' },
+      recruitNpc: 'join_aira',
+      joinText: '南西の小さな村で、祖父の鍛冶場を手伝って育った少女。剣も弓もそつなく使いこなす。',
+      pickText: '何でもそつなくこなす。剣と弓が得意。',
+      opening: [
+        '祖父の鍛冶場で、アイラの胸に「鍛冶の印」が浮かび上がった。',
+        '同じ印を持つ者が、大陸の四隅に一人ずついるという。',
+        '大陸の真ん中、黄昏の荒野には魔王ノクスの城がそびえている。'
+      ],
+      ending: [
+        '魔王ノクスは倒れ、大陸の真ん中を覆っていた黄昏が晴れていく。',
+        'アイラはエルダ村へ帰り、祖父の鍛冶場にふたたび火を入れた。',
+        '壊れた武器の記憶は、今も一行の中に生きている。'
+      ]
     },
-    gard: {
-      id: 'gard', name: 'グレタ', role: '森番の重戦士',
-      favKinds: ['axe', 'spear'],
-      favDesc: '斧・槍（威力・破壊ボーナス2倍）',
-      base: { maxHp: 44, maxMp: 8, atk: 11, matk: 2, def: 6, spd: 5 },
-      growth: { maxHp: 8, maxMp: 1, atk: 3, matk: 0, def: 2, spd: 1 },
+    luciel: {
+      id: 'luciel', name: 'リュシエル', role: '魔族の姫', type: '攻撃',
+      favKinds: ['spear', 'staff'],
+      favDesc: '槍・杖（威力・破壊ボーナス2倍）',
+      base: { maxHp: 34, maxMp: 18, atk: 11, matk: 11, def: 3, spd: 9 },
+      growth: { maxHp: 6, maxMp: 3, atk: 3, matk: 3, def: 1, spd: 1 },
+      startWeapon: 'hunter_spear',
+      home: { mapId: 'vespa', label: '隠れ里ヴェスパ・夜鳴亭', area: '南東の隠れ里ヴェスパ' },
+      recruitNpc: 'join_luciel',
+      joinText: '南東の隠れ里で暮らす魔族の姫。力も魔力も高いが、守りは薄い。魔王ノクスに王座を奪われた。',
+      pickText: '力も魔力もいちばん高いが、守りが薄い。槍と杖が得意。',
+      opening: [
+        '魔王ノクスに王座を奪われてから、リュシエルは隠れ里ヴェスパで息をひそめてきた。',
+        'ある夜、その胸に「鍛冶の印」が浮かび上がった。武器を壊すほど強くなる、古い鍛冶の加護だ。',
+        '大陸の真ん中の魔王城を取り戻すため、姫は里を出る。'
+      ],
+      ending: [
+        '魔王ノクスは倒れ、魔王城に朝の光が差し込んだ。',
+        'リュシエルは王座に座らず、城の門を開け放った。「魔族も人も、ここを通っていい」',
+        '壊れた武器の記憶は、今も一行の中に生きている。'
+      ]
+    },
+    rosetta: {
+      id: 'rosetta', name: 'ロゼッタ', role: '女海賊のボス', type: '体力・力・速さ',
+      favKinds: ['axe', 'dagger'],
+      favDesc: '斧・短剣（威力・破壊ボーナス2倍）',
+      base: { maxHp: 46, maxMp: 8, atk: 11, matk: 2, def: 5, spd: 11 },
+      growth: { maxHp: 8, maxMp: 1, atk: 3, matk: 0, def: 1, spd: 2 },
       startWeapon: 'woodcut_axe',
-      joinText: 'かつて森を守っていた力自慢の女戦士。重い一撃と頑健な体が持ち味。'
+      home: { mapId: 'harbor_town', label: '港町セイラ・かもめ亭', area: '北西の港町セイラ' },
+      recruitNpc: 'join_rosetta',
+      joinText: '北西の港町セイラを根城にする海賊団のボス。体力と力と速さに優れるが、魔法は苦手。',
+      pickText: '体力・力・速さが高いが、魔法は苦手。斧と短剣が得意。',
+      opening: [
+        '魔王が目覚めてから海は荒れ、ロゼッタの船は港につながれたままだ。',
+        '退屈していたボスの胸に、ある朝「鍛冶の印」が浮かび上がった。',
+        '「武器をぶっ壊すほど強くなる？　上等じゃないか」　ロゼッタは斧をかついで港を出る。'
+      ],
+      ending: [
+        '魔王ノクスは倒れ、荒れていた海は凪いだ。',
+        'ロゼッタは船を出し、まだ誰も見たことのない海の向こうへ漕ぎ出していった。',
+        '壊れた武器の記憶は、今も一行の中に生きている。'
+      ]
     },
-    lila: {
-      id: 'lila', name: 'リラ', role: '森の魔導士',
+    serena: {
+      id: 'serena', name: 'セレナ', role: '聖女', type: '回復・補助',
       favKinds: ['staff'],
       favDesc: '杖（魔法威力・破壊ボーナス2倍）',
-      base: { maxHp: 28, maxMp: 22, atk: 4, matk: 11, def: 3, spd: 7 },
-      growth: { maxHp: 4, maxMp: 4, atk: 1, matk: 3, def: 1, spd: 1 },
+      base: { maxHp: 30, maxMp: 24, atk: 4, matk: 10, def: 4, spd: 7 },
+      growth: { maxHp: 5, maxMp: 4, atk: 1, matk: 3, def: 1, spd: 1 },
       startWeapon: 'oak_staff',
-      joinText: '霧の森で薬草と星詠みを研究する少女。だが斧を持たせても案外振るえる。'
-    },
-    seth: {
-      id: 'seth', name: 'ネル', role: '遺跡の斥候',
-      favKinds: ['dagger', 'bow'],
-      favDesc: '短剣・弓（威力・破壊ボーナス2倍）',
-      base: { maxHp: 32, maxMp: 14, atk: 9, matk: 5, def: 4, spd: 12 },
-      growth: { maxHp: 5, maxMp: 2, atk: 2, matk: 1, def: 1, spd: 2 },
-      startWeapon: 'thief_dagger',
-      joinText: '古祠の仕掛けを追っていた俊足の斥候。誰よりも早く動いて機先を制す。'
+      startSkills: ['healing_light', 'blessing'],
+      home: { mapId: 'snow_town', label: '雪の村リーヴェ・白樺亭', area: '北東の雪の村リーヴェ' },
+      recruitNpc: 'join_serena',
+      joinText: '北東の雪の村リーヴェの聖堂に仕える聖女。癒しの光と、仲間を強くする祝福を使う。',
+      pickText: '回復と、仲間を強くする祝福が使える。杖が得意。',
+      opening: [
+        '雪の村リーヴェの聖堂で祈っていたセレナは、黄昏に沈む大陸の夢を見た。',
+        '目を覚ますと、その手には「鍛冶の印」が浮かんでいた。',
+        '癒しの光と祝福を胸に、聖女は雪の村を出る。'
+      ],
+      ending: [
+        '魔王ノクスは倒れ、大陸に穏やかな光が戻った。',
+        'セレナはリーヴェの聖堂へ帰り、旅で出会ったすべての人のために祈った。',
+        '壊れた武器の記憶は、今も一行の中に生きている。'
+      ]
     }
   };
+  // 前の版の仲間の id → 今の id（v0.35 で4人を入れ替えた）
+  const OLD_CHAR_IDS = { gard: 'rosetta', lila: 'serena', seth: 'luciel' };
 
   const ENEMIES = {
     slime: {
@@ -687,6 +749,37 @@
       id: 'hobgoblin', name: '重装ゴブリン', art: 'goblin',
       maxHp: 160, atk: 30, def: 6, spd: 7, exp: 63, gold: 84,
       dropWeapon: 'guardian_blade', dropRate: 0.28, dropItem: 'hi_potion'
+    },
+    // 四隅の故郷のまわりの弱い魔物（v0.35）
+    tide_slime: {
+      id: 'tide_slime', name: '潮スライム', art: 'slime',
+      maxHp: 53, atk: 12, def: 1, spd: 5, exp: 14, gold: 20,
+      dropWeapon: 'thief_dagger', dropRate: 0.28, dropItem: 'potion'
+    },
+    beach_crab: {
+      id: 'beach_crab', name: 'ハマガニ', art: 'crab',
+      maxHp: 80, atk: 18, def: 3, spd: 6, exp: 24, gold: 34,
+      dropWeapon: 'woodcut_axe', dropRate: 0.25, dropItem: 'potion'
+    },
+    snow_slime: {
+      id: 'snow_slime', name: '雪スライム', art: 'slime',
+      maxHp: 53, atk: 12, def: 1, spd: 5, exp: 14, gold: 20,
+      dropWeapon: 'oak_staff', dropRate: 0.28, dropItem: 'potion'
+    },
+    frost_goblin: {
+      id: 'frost_goblin', name: '霜ゴブリン', art: 'goblin',
+      maxHp: 77, atk: 19, def: 2, spd: 8, exp: 24, gold: 34,
+      dropWeapon: 'yew_bow', dropRate: 0.25, dropItem: 'mana_drop'
+    },
+    night_bat: {
+      id: 'night_bat', name: '夜霧コウモリ', art: 'bat',
+      maxHp: 50, atk: 13, def: 1, spd: 10, exp: 14, gold: 20,
+      dropWeapon: null, dropRate: 0, dropItem: 'mana_drop'
+    },
+    night_goblin: {
+      id: 'night_goblin', name: '夜霧ゴブリン', art: 'goblin',
+      maxHp: 77, atk: 19, def: 2, spd: 8, exp: 24, gold: 34,
+      dropWeapon: 'hunter_spear', dropRate: 0.25, dropItem: 'potion'
     },
     boss_grana: {
       id: 'boss_grana', name: '錆びた巨像・グラナ', art: 'golem', isBoss: true,
@@ -826,6 +919,15 @@
     meadow_weak: ['slime', 'slime'],
     meadow_mix: ['slime', 'goblin'],
     meadow_strong: ['goblin', 'goblin'],
+    coast_weak: ['tide_slime', 'tide_slime'],
+    coast_mix: ['tide_slime', 'beach_crab'],
+    coast_strong: ['beach_crab', 'beach_crab'],
+    snowfield_weak: ['snow_slime', 'snow_slime'],
+    snowfield_mix: ['snow_slime', 'frost_goblin'],
+    snowfield_strong: ['frost_goblin', 'frost_goblin'],
+    hills_weak: ['night_bat', 'night_bat'],
+    hills_mix: ['night_bat', 'night_goblin'],
+    hills_strong: ['night_goblin', 'night_goblin'],
     forest_wolf: ['wolf', 'goblin'],
     forest_wisp: ['wisp', 'wolf'],
     forest_heavy: ['hobgoblin', 'wisp'],
@@ -894,8 +996,8 @@
           "x": 6,
           "y": 8,
           "toMap": "world",
-          "toX": 6,
-          "toY": 23,
+          "toX": 7,
+          "toY": 35,
           "label": "エルダ地方へ出る"
         }
       ],
@@ -941,17 +1043,22 @@
           "name": "村長バルド",
           "icon": "npc",
           "kind": "talk",
-          "text": "「東の草原を越えた先の霧森に、古い祠がある。かつての鍛冶の記憶を封じた巨像が暴れておるそうじゃ。」"
+          "text": "「この大陸の真ん中、黄昏の荒野に魔王の城がある。まずは東の霧森の古祠で、鍛冶の記憶を封じた巨像を鎮めてみてはどうじゃ。」"
         },
         {
-          "id": "join_gard",
+          "id": "join_aira",
           "x": 3,
           "y": 4,
-          "name": "重戦士グレタ",
+          "name": "村の少女アイラ",
           "icon": "npc",
           "kind": "recruit",
-          "charId": "gard",
-          "text": "「あんた、武器を壊して強くなる『鍛冶の印』を持ってるのかい？あたしも連れて行きな。斧でも槍でもへし折ってやるよ！」"
+          "charId": "hero",
+          "text": "「その印……わたしの胸にも浮かんだの。魔族のお姫さま？　怖くなんかないよ。魔王を止めに行くなら、わたしも行く！」",
+          "textBy": {
+            "luciel": "「その印……わたしの胸にも浮かんだの。魔族のお姫さま？　怖くなんかないよ。魔王を止めに行くなら、わたしも行く！」",
+            "rosetta": "「海賊のボスが、こんな村に？　あ、その印！　わたしにもあるの。おじいちゃんの剣を持って、ついて行ってもいい？」",
+            "serena": "「聖女さまが、わざわざこの村まで……！　わたしにも同じ印があるんです。一緒に連れて行ってください！」"
+          }
         }
       ],
       "chests": [
@@ -974,42 +1081,54 @@
       "typeLabel": "野",
       "safe": false,
       "width": 60,
-      "height": 30,
+      "height": 42,
       "recLevel": 1,
       "entry": {
-        "x": 6,
-        "y": 23
+        "x": 7,
+        "y": 35
       },
       "rows": [
         "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
-        "~~~~~~~~~~::::::~~~~~##~.......##.###...##........TTTT~~~~~~",
-        "~:~~~~~~~::....::::::##......##...###..##.........TTTTT~~#~~",
-        "~:~~~~~~::...........#.#...##...###.=..#......T...TTTT~=~~~~",
-        "~::::~~::=......T...#..#...##.#.....=.##.........TTT.~~=~~T~",
-        "~:..::::.====...T...##.###.#........=.##.....T.....=====~~T~",
-        "~:.......~:.=...T..###.###.=.....====.###~~..T..#~.=.~~~~~T~",
-        "~:......:::.=....======....=.....=....#####..T.=.~.=..~~~TT~",
-        "~:.....===========#...======...#.=......#...========~......~",
-        "~:.....=..........##.......=.#.##=.#=========..............~",
-        "~:.....=.......~:.##.......==========....##~=#..T........~~~",
-        "~:.:====......:::..##.....##..=.#........##.=.........~~~~~~",
-        "~:.:~~~:...........##....####.=.####.....#..====.......#T~~~",
-        "~:.:~~~:.~~~~~~~....##..######=##.......#......=.......#~~~~",
-        "~:.::::~~......~~~~~#######..#=###..#...#.#####=##.......~~~",
-        "~:..~~~............~..##......=.###########T..#=.####.#~###~",
-        "~~~~..............~.......~.TT=.TTTT######.....=..T.##~~###~",
-        "~~................~.........TT=TTTTTTT##.......=#....#~~~##~",
-        "~~...............~TT..TTT.....=...=.T##..###...====.#.~~~##~",
-        "~~...............~TT.TTTT.TT.======.TT#..###..#.#.=~~.~~~##~",
-        "~...........======~T...T.TTT.=.TTT.TTT#..###..####=.~.~~~~#~",
-        "~:.......T..=....========...T=.TTTTTTT##.########.=....~~##~",
-        "~:....=======......~....=...~=.TTTTTTTT#.######...====.....~",
-        "~:.:::=:....=......~~...======.TTTTTTTT########..#...=.#...~",
-        "~:.:~~=~.:..=.......~~T........TTTTTTTTT########.....=..#..~",
-        "~:::~~~~~:..=......TT~T......T....~~~TT##########....=..#..~",
-        "~~::~~~~~:..====.TTT~TT.T...TT....~~~TT##########.....#.#..~",
-        "~~::~~~~~.:.........~TT.T..TTTTTT....T###########..~.....##~",
-        "~::~~~~~~~::......::~TTTTTTTTTTTT.~~~~###########..~~....~~~",
+        "~:~~~~~~~~::::::~~~~~~~~~~~######.....####...........~~~~~~~",
+        "~:~~~~~~:::....::::::#######...###.....##........T..~~~~~T~~",
+        "~::~~~~~:............###..##....##.=...##..TTTT.TT..~##~##T~",
+        "~:::::::=...........##...#.#....#..=..##....T...T..#.~~~~~T~",
+        "~:......=...........##=====#...=====..##.....=======.~~~~~T~",
+        "~:......=~:.....T..##.=#.###...=...#..##.~...=.....#.~~~~~T~",
+        "~:......=::.......##..=..#.....=#......##~...=..##....~~~..~",
+        "~:......========================================...........~",
+        "~:.........=......#......#.###..........##....~=...........~",
+        "~:.........=...~:.##......#########.....###.##.=T.......#.~~",
+        "~:.:::::...=..:::..##.....########...#..###.~..=..........~~",
+        "~:::~~~:.===~~~~...##...############.....##....=......##.~~~",
+        "~::~~~~~~=~~...~~~~~#######..~~###......#######=##.....#~~~~",
+        "~:::~~~..=........######........#####.######.##=.####.###~~~",
+        "~~~~.....=......~:#######.....~....#######.....=....###~###~",
+        "~:...~:..=.....:::######.~....~...#####........=......~~###~",
+        "~~..:::~:=........###.#.........#.#####........======.~~~##~",
+        "~~:...:::================.....#T#.##.####....~.=#...=.~~~##~",
+        "~~:.....#=###....##.....=..##.#...##..#####....=....=.~~~##~",
+        "~::......=.......##.#...=##...#.......##.##..T.=..#.=..~~~#~",
+        "~:.~======:.......##....=============.##...#...=.##.====###~",
+        "~::::..##=:..~:....##~~~...~~~=.....=..#...#...=........###~",
+        "~..~:..#:=#.:::....###~#~~#~~~=.....=..##......=.......####~",
+        "~::::....=..........#####~~~..=.....============......#####~",
+        "~:.......=====:##....####~~~##=~~...~~.##......=...~..#####~",
+        "~:.......####=:####.########T#====.....##.....#=.##########~",
+        "~:....###...#=#####.########TT.##=##..#########=#.....#####~",
+        "~:####.##....=#.######TTTTTTTTTT.=T###########T=T.....T..##~",
+        "~#####.......=....####TTTTTTTTTTT=T.##########.=====#.T....~",
+        "~:........T..=.....~TTTT...TTTTT.=...~T####TTTT....=..TT...~",
+        "~:........T..=.....~...........T.=...~~......TTTTT.=..TT...~",
+        "~.........T..=.....~....~~~==================..TTT.=.......~",
+        "~.........T..=.....~~.~....=TT........~~..~.=......=..TTT..~",
+        "~......=====================..TTTTT.TTT~~...========.TTTTT.~",
+        "~:.....=.......T....~~~~...=.~.TTTTTTTTT~~.........=T~~~~~.~",
+        "~T.....=.T..TTTT.....~TTTT.=...TTTTTTTTTT~T........=~~~~~~~~",
+        "~T...................~TTTT.=====.TTTTTTTT~TT...~...~~~~~~~~~",
+        "~.:...............::~TT~TTT..T.TTTTTTTTTT~TT.TT....~~~~~~~~~",
+        "~~:::::........:~~~~~~~~TTTTTTTTTTTTTTTT~TTTTTT...~~~~~~~T~~",
+        "~~~~~~:::::::T::~~~~~~~TTTTTTTTTTTTTTTTT~TTTTTT~~~~~~~~~~~~~",
         "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~"
       ],
       "zones": [
@@ -1017,7 +1136,7 @@
           "id": "coast",
           "name": "潮風の海岸",
           "typeLabel": "海岸",
-          "recLevel": 11,
+          "recLevel": 1,
           "code": "c"
         },
         {
@@ -1031,14 +1150,35 @@
           "id": "snow",
           "name": "白霜の雪原",
           "typeLabel": "雪原",
-          "recLevel": 15,
+          "recLevel": 1,
           "code": "s"
+        },
+        {
+          "id": "shore",
+          "name": "潮騒の磯",
+          "typeLabel": "磯",
+          "recLevel": 11,
+          "code": "w"
+        },
+        {
+          "id": "dusk",
+          "name": "黄昏の荒野",
+          "typeLabel": "荒野",
+          "recLevel": 20,
+          "code": "d"
+        },
+        {
+          "id": "icefield",
+          "name": "凍てつく氷原",
+          "typeLabel": "氷原",
+          "recLevel": 15,
+          "code": "e"
         },
         {
           "id": "meadow",
           "name": "エルダ草原",
           "typeLabel": "草原",
-          "recLevel": 2,
+          "recLevel": 1,
           "code": "g"
         },
         {
@@ -1049,40 +1189,40 @@
           "code": "f"
         },
         {
-          "id": "dusk",
-          "name": "黄昏の荒野",
-          "typeLabel": "荒野",
-          "recLevel": 20,
-          "code": "d"
+          "id": "hills",
+          "name": "夜霧の丘",
+          "typeLabel": "丘",
+          "recLevel": 1,
+          "code": "n"
         }
       ],
       "portals": [
         {
-          "x": 6,
-          "y": 24,
+          "x": 7,
+          "y": 36,
           "toMap": "village",
           "toX": 6,
           "toY": 7,
           "label": "はじまりの村 エルダへ"
         },
         {
-          "x": 34,
-          "y": 18,
+          "x": 31,
+          "y": 37,
           "toMap": "shrine",
           "toX": 7,
           "toY": 11,
           "label": "森の古祠へ"
         },
         {
-          "x": 27,
-          "y": 6,
+          "x": 26,
+          "y": 5,
           "toMap": "mine_town",
           "toX": 6,
           "toY": 7,
           "label": "鉱夫の町ガルナへ"
         },
         {
-          "x": 36,
+          "x": 35,
           "y": 3,
           "toMap": "mine_b1",
           "toX": 5,
@@ -1090,7 +1230,7 @@
           "label": "古坑道へ"
         },
         {
-          "x": 9,
+          "x": 8,
           "y": 4,
           "toMap": "harbor_town",
           "toX": 6,
@@ -1099,15 +1239,15 @@
         },
         {
           "x": 4,
-          "y": 11,
+          "y": 21,
           "toMap": "sea_cave_1",
           "toX": 1,
           "toY": 5,
           "label": "潮騒の洞窟へ"
         },
         {
-          "x": 47,
-          "y": 7,
+          "x": 51,
+          "y": 5,
           "toMap": "snow_town",
           "toX": 5,
           "toY": 7,
@@ -1115,78 +1255,36 @@
         },
         {
           "x": 55,
-          "y": 3,
+          "y": 21,
           "toMap": "ice_cave_1",
           "toX": 6,
           "toY": 12,
           "label": "氷穴へ"
         },
         {
-          "x": 53,
-          "y": 25,
+          "x": 30,
+          "y": 21,
           "toMap": "castle_1",
           "toX": 8,
           "toY": 12,
-          "label": "魔王城へ"
-        }
-      ],
-      "gates": [
-        {
-          "id": "gate_stone",
-          "chip": "stone_gate",
-          "x": 30,
-          "y": 14,
-          "requiresBoss": "s_boss",
-          "label": "封印の石門",
-          "lockedText": "古い石門が固く閉ざされている。森の古祠に眠る巨像と関わりがありそうだ。",
-          "zone": "mountain"
+          "label": "魔王城へ",
+          "requiresBosses": ["s_boss", "b2_boss", "sc2_boss", "ic2_boss"],
+          "lockedText": "黒い茨が城門を固く閉ざしている。四方の地に巣くう主をすべて倒せば、茨もほどけるだろうか。"
         },
         {
-          "id": "gate_rocks",
-          "chip": "rockfall",
-          "x": 19,
-          "y": 7,
-          "requiresBoss": "b2_boss",
-          "label": "落石",
-          "lockedText": "大きな落石が道をふさいでいる。奥から潮の香りがする。坑道の主が暴れたせいだろうか。",
-          "zone": "coast"
-        },
-        {
-          "id": "gate_snow",
-          "chip": "snow_pass",
-          "x": 40,
-          "y": 9,
-          "requiresBoss": "sc2_boss",
-          "label": "吹雪の峠",
-          "lockedText": "猛吹雪が峠道を閉ざしている。海が荒れ始めた頃から、季節外れの吹雪がやまないという。",
-          "zone": "snow"
-        },
-        {
-          "id": "gate_dark",
-          "chip": "thorn_gate",
-          "x": 47,
-          "y": 15,
-          "requiresBoss": "ic2_boss",
-          "label": "黒い茨の門",
-          "lockedText": "黒い茨が絡みついた門が固く閉じている。北の氷穴に眠る竜の冷気が、この封を守っているらしい。",
-          "zone": "dusk"
+          "x": 51,
+          "y": 36,
+          "toMap": "vespa",
+          "toX": 6,
+          "toY": 7,
+          "label": "隠れ里 ヴェスパへ"
         }
       ],
       "npcs": [
         {
-          "id": "join_lila",
-          "x": 25,
-          "y": 21,
-          "name": "魔導士リラ",
-          "icon": "npc",
-          "kind": "recruit",
-          "charId": "lila",
-          "text": "「森の魔力が乱れています…！古祠へ向かうなら、私の杖と回復の知識を貸します。」"
-        },
-        {
           "id": "forest_peddler",
           "x": 32,
-          "y": 18,
+          "y": 33,
           "name": "森の行商人",
           "icon": "bag",
           "kind": "shop",
@@ -1208,8 +1306,8 @@
         },
         {
           "id": "dusk_smith",
-          "x": 49,
-          "y": 17,
+          "x": 28,
+          "y": 18,
           "name": "流れの鍛冶師",
           "icon": "anvil",
           "kind": "shop",
@@ -1232,8 +1330,8 @@
         },
         {
           "id": "dusk_pilgrim",
-          "x": 46,
-          "y": 17,
+          "x": 33,
+          "y": 19,
           "name": "荒野の巡礼者",
           "icon": "npc",
           "kind": "talk",
@@ -1243,8 +1341,8 @@
       "chests": [
         {
           "id": "m_chest_1",
-          "x": 16,
-          "y": 27,
+          "x": 15,
+          "y": 40,
           "rewardType": "weapon",
           "rewardId": "guardian_blade",
           "label": "守人の盾剣"
@@ -1252,39 +1350,39 @@
         {
           "id": "m_chest_2",
           "x": 2,
-          "y": 17,
+          "y": 30,
           "rewardType": "weapon",
           "rewardId": "sunlight_staff",
           "label": "木漏れ日の杖"
         },
         {
           "id": "m_chest_3",
-          "x": 14,
-          "y": 15,
+          "x": 18,
+          "y": 38,
           "rewardType": "gold",
           "amount": 65,
           "label": "65 G"
         },
         {
           "id": "f_chest_1",
-          "x": 23,
-          "y": 27,
+          "x": 24,
+          "y": 35,
           "rewardType": "weapon",
           "rewardId": "crystal_dagger",
           "label": "玻璃の短剣"
         },
         {
           "id": "f_chest_2",
-          "x": 36,
-          "y": 27,
+          "x": 37,
+          "y": 33,
           "rewardType": "weapon",
           "rewardId": "berserk_axe",
           "label": "荒くれの戦斧"
         },
         {
           "id": "f_chest_3",
-          "x": 25,
-          "y": 16,
+          "x": 35,
+          "y": 29,
           "rewardType": "item",
           "rewardId": "hi_potion",
           "qty": 2,
@@ -1293,15 +1391,15 @@
         {
           "id": "mtn_chest_1",
           "x": 38,
-          "y": 1,
+          "y": 3,
           "rewardType": "gold",
           "amount": 300,
           "label": "300 G"
         },
         {
           "id": "mtn_chest_2",
-          "x": 22,
-          "y": 12,
+          "x": 23,
+          "y": 11,
           "rewardType": "item",
           "rewardId": "hi_potion",
           "qty": 2,
@@ -1310,7 +1408,7 @@
         {
           "id": "cst_chest_1",
           "x": 2,
-          "y": 13,
+          "y": 26,
           "rewardType": "gold",
           "amount": 500,
           "label": "500 G"
@@ -1318,7 +1416,7 @@
         {
           "id": "cst_chest_2",
           "x": 17,
-          "y": 13,
+          "y": 25,
           "rewardType": "item",
           "rewardId": "revive_leaf",
           "qty": 2,
@@ -1326,8 +1424,8 @@
         },
         {
           "id": "sn_chest_1",
-          "x": 58,
-          "y": 8,
+          "x": 53,
+          "y": 25,
           "rewardType": "gold",
           "label": "800 G",
           "amount": 800
@@ -1335,7 +1433,7 @@
         {
           "id": "sn_chest_2",
           "x": 42,
-          "y": 4,
+          "y": 16,
           "rewardType": "item",
           "label": "月露の大瓶 x2",
           "rewardId": "moon_drop",
@@ -1343,65 +1441,131 @@
         },
         {
           "id": "dk_chest_1",
-          "x": 58,
-          "y": 24,
+          "x": 22,
+          "y": 21,
           "rewardType": "gold",
           "label": "1200 G",
           "amount": 1200
         },
         {
           "id": "dk_chest_2",
-          "x": 56,
-          "y": 27,
+          "x": 34,
+          "y": 15,
           "rewardType": "item",
           "label": "霊樹の雫 x2",
           "rewardId": "elixir",
           "qty": 2
+        },
+        {
+          "id": "cc_chest_1",
+          "x": 2,
+          "y": 12,
+          "rewardType": "gold",
+          "amount": 60,
+          "label": "60 G"
+        },
+        {
+          "id": "cc_chest_2",
+          "x": 17,
+          "y": 2,
+          "rewardType": "weapon",
+          "rewardId": "crystal_dagger",
+          "label": "玻璃の短剣"
+        },
+        {
+          "id": "sf_chest_1",
+          "x": 57,
+          "y": 11,
+          "rewardType": "gold",
+          "amount": 60,
+          "label": "60 G"
+        },
+        {
+          "id": "sf_chest_2",
+          "x": 42,
+          "y": 3,
+          "rewardType": "weapon",
+          "rewardId": "sunlight_staff",
+          "label": "木漏れ日の杖"
+        },
+        {
+          "id": "hl_chest_1",
+          "x": 44,
+          "y": 38,
+          "rewardType": "gold",
+          "amount": 60,
+          "label": "60 G"
+        },
+        {
+          "id": "hl_chest_2",
+          "x": 58,
+          "y": 30,
+          "rewardType": "weapon",
+          "rewardId": "knight_lance",
+          "label": "古騎士の槍"
         }
       ],
       "camps": [
         {
           "id": "m_camp_1",
-          "x": 8,
-          "y": 22,
+          "x": 9,
+          "y": 35,
           "name": "草原の焚き火"
         },
         {
           "id": "f_camp_1",
-          "x": 26,
-          "y": 25,
+          "x": 29,
+          "y": 34,
           "name": "森の焚き火"
         },
         {
           "id": "mtn_camp_1",
           "x": 28,
-          "y": 9,
+          "y": 7,
           "name": "山道の焚き火"
         },
         {
           "id": "cst_camp_1",
-          "x": 5,
-          "y": 7,
-          "name": "浜辺の焚き火"
+          "x": 6,
+          "y": 19,
+          "name": "磯の焚き火"
         },
         {
           "id": "sn_camp_1",
-          "x": 46,
-          "y": 10,
-          "name": "雪原の焚き火"
+          "x": 49,
+          "y": 22,
+          "name": "氷原の焚き火"
         },
         {
           "id": "dk_camp_1",
-          "x": 49,
-          "y": 16,
+          "x": 32,
+          "y": 23,
           "name": "荒野の焚き火"
+        },
+        {
+          "id": "cc_camp_1",
+          "x": 6,
+          "y": 7,
+          "name": "海岸の焚き火"
+        },
+        {
+          "id": "sf_camp_1",
+          "x": 48,
+          "y": 6,
+          "name": "雪原の焚き火"
+        },
+        {
+          "id": "hl_camp_1",
+          "x": 48,
+          "y": 33,
+          "name": "丘の焚き火"
         }
       ],
       "enemies": [
         {
           "id": "m_e1",
           "x": 4,
-          "y": 19,
+          "y": 31,
           "group": "meadow_weak",
           "label": "青スライム",
           "roam": true,
@@ -1409,8 +1573,8 @@
         },
         {
           "id": "m_e2",
-          "x": 14,
-          "y": 24,
+          "x": 15,
+          "y": 37,
           "group": "meadow_mix",
           "label": "ゴブリン",
           "roam": true,
@@ -1418,8 +1582,8 @@
         },
         {
           "id": "m_e3",
-          "x": 16,
-          "y": 17,
+          "x": 17,
+          "y": 30,
           "group": "meadow_strong",
           "label": "ゴブリンの群れ",
           "roam": false,
@@ -1429,7 +1593,7 @@
         {
           "id": "m_e4",
           "x": 3,
-          "y": 27,
+          "y": 39,
           "group": "meadow_weak",
           "label": "青スライム",
           "roam": true,
@@ -1437,8 +1601,8 @@
         },
         {
           "id": "f_e1",
-          "x": 21,
-          "y": 18,
+          "x": 22,
+          "y": 31,
           "group": "forest_wolf",
           "label": "霧森の狼",
           "roam": true,
@@ -1446,8 +1610,8 @@
         },
         {
           "id": "f_e2",
-          "x": 30,
-          "y": 25,
+          "x": 35,
+          "y": 34,
           "group": "forest_wisp",
           "label": "鬼火と狼",
           "roam": true,
@@ -1455,8 +1619,8 @@
         },
         {
           "id": "f_e3",
-          "x": 25,
-          "y": 26,
+          "x": 26,
+          "y": 37,
           "group": "forest_heavy",
           "label": "重装ゴブリン隊",
           "roam": false,
@@ -1465,8 +1629,8 @@
         },
         {
           "id": "f_e4",
-          "x": 30,
-          "y": 22,
+          "x": 36,
+          "y": 30,
           "group": "forest_wolf",
           "label": "霧森の狼",
           "roam": true,
@@ -1484,7 +1648,7 @@
         {
           "id": "mt_e2",
           "x": 34,
-          "y": 8,
+          "y": 9,
           "group": "mine_kobold",
           "label": "坑掘りコボルド",
           "roam": true,
@@ -1492,7 +1656,7 @@
         },
         {
           "id": "mt_e3",
-          "x": 32,
+          "x": 38,
           "y": 2,
           "group": "mine_lizards",
           "label": "岩肌トカゲのつがい",
@@ -1502,73 +1666,73 @@
         },
         {
           "id": "c_e1",
-          "x": 4,
-          "y": 9,
+          "x": 3,
+          "y": 17,
           "group": "sea_jelly",
           "label": "クラゲの群れ",
           "roam": true,
-          "zone": "coast"
+          "zone": "shore"
         },
         {
           "id": "c_e2",
           "x": 14,
-          "y": 6,
+          "y": 22,
           "group": "sea_fish",
           "label": "半魚人とクラゲ",
           "roam": true,
-          "zone": "coast"
+          "zone": "shore"
         },
         {
           "id": "c_e3",
           "x": 15,
-          "y": 11,
+          "y": 16,
           "group": "sea_shell",
           "label": "貝殻の騎士たち",
           "roam": false,
           "strong": true,
-          "zone": "coast"
+          "zone": "shore"
         },
         {
           "id": "sn_e1",
           "x": 50,
-          "y": 11,
+          "y": 19,
           "group": "snow_wolves",
           "label": "白狼の群れ",
           "roam": true,
-          "zone": "snow"
+          "zone": "icefield"
         },
         {
           "id": "sn_e2",
-          "x": 56,
-          "y": 9,
+          "x": 54,
+          "y": 23,
           "group": "snow_wisp",
           "label": "氷の精と白狼",
           "roam": true,
-          "zone": "snow"
+          "zone": "icefield"
         },
         {
           "id": "sn_e3",
-          "x": 45,
-          "y": 2,
+          "x": 53,
+          "y": 16,
           "group": "snow_sentinel",
           "label": "氷像の番兵",
           "roam": false,
           "strong": true,
-          "zone": "snow"
+          "zone": "icefield"
         },
         {
           "id": "sn_e4",
-          "x": 53,
-          "y": 13,
+          "x": 42,
+          "y": 22,
           "group": "snow_yeti",
           "label": "雪男と氷の精",
           "roam": true,
-          "zone": "snow"
+          "zone": "icefield"
         },
         {
           "id": "dk_e1",
-          "x": 45,
-          "y": 19,
+          "x": 24,
+          "y": 16,
           "group": "dusk_imps",
           "label": "小鬼の群れ",
           "roam": true,
@@ -1576,8 +1740,8 @@
         },
         {
           "id": "dk_e2",
-          "x": 56,
-          "y": 22,
+          "x": 36,
+          "y": 18,
           "group": "dusk_wraith",
           "label": "怨霊と小鬼",
           "roam": true,
@@ -1585,8 +1749,8 @@
         },
         {
           "id": "dk_e3",
-          "x": 52,
-          "y": 27,
+          "x": 26,
+          "y": 22,
           "group": "dusk_captain",
           "label": "深淵の騎士団長",
           "roam": false,
@@ -1595,12 +1759,96 @@
         },
         {
           "id": "dk_e4",
-          "x": 41,
-          "y": 17,
+          "x": 35,
+          "y": 26,
           "group": "dusk_knights",
           "label": "影の騎士と怨霊",
           "roam": true,
           "zone": "dusk"
+        },
+        {
+          "id": "cc_e1",
+          "x": 5,
+          "y": 10,
+          "group": "coast_weak",
+          "label": "潮スライム",
+          "roam": true,
+          "zone": "coast"
+        },
+        {
+          "id": "cc_e2",
+          "x": 15,
+          "y": 4,
+          "group": "coast_mix",
+          "label": "潮スライムとハマガニ",
+          "roam": true,
+          "zone": "coast"
+        },
+        {
+          "id": "cc_e3",
+          "x": 16,
+          "y": 11,
+          "group": "coast_strong",
+          "label": "ハマガニのつがい",
+          "roam": false,
+          "zone": "coast",
+          "strong": true
+        },
+        {
+          "id": "sf_e1",
+          "x": 55,
+          "y": 9,
+          "group": "snowfield_weak",
+          "label": "雪スライム",
+          "roam": true,
+          "zone": "snow"
+        },
+        {
+          "id": "sf_e2",
+          "x": 43,
+          "y": 11,
+          "group": "snowfield_mix",
+          "label": "雪スライムと霜ゴブリン",
+          "roam": true,
+          "zone": "snow"
+        },
+        {
+          "id": "sf_e3",
+          "x": 57,
+          "y": 7,
+          "group": "snowfield_strong",
+          "label": "霜ゴブリンの群れ",
+          "roam": false,
+          "zone": "snow",
+          "strong": true
+        },
+        {
+          "id": "hl_e1",
+          "x": 45,
+          "y": 37,
+          "group": "hills_weak",
+          "label": "夜霧コウモリ",
+          "roam": true,
+          "zone": "hills"
+        },
+        {
+          "id": "hl_e2",
+          "x": 56,
+          "y": 31,
+          "group": "hills_mix",
+          "label": "夜霧コウモリとゴブリン",
+          "roam": true,
+          "zone": "hills"
+        },
+        {
+          "id": "hl_e3",
+          "x": 58,
+          "y": 35,
+          "group": "hills_strong",
+          "label": "夜霧ゴブリンの群れ",
+          "roam": false,
+          "zone": "hills",
+          "strong": true
         }
       ],
       "zoneRows": [
@@ -1616,24 +1864,36 @@
         "cccccccccccccccccccmmmmmmmmmmmmmmmmmmmmmmsssssssssssssssssss",
         "cccccccccccccccccccmmmmmmmmmmmmmmmmmmmmmmmssssssssssssssssss",
         "ccccccccccccccccccccmmmmmmmmmmmmmmmmmmmmmmssssssssssssssssss",
-        "ccccccccccccccccccccmmmmmmmmmmmmmmmmmmmmmmssssssssssssssssss",
-        "cccccccccccccccccccccmmmmmmffmmmmmmmmmmmmsssssssssssssssssss",
-        "cccccccccgggggggcccccmmmffffffffmmmmmmmmmssssssssssssssssssd",
-        "cccccccgggggggggggggffffffffffffffmmmmmmssddddddddsssssssddd",
-        "gcccgggggggggggggggffffffffffffffffffmfddddddddddddddsdddddd",
-        "gggggggggggggggggggffffffffffffffffffffddddddddddddddddddddd",
-        "ggggggggggggggggggffffffffffffffffffffdddddddddddddddddddddd",
-        "ggggggggggggggggggfffffffffffffffffffffddddddddddddddddddddd",
-        "ggggggggggggggggggfffffffffffffffffffffddddddddddddddddddddd",
-        "gggggggggggggggggggffffffffffffffffffffddddddddddddddddddddd",
-        "ggggggggggggggggggggffffffffffffffffffffdddddddddddddddddddd",
-        "ggggggggggggggggggggffffffffffffffffffffdddddddddddddddddddd",
-        "gggggggggggggggggggggffffffffffffffffffffddddddddddddddddddd",
-        "ggggggggggggggggggggggffffffffffffffffffdddddddddddddddddddd",
-        "gggggggggggggggggggggfffffffffffffffffffdddddddddddddddddddd",
-        "gggggggggggggggggggggffffffffffffffffffddddddddddddddddddddd",
-        "gggggggggggggggggggggffffffffffffffffffddddddddddddddddddddd",
-        "ggggggggggggggggggggffffffffffffffffffdddddddddddddddddddddd"
+        "ccccccccccccccccccccmmmmmmmddmmmmmmmmmmmmmssssssssssssssssss",
+        "cccccccccwwwwwwwcccccmmmddddddddmmmmmmmmmsssssssssssssssssse",
+        "cccccccwwwwwwwwwwwwwwdddddddddddddmmmmmmmseeeeeeeessssssseee",
+        "wcccwwwwwwwwwwwwwwwwdddddddddddddddddmddeeeeeeeeeeeeeseeeeee",
+        "wwwwwwwwwwwwwwwwwwwddddddddddddddddddddeeeeeeeeeeeeeeeeeeeee",
+        "wwwwwwwwwwwwwwwwwwwddddddddddddddddddddeeeeeeeeeeeeeeeeeeeee",
+        "wwwwwwwwwwwwwwwwwwddddddddddddddddddddeeeeeeeeeeeeeeeeeeeeee",
+        "wwwwwwwwwwwwwwwwwwdddddddddddddddddddddeeeeeeeeeeeeeeeeeeeee",
+        "wwwwwwwwwwwwwwwwwwdddddddddddddddddddddeeeeeeeeeeeeeeeeeeeee",
+        "wwwwwwwwwwwwwwwwwwwddddddddddddddddddddeeeeeeeeeeeeeeeeeeeee",
+        "wwwwwwwwwwwwwwwwwwwwddddddddddddddddddddeeeeeeeeeeeeeeeeeeee",
+        "wwwwwwwwwwwwwwwwwwwwddddddddddddddddddddeeeeeeeeeeeeeeeeeeee",
+        "wwwwwwwwwwwwwwwwwwwwwddddddddddddddddddddeeeeeeeeeeeeeeeeeee",
+        "wwwwwwwwwwwwwwwwwwwwwwddddddddddddddddddeeeeeeeeeeeeeeeeeeee",
+        "wwwwwwwwwwwwwwwwwwwwwdddddddfffdddddddddeeeeeeeeeeeeeeeeeeee",
+        "wwwwwwwwwggggwwwwwwwwddddfffffffffdddddeeeeeeeeeennnnnneeeee",
+        "wwwwwwgggggggggggwwwwdffffffffffffffdddeeeeeeennnnnnnnnnnnnn",
+        "wwggggggggggggggggggffffffffffffffffffneeeennnnnnnnnnnnnnnnn",
+        "ggggggggggggggggggggffffffffffffffffffnnnnnnnnnnnnnnnnnnnnnn",
+        "ggggggggggggggggggggffffffffffffffffffnnnnnnnnnnnnnnnnnnnnnn",
+        "ggggggggggggggggggggfffffffffffffffffffnnnnnnnnnnnnnnnnnnnnn",
+        "ggggggggggggggggggggffffffffffffffffffffnnnnnnnnnnnnnnnnnnnn",
+        "gggggggggggggggggggggfffffffffffffffffffnnnnnnnnnnnnnnnnnnnn",
+        "gggggggggggggggggggggffffffffffffffffffffnnnnnnnnnnnnnnnnnnn",
+        "ggggggggggggggggggggggffffffffffffffffffffnnnnnnnnnnnnnnnnnn",
+        "ggggggggggggggggggggggffffffffffffffffffffnnnnnnnnnnnnnnnnnn",
+        "gggggggggggggggggggggfffffffffffffffffffffnnnnnnnnnnnnnnnnnn",
+        "ggggggggggggggggggggfffffffffffffffffffffnnnnnnnnnnnnnnnnnnn",
+        "gggggggggggggggggggffffffffffffffffffffffnnnnnnnnnnnnnnnnnnn",
+        "gggggggggggggggggggfffffffffffffffffffffnnnnnnnnnnnnnnnnnnnn"
       ]
     },
     "shrine": {
@@ -1663,23 +1923,12 @@
           "x": 7,
           "y": 12,
           "toMap": "world",
-          "toX": 34,
-          "toY": 19,
+          "toX": 30,
+          "toY": 37,
           "label": "エルダ地方へ出る"
         }
       ],
-      "npcs": [
-        {
-          "id": "join_seth",
-          "x": 11,
-          "y": 8,
-          "name": "斥候ネル",
-          "icon": "npc",
-          "kind": "recruit",
-          "charId": "seth",
-          "text": "「この先の祭壇に、古代の巨像が鎮座してる。あなたたちの腕なら突破できそう。わたしも手を貸すよ。」"
-        }
-      ],
+      "npcs": [],
       "chests": [
         {
           "id": "s_chest_1",
@@ -1733,7 +1982,7 @@
           "label": "錆びた巨像・グラナ",
           "roam": false,
           "isBoss": true,
-          "clearText": "巨像が崩れ落ちると、遠くで石の扉が開く重い音が響いた。森の北の石門が開いたようだ。"
+          "clearText": "巨像が崩れ落ち、古祠に静けさが戻った。遠く真ん中の荒野で、魔王城を囲む黒い茨がひと筋ほどけた気がする。"
         }
       ],
       "recLevel": 6,
@@ -1770,8 +2019,8 @@
           "x": 6,
           "y": 8,
           "toMap": "world",
-          "toX": 27,
-          "toY": 7,
+          "toX": 25,
+          "toY": 5,
           "label": "エルダ地方へ出る"
         }
       ],
@@ -1869,7 +2118,7 @@
           "x": 5,
           "y": 12,
           "toMap": "world",
-          "toX": 36,
+          "toX": 35,
           "toY": 4,
           "label": "ガルナ山道へ出る"
         },
@@ -2063,7 +2312,7 @@
           "label": "黒鉄の大蛇・ヴォルグ",
           "roam": false,
           "isBoss": true,
-          "clearText": "大蛇が倒れ、坑道に静けさが戻った。山道の西の落石も、大蛇が去って崩れたらしい。潮の香りの風が吹いてくる。"
+          "clearText": "大蛇が倒れ、坑道に静けさが戻った。遠く真ん中の荒野で、魔王城を囲む黒い茨がひと筋ほどけた気がする。"
         }
       ],
       "recLevel": 9,
@@ -2079,7 +2328,7 @@
       "safe": true,
       "width": 12,
       "height": 9,
-      "recLevel": 11,
+      "recLevel": 1,
       "entry": {
         "x": 6,
         "y": 7
@@ -2100,7 +2349,7 @@
           "x": 6,
           "y": 8,
           "toMap": "world",
-          "toX": 9,
+          "toX": 8,
           "toY": 5,
           "label": "エルダ地方へ出る"
         }
@@ -2113,8 +2362,8 @@
           "name": "宿屋「かもめ亭」",
           "icon": "inn",
           "kind": "inn",
-          "cost": 45,
-          "text": "「潮風で冷えただろう。魚のスープと、波の音がよく聞こえる部屋があるよ。45Gだ。」"
+          "cost": 20,
+          "text": "「潮風で冷えただろう。魚のスープと、波の音がよく聞こえる部屋があるよ。20Gだ。」"
         },
         {
           "id": "sail_shop",
@@ -2124,6 +2373,13 @@
           "icon": "anvil",
           "kind": "shop",
           "stockWeapons": [
+            "rusty_sword",
+            "iron_sword",
+            "woodcut_axe",
+            "hunter_spear",
+            "oak_staff",
+            "thief_dagger",
+            "yew_bow",
             "cutlass",
             "coral_spear",
             "anchor_axe",
@@ -2147,7 +2403,7 @@
           "name": "港長マリエ",
           "icon": "npc",
           "kind": "talk",
-          "text": "「東の潮騒の洞窟に、大鋏の主が棲みついてから船が出せないの。奥は暗くて、潮だまりには何かが潜んでいるわ。」"
+          "text": "「南の潮騒の磯にある洞窟に、大鋏の主が棲みついてから船が出せないの。磯の魔物は手強いから、腕を上げてから行ってね。」"
         },
         {
           "id": "sail_fisher",
@@ -2157,6 +2413,21 @@
           "icon": "npc",
           "kind": "talk",
           "text": "「刀と銛、杖と弓……海の道具も、二つ使い切れば覚えることがあるらしい。わしの祖父がそう言っとった。」"
+        },
+        {
+          "id": "join_rosetta",
+          "x": 2,
+          "y": 6,
+          "name": "海賊ロゼッタ",
+          "icon": "npc",
+          "kind": "recruit",
+          "charId": "rosetta",
+          "text": "「村の娘が一人で旅を？　気に入った！　あたしにも同じ印がある。斧でも短剣でもへし折ってやるから、連れて行きな！」",
+          "textBy": {
+            "hero": "「村の娘が一人で旅を？　気に入った！　あたしにも同じ印がある。斧でも短剣でもへし折ってやるから、連れて行きな！」",
+            "luciel": "「魔族の姫さまとはね。海賊と姫、悪くない組み合わせだ。あたしの斧も持っていきな！」",
+            "serena": "「聖女さまが海賊を誘うってのかい？　ハハッ、面白い。退屈してたところさ、ついて行くよ！」"
+          }
         }
       ],
       "chests": [
@@ -2201,7 +2472,7 @@
           "y": 5,
           "toMap": "world",
           "toX": 5,
-          "toY": 11,
+          "toY": 21,
           "label": "潮風の海岸へ出る"
         },
         {
@@ -2394,7 +2665,7 @@
           "label": "大鋏の主・カルキノス",
           "roam": false,
           "isBoss": true,
-          "clearText": "大鋏の主が崩れ落ち、洞窟に穏やかな潮騒が戻った。海が静まると、北東の峠を閉ざしていた季節外れの吹雪も、いつの間にかやんでいた。"
+          "clearText": "大鋏の主が崩れ落ち、洞窟に穏やかな潮騒が戻った。遠く真ん中の荒野で、魔王城を囲む黒い茨がひと筋ほどけた気がする。"
         }
       ],
       "recLevel": 13,
@@ -2410,7 +2681,7 @@
       "safe": true,
       "width": 12,
       "height": 9,
-      "recLevel": 15,
+      "recLevel": 1,
       "entry": {
         "x": 5,
         "y": 7
@@ -2431,8 +2702,8 @@
           "x": 5,
           "y": 8,
           "toMap": "world",
-          "toX": 47,
-          "toY": 8,
+          "toX": 50,
+          "toY": 5,
           "label": "エルダ地方へ出る"
         }
       ],
@@ -2444,8 +2715,8 @@
           "name": "宿屋「白樺亭」",
           "icon": "inn",
           "kind": "inn",
-          "cost": 60,
-          "text": "「吹雪の中をよく来たね。薪はたっぷりあるよ。温かい寝床で休むなら60Gだ。」"
+          "cost": 20,
+          "text": "「吹雪の中をよく来たね。薪はたっぷりあるよ。温かい寝床で休むなら20Gだ。」"
         },
         {
           "id": "frost_shop",
@@ -2455,6 +2726,13 @@
           "icon": "anvil",
           "kind": "shop",
           "stockWeapons": [
+            "rusty_sword",
+            "iron_sword",
+            "woodcut_axe",
+            "hunter_spear",
+            "oak_staff",
+            "thief_dagger",
+            "yew_bow",
             "frost_sword",
             "ice_halberd",
             "glacier_axe",
@@ -2480,7 +2758,7 @@
           "name": "村長オルガ",
           "icon": "npc",
           "kind": "talk",
-          "text": "「北東の氷穴に、氷牙の竜が眠っておる。竜が目を覚ましてから、南の荒野の黒い門が開かなくなった。門の向こうには魔王の城があると伝わっておる。」"
+          "text": "「南の凍てつく氷原に、氷穴という洞窟がある。その最奥に氷牙の竜が眠っておる。氷原の魔物は強い。慌てずに力をつけるのじゃ。」"
         },
         {
           "id": "frost_hunter",
@@ -2490,6 +2768,21 @@
           "icon": "npc",
           "kind": "talk",
           "text": "「剣と矛、杖と弓。雪国の道具も、二つ使い切ると何か閃くらしいよ。祖父は、それで極光を見たって言ってた。」"
+        },
+        {
+          "id": "join_serena",
+          "x": 3,
+          "y": 5,
+          "name": "聖女セレナ",
+          "icon": "npc",
+          "kind": "recruit",
+          "charId": "serena",
+          "text": "「あなたにも印が……。夢で見た通りです。癒しと祝福の力で、あなたの旅を支えさせてください。」",
+          "textBy": {
+            "hero": "「あなたにも印が……。夢で見た通りです。癒しと祝福の力で、あなたの旅を支えさせてください。」",
+            "luciel": "「魔族の姫……。いいえ、夢で見たのはあなたでした。聖女と魔族が手を取り合う日が来たのですね。お供します。」",
+            "rosetta": "「海賊の方が、こんな雪の村まで。その印、わたしにもあります。どうか、皆さまの傷を癒させてください。」"
+          }
         }
       ],
       "chests": [
@@ -2539,8 +2832,8 @@
           "x": 6,
           "y": 13,
           "toMap": "world",
-          "toX": 55,
-          "toY": 4,
+          "toX": 54,
+          "toY": 21,
           "label": "白霜の雪原へ出る"
         },
         {
@@ -2734,7 +3027,7 @@
           "label": "氷牙の竜・フロスベル",
           "roam": false,
           "isBoss": true,
-          "clearText": "氷牙の竜が崩れ落ちると、氷穴に張りつめていた冷気がゆるんだ。遠く南の荒野で、黒い茨のほどける音がした気がする。"
+          "clearText": "氷牙の竜が崩れ落ちると、氷穴に張りつめていた冷気がゆるんだ。遠く真ん中の荒野で、魔王城を囲む黒い茨がひと筋ほどけた気がする。"
         }
       ]
     },
@@ -2771,8 +3064,8 @@
           "x": 8,
           "y": 13,
           "toMap": "world",
-          "toX": 53,
-          "toY": 24,
+          "toX": 30,
+          "toY": 22,
           "label": "黄昏の荒野へ出る"
         },
         {
@@ -2970,6 +3263,124 @@
           "clearText": "魔王ノクスが崩れ落ち、城を覆っていた黄昏が晴れていく。長い旅は、ここでひとつの終わりを迎えた。"
         }
       ]
+    },
+    "vespa": {
+      "id": "vespa",
+      "name": "隠れ里 ヴェスパ",
+      "typeLabel": "里",
+      "safe": true,
+      "width": 12,
+      "height": 9,
+      "recLevel": 1,
+      "entry": {
+        "x": 6,
+        "y": 7
+      },
+      "rows": [
+        "TTTTT##TTTTT",
+        "TT#...~...#T",
+        "T#....~~...T",
+        "T#.........T",
+        "TT........TT",
+        "T~~.......TT",
+        "T~~...=...#T",
+        "TTT...=..TTT",
+        "TTTTTT=TTTTT"
+      ],
+      "portals": [
+        {
+          "x": 6,
+          "y": 8,
+          "toMap": "world",
+          "toX": 51,
+          "toY": 35,
+          "label": "エルダ地方へ出る"
+        }
+      ],
+      "npcs": [
+        {
+          "id": "vespa_inn",
+          "x": 3,
+          "y": 1,
+          "name": "宿屋「夜鳴亭」",
+          "icon": "inn",
+          "kind": "inn",
+          "cost": 15,
+          "text": "「霧の夜はよく眠れるのさ。15Gで休んでいくかい？」"
+        },
+        {
+          "id": "vespa_shop",
+          "x": 9,
+          "y": 1,
+          "name": "里の武具屋",
+          "icon": "anvil",
+          "kind": "shop",
+          "stockWeapons": [
+            "rusty_sword",
+            "iron_sword",
+            "woodcut_axe",
+            "hunter_spear",
+            "oak_staff",
+            "thief_dagger",
+            "yew_bow",
+            "knight_lance",
+            "ember_rod",
+            "crystal_dagger"
+          ],
+          "stockItems": [
+            "potion",
+            "mana_drop",
+            "revive_leaf"
+          ],
+          "text": "「人の町には売っていない品もあるよ。壊すつもりで使っておくれ。」"
+        },
+        {
+          "id": "vespa_elder",
+          "x": 3,
+          "y": 3,
+          "name": "里長ザイン",
+          "icon": "npc",
+          "kind": "talk",
+          "text": "「ノクスが魔王城を奪ってから、魔族の多くはこの里に隠れ住んでおる。北の荒野の城には、四方のぬしを鎮めてから挑むがよい。」"
+        },
+        {
+          "id": "vespa_watch",
+          "x": 10,
+          "y": 3,
+          "name": "見張りのミラ",
+          "icon": "npc",
+          "kind": "talk",
+          "text": "「西の霧の深森と、北の凍てつく氷原。森のほうが、まだ魔物が弱いよ。」"
+        },
+        {
+          "id": "join_luciel",
+          "x": 5,
+          "y": 4,
+          "name": "魔族の姫リュシエル",
+          "icon": "npc",
+          "kind": "recruit",
+          "charId": "luciel",
+          "text": "「人の娘が、この隠れ里まで来るとはな。……その印、わたしにもある。ノクスを討つなら、この槍を貸そう。」",
+          "textBy": {
+            "hero": "「人の娘が、この隠れ里まで来るとはな。……その印、わたしにもある。ノクスを討つなら、この槍を貸そう。」",
+            "rosetta": "「海賊か。気に入らぬ連中と思っていたが、その印を持つなら話は別だ。ノクスを討つまで、手を組もう。」",
+            "serena": "「聖女がわたしを誘うのか。……いいだろう。魔族と人が並んで歩けるか、確かめてみたい。」"
+          }
+        }
+      ],
+      "chests": [
+        {
+          "id": "vs_chest_1",
+          "x": 8,
+          "y": 4,
+          "rewardType": "item",
+          "rewardId": "mana_drop",
+          "qty": 2,
+          "label": "星露の小瓶 x2"
+        }
+      ],
+      "camps": [],
+      "enemies": []
     }
   };
   // 戦闘・成長の決まった数値（ゲーム本体と図鑑の両方がここを読む）
@@ -2993,31 +3404,31 @@
   // サブクエスト: 町の人（giver）から受けて、達成したらその人に報告すると、ごほうびをもらえる
   // goal.kind: defeat = 受けたあとに、その印の魔物を倒す / chests = その宝箱を開ける（受ける前に開けた分も数える）
   const QUESTS = [
-    { id: 'q_goblins', giver: 'village_chief', title: 'ゴブリンの群れを追い払え', text: '草原の北東に居座るゴブリンの群れを倒してほしい。',
+    { id: 'q_goblins', giver: 'village_chief', title: 'ゴブリンの群れを追い払え', text: '草原の東に居座るゴブリンの群れを倒してほしい。',
       goal: { kind: 'defeat', targets: [{ mapId: 'world', id: 'm_e3' }] }, reward: { gold: 150, item: 'hi_potion', qty: 2 } },
     { id: 'q_meadow_chests', giver: 'village_chief', title: '草原の忘れ物', text: '草原に、旅人が置いていった宝箱が3つあるらしい。全部見つけてきておくれ。',
       goal: { kind: 'chests', targets: [{ mapId: 'world', id: 'm_chest_1' }, { mapId: 'world', id: 'm_chest_2' }, { mapId: 'world', id: 'm_chest_3' }] }, reward: { weapon: 'iron_sword' } },
     { id: 'q_forest_guard', giver: 'village_chief', title: '森の重装隊', text: '霧の深森で、重装のゴブリン隊が道をふさいでいる。蹴散らしてくれんか。',
       goal: { kind: 'defeat', targets: [{ mapId: 'world', id: 'f_e3' }] }, reward: { gold: 300, item: 'revive_leaf', qty: 1 } },
-    { id: 'q_lizards', giver: 'garna_foreman', title: '岩肌トカゲの駆除', text: '山道の北に、岩肌トカゲのつがいが巣を作った。運び屋が通れなくて困っとる。',
+    { id: 'q_lizards', giver: 'garna_foreman', title: '岩肌トカゲの駆除', text: '山道の東に、岩肌トカゲのつがいが巣を作った。運び屋が通れなくて困っとる。',
       goal: { kind: 'defeat', targets: [{ mapId: 'world', id: 'mt_e3' }] }, reward: { gold: 500 } },
     { id: 'q_mine_chests', giver: 'garna_foreman', title: '坑道の置き荷', text: '古坑道の上層に、逃げるときに置いてきた荷が3つある。拾ってきてくれ。',
       goal: { kind: 'chests', targets: [{ mapId: 'mine_b1', id: 'b1_chest_1' }, { mapId: 'mine_b1', id: 'b1_chest_2' }, { mapId: 'mine_b1', id: 'b1_chest_3' }] }, reward: { gold: 200, item: 'mana_drop', qty: 3 } },
     { id: 'q_golem', giver: 'garna_smith', title: '鉱石ゴーレムの鉱石', text: '坑道の最深部をうろつく鉱石ゴーレム。あれを倒せば、いい鉱石が手に入るんだがな。',
       goal: { kind: 'defeat', targets: [{ mapId: 'mine_b2', id: 'b2_e3' }] }, reward: { weapon: 'starsteel_spear' } },
-    { id: 'q_shells', giver: 'sail_harbormaster', title: '浜の貝殻騎士', text: '海岸の浜に、貝殻の騎士たちが居座っているの。漁師が網を干せなくて困ってるわ。',
+    { id: 'q_shells', giver: 'sail_harbormaster', title: '磯の貝殻騎士', text: '南の潮騒の磯に、貝殻の騎士たちが居座っているの。漁師が網を干せなくて困ってるわ。',
       goal: { kind: 'defeat', targets: [{ mapId: 'world', id: 'c_e3' }] }, reward: { gold: 800 } },
     { id: 'q_sea_chests', giver: 'sail_harbormaster', title: '流れ着いた積み荷', text: '潮騒の洞窟の浅瀬に、沈んだ船の積み荷が流れ着いているはず。3つ全部、回収してきて。',
       goal: { kind: 'chests', targets: [{ mapId: 'sea_cave_1', id: 'sc1_chest_1' }, { mapId: 'sea_cave_1', id: 'sc1_chest_2' }, { mapId: 'sea_cave_1', id: 'sc1_chest_3' }] }, reward: { item: 'hi_potion', qty: 3 } },
     { id: 'q_eel', giver: 'sail_fisher', title: '深みの大ウツボ', text: '洞窟の深淵に、とんでもない大ウツボがおる。あいつを仕留めたら、わしの弓をやろう。',
       goal: { kind: 'defeat', targets: [{ mapId: 'sea_cave_2', id: 'sc2_e3' }] }, reward: { weapon: 'harpoon_bow' } },
-    { id: 'q_sentinel', giver: 'frost_elder', title: '氷像の番兵', text: '雪原の北に、氷像の番兵が立っておる。村の狩人が近づけんのじゃ。',
+    { id: 'q_sentinel', giver: 'frost_elder', title: '氷像の番兵', text: '南の氷原に、氷像の番兵が立っておる。村の狩人が近づけんのじゃ。',
       goal: { kind: 'defeat', targets: [{ mapId: 'world', id: 'sn_e3' }] }, reward: { gold: 1200 } },
-    { id: 'q_snow_chests', giver: 'frost_elder', title: '雪に埋もれた箱', text: '雪原と氷穴に、吹雪で失くした村の箱がある。見つけてきてくれんか。',
+    { id: 'q_snow_chests', giver: 'frost_elder', title: '雪に埋もれた箱', text: '氷原と氷穴に、吹雪で失くした村の箱がある。見つけてきてくれんか。',
       goal: { kind: 'chests', targets: [{ mapId: 'world', id: 'sn_chest_1' }, { mapId: 'world', id: 'sn_chest_2' }, { mapId: 'ice_cave_1', id: 'ic1_chest_2' }] }, reward: { item: 'elixir', qty: 2 } },
     { id: 'q_giant', giver: 'frost_hunter', title: '霜の巨人', text: '氷穴の最奥に、霜の巨人がいる。倒せたら、とっておきの杖をあげる。',
       goal: { kind: 'defeat', targets: [{ mapId: 'ice_cave_2', id: 'ic2_e3' }] }, reward: { weapon: 'aurora_staff' } },
-    { id: 'q_captain', giver: 'dusk_pilgrim', title: '深淵の騎士団長', text: '荒野の南を、深淵の騎士団長が見回っている。あれを倒してくれ。',
+    { id: 'q_captain', giver: 'dusk_pilgrim', title: '深淵の騎士団長', text: '荒野を、深淵の騎士団長が見回っている。あれを倒してくれ。',
       goal: { kind: 'defeat', targets: [{ mapId: 'world', id: 'dk_e3' }] }, reward: { gold: 2500 } },
     { id: 'q_castle_chests', giver: 'dusk_pilgrim', title: '城の宝物', text: '荒野と魔王城の城門に、奪われた宝がある。取り返してきてほしい。',
       goal: { kind: 'chests', targets: [{ mapId: 'world', id: 'dk_chest_1' }, { mapId: 'castle_1', id: 'cs1_chest_2' }, { mapId: 'castle_1', id: 'cs1_chest_3' }] }, reward: { item: 'elixir', qty: 3 } },
@@ -3025,30 +3436,12 @@
       goal: { kind: 'defeat', targets: [{ mapId: 'castle_2', id: 'cs2_e3' }] }, reward: { weapon: 'ruin_axe' } }
   ];
 
-  // 次の目的: 上から順に見て、まだ満たしていない最初のものを出す
-  // visit: その場所に入ったことがあるか / boss: その印のボスを倒したか
+  // 次の目的: 上から順に見て、まだ満たしていない最初のものを出す（{n} は残りの数）
+  // recruit: 仲間が全員そろったか / bosses: その印のボスをすべて倒したか / visit: その場所に入ったことがあるか / boss: その印のボスを倒したか
   const OBJECTIVES = [
-    { zone: 'meadow', text: '村を出て、エルダ草原を歩いてみよう' },
-    { zone: 'forest', text: '草原を東へ抜けて、霧の深森へ' },
-    { visit: 'shrine', text: '霧の深森の北東にある古祠を目指そう' },
-    { boss: 's_boss', text: '古祠の奥にいる巨像を倒そう' },
-    { zone: 'mountain', text: '森の北の石門を抜けて、ガルナ山道へ' },
-    { visit: 'mine_town', text: '山道にある鉱夫の町ガルナへ' },
-    { visit: 'mine_b1', text: '山道の東にある古坑道へ入ろう' },
-    { visit: 'mine_b2', text: '古坑道の奥へ進もう' },
-    { boss: 'b2_boss', text: '最深部にいる黒鉄の大蛇を倒そう' },
-    { zone: 'coast', text: '山道の西の落石の跡を抜けて、海岸へ' },
-    { visit: 'harbor_town', text: '海岸にある港町セイラへ' },
-    { visit: 'sea_cave_1', text: '海岸の南西にある潮騒の洞窟へ' },
-    { visit: 'sea_cave_2', text: '洞窟の奥、灯りの届かない深淵へ' },
-    { boss: 'sc2_boss', text: '深淵にいる大鋏の主を倒そう' },
-    { zone: 'snow', text: '山道の東、吹雪のやんだ峠を越えて雪原へ' },
-    { visit: 'snow_town', text: '雪原にある雪の村リーヴェへ' },
-    { visit: 'ice_cave_1', text: '雪原の北東にある氷穴へ' },
-    { visit: 'ice_cave_2', text: '氷穴の奥、凍てついた最奥へ' },
-    { boss: 'ic2_boss', text: '氷穴の最奥にいる氷牙の竜を倒そう' },
-    { zone: 'dusk', text: '雪原の南、黒い茨の門を抜けて黄昏の荒野へ' },
-    { visit: 'castle_1', text: '荒野の南東にそびえる魔王城へ' },
+    { recruit: true, text: 'ほかの隅の町を訪ねて、旅の仲間を探そう（あと{n}人）' },
+    { bosses: ['s_boss', 'b2_boss', 'sc2_boss', 'ic2_boss'], text: '四方の地に巣くう主を倒そう。順番は自由（あと{n}体）' },
+    { visit: 'castle_1', text: '真ん中の黄昏の荒野にそびえる魔王城へ' },
     { visit: 'castle_2', text: '魔王城の奥、玉座の間へ' },
     { boss: 'cs2_boss', text: '玉座の間にいる魔王ノクスを倒そう' },
     { text: '武器を壊して、上位の記憶を集めよう' }
@@ -3073,6 +3466,7 @@
     SKILLS,
     COMBOS,
     CHARACTER_DEFS,
+    OLD_CHAR_IDS,
     ENEMIES,
     ENCOUNTER_GROUPS,
     MAPS

@@ -1,12 +1,12 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '0.35';
-  const SAVE_VERSION = 3;
+  const APP_VERSION = '0.36';
+  const SAVE_VERSION = 4;
 
   const {
     RULES, OBJECTIVES, QUESTS, KIND_LABELS, WEAPONS, ITEMS, SKILLS, COMBOS, CHARACTER_DEFS,
-    ENEMIES, ENCOUNTER_GROUPS, MAPS, zoneAt
+    ENEMIES, ENCOUNTER_GROUPS, MAPS, zoneAt, OLD_CHAR_IDS
   } = window.GameData;
   const { chipBgPos, iconSvg, hydrateIcons, hasChip, chipStyle, chipHtml, weaponIcon, itemIcon, enemyArt } = window.Icons;
 
@@ -17,6 +17,8 @@
   let game = null;
   let battle = null;
   let resetting = false;
+  // セーブが無いとき（はじめて遊ぶとき・最初からやり直したとき）は、主人公を選ぶ画面を出す
+  let needsPick = false;
   let toastTimer = null;
   // ダイアログを開いた時刻と、開いた直後にタップを受け付けない長さ（ミリ秒）
   let modalOpenedAt = 0;
@@ -46,40 +48,46 @@
       mp: def.base.maxMp,
       weaponUid: null,
       bonus: { maxHp: 0, maxMp: 0, atk: 0, matk: 0, def: 0, spd: 0 },
-      skills: [],
+      skills: [...(def.startSkills || [])],
       traits: [],
       brokenCounts: {}
     };
   }
 
-  function makeDefaultGame() {
-    const hero = makeMember('hero');
-    const startWep = CHARACTER_DEFS.hero.startWeapon;
-    hero.weaponUid = 1;
+  // 選んだ主人公（leaderId）で始める。主人公は故郷の町から旅を始める
+  function makeDefaultGame(leaderId = 'hero') {
+    if (!CHARACTER_DEFS[leaderId]) leaderId = 'hero';
+    const cdef = CHARACTER_DEFS[leaderId];
+    const lead = makeMember(leaderId);
+    const startWep = cdef.startWeapon;
+    lead.weaponUid = 1;
+    const home = MAPS[cdef.home.mapId];
+    const others = Object.values(CHARACTER_DEFS).filter((c) => c.id !== leaderId).map((c) => c.name).join('・');
     const g = {
       saveVersion: SAVE_VERSION,
+      leaderId,
       settings: { holdWalk: true, questMarker: true, autoEquip: true, battleSpeed: 'normal' },
-      pos: { mapId: 'village', x: MAPS.village.entry.x, y: MAPS.village.entry.y },
-      respawn: { mapId: 'village', x: MAPS.village.entry.x, y: MAPS.village.entry.y, label: 'エルダ村・炉端亭' },
+      pos: { mapId: home.id, x: home.entry.x, y: home.entry.y },
+      respawn: { mapId: home.id, x: home.entry.x, y: home.entry.y, label: cdef.home.label },
       gold: 50,
       innBuff: 0,
       stepCount: 0,
       facing: 'down',
-      party: [hero],
+      party: [lead],
       bag: {
         nextUid: 2,
         weapons: [{ uid: 1, defId: startWep, dur: WEAPONS[startWep].maxDur }],
         items: { potion: 2 }
       },
-      flags: { chests: {}, recruited: { hero: true }, bosses: {}, clearedArea1: false, camps: {} },
+      flags: { chests: {}, recruited: { [leaderId]: true }, bosses: {}, clearedArea1: false, camps: {} },
       // クエスト: active = 受けたもの（倒した印など）/ done = 報告まで済んだもの / tracked = 目印を出すもの（'main' はメイン）
       quests: { active: {}, done: {}, tracked: 'main' },
       revealed: {},
       defeatedEnemies: {},
       codex: { seenWeapons: [startWep], seenItems: ['potion'], seenEnemies: [], brokenTotal: 0 },
       exploreLogs: [
-        { text: '鍛冶の印を胸に、アイラの旅が始まった。', cls: 'accent' },
-        { text: '村で話を聞いたり仲間を探したりしてから、東の草原へ向かおう。', cls: 'muted' }
+        { text: `鍛冶の印を胸に、${cdef.name}の旅が始まった。`, cls: 'accent' },
+        { text: `大陸の四隅の町に、同じ印を持つ${others}がいる。行き先は自由だ。`, cls: 'muted' }
       ],
       // 戦闘の途中の状態（再読み込みしたら続きから再開する）
       battle: null,
@@ -102,6 +110,7 @@
       guardState: battle.guardState,
       partyGuardMult: battle.partyGuardMult,
       endured: battle.endured,
+      bless: battle.bless,
       logs: battle.logs.slice(-12)
     };
   }
@@ -121,7 +130,25 @@
   }
 
   function sanitizeState() {
-    const def = makeDefaultGame();
+    if (!CHARACTER_DEFS[game.leaderId]) game.leaderId = 'hero';
+    const oldSave = (Number(game.saveVersion) || 0) < 4;
+    // v0.36 で仲間を入れ替えた。前の版の仲間は、新しい仲間に置き換えて育ち具合を引き継ぐ
+    if (Array.isArray(game.party)) game.party.forEach((m) => { if (m && OLD_CHAR_IDS[m.id]) m.id = OLD_CHAR_IDS[m.id]; });
+    if (game.flags && game.flags.recruited) {
+      Object.keys(game.flags.recruited).forEach((id) => {
+        if (OLD_CHAR_IDS[id]) { game.flags.recruited[OLD_CHAR_IDS[id]] = game.flags.recruited[id]; delete game.flags.recruited[id]; }
+      });
+    }
+    if (oldSave) {
+      // 地上の地図を作り直したので、前の版のセーブで地上にいたら故郷の村の入口から再開し、地上の見た所はやり直す
+      const v = MAPS.village;
+      const home = { mapId: 'village', x: v.entry.x, y: v.entry.y };
+      if (!game.pos || game.pos.mapId === 'world' || !MAPS[game.pos.mapId]) game.pos = { ...home };
+      if (!game.respawn || game.respawn.mapId === 'world' || !MAPS[game.respawn.mapId]) game.respawn = { ...home, label: CHARACTER_DEFS.hero.home.label };
+      if (game.revealed) delete game.revealed.world;
+      if (game.battle && game.battle.sourceMapId === 'world') game.battle = null;
+    }
+    const def = makeDefaultGame(game.leaderId);
     if (!game.settings || typeof game.settings !== 'object') game.settings = def.settings;
     // 画面の明るさの設定は v0.8 でなくした（色はゲーム独自の1種類）
     delete game.settings.theme;
@@ -143,7 +170,7 @@
     if ((Number(game.saveVersion) || 0) < 3) game.bag.weapons.forEach((w) => { w.dur = Math.min(WEAPONS[w.defId].maxDur, (Number(w.dur) || 1) * 2); });
     if (!game.flags) game.flags = def.flags;
     if (!game.flags.chests) game.flags.chests = {};
-    if (!game.flags.recruited) game.flags.recruited = { hero: true };
+    if (!game.flags.recruited) game.flags.recruited = { [game.leaderId]: true };
     if (!game.flags.bosses) game.flags.bosses = {};
     if (!game.flags.camps || typeof game.flags.camps !== 'object') game.flags.camps = {};
     if (!game.quests || typeof game.quests !== 'object') game.quests = def.quests;
@@ -176,6 +203,8 @@
 
     game.party = game.party.filter((m) => m && CHARACTER_DEFS[m.id]);
     if (game.party.length === 0) game.party = def.party;
+    // 同じ仲間が2人いないようにする
+    game.party = game.party.filter((m, i) => game.party.findIndex((o) => o.id === m.id) === i);
     game.party.forEach((m) => {
       m.bonus = { maxHp: 0, maxMp: 0, atk: 0, matk: 0, def: 0, spd: 0, ...(m.bonus || {}) };
       if (!Array.isArray(m.skills)) m.skills = [];
@@ -201,6 +230,7 @@
     let res = { raw: null, source: 'none', corruptRaw: null };
     try { res = await window.SaveStore.load(); } catch (e) { console.error(e); }
     if (res.corruptRaw) window.SaveStore.keepCorrupt(res.corruptRaw);
+    needsPick = !res.raw;
     if (res.raw) {
       try {
         applySaveRaw(res.raw);
@@ -212,6 +242,7 @@
         console.error(err);
         window.SaveStore.keepCorrupt(res.raw);
         game = makeDefaultGame();
+        needsPick = true;
         setTimeout(() => showToast('冒険の記録を読み込めなかったため、最初から始めます'), 60);
       }
     } else if (res.corruptRaw) {
@@ -302,8 +333,10 @@
 
     // 宿屋に泊まったあとの数戦は、攻撃・魔力・守りが少し上がる
     const inn = game && game.innBuff > 0 ? RULES.innStatMult : 1;
+    // 戦闘中の祝福（味方全員の力と魔力が上がる）
+    const bless = battle && battle.bless && battle.bless.rounds > 0 ? battle.bless.mult : 1;
     return {
-      maxHp, maxMp, baseAtk, baseMatk, atk: Math.ceil(totalAtk * inn), matk: Math.ceil(totalMatk * inn),
+      maxHp, maxMp, baseAtk, baseMatk, atk: Math.ceil(totalAtk * inn * bless), matk: Math.ceil(totalMatk * inn * bless),
       def: Math.ceil(def * inn), spd, wInst, wDef, favMult
     };
   }
@@ -520,6 +553,7 @@
   }
 
   function isPortalOpen(portal) {
+    if (portal.requiresBosses) return portal.requiresBosses.every((id) => !!game.flags.bosses[id]);
     return !portal.requiresBoss || !!game.flags.bosses[portal.requiresBoss];
   }
 
@@ -769,6 +803,8 @@
   function currentObjectiveEntry() {
     const visited = (mapId) => (game.revealed[mapId] || []).length > 0;
     return OBJECTIVES.find((o) => {
+      if (o.recruit) return game.party.length < Object.keys(CHARACTER_DEFS).length;
+      if (o.bosses) return o.bosses.some((id) => !game.flags.bosses[id]);
       if (o.visit) return !visited(o.visit);
       if (o.zone) return !zoneVisited('world', o.zone);
       if (o.boss) return !game.flags.bosses[o.boss];
@@ -778,7 +814,11 @@
 
   function currentObjective() {
     const next = currentObjectiveEntry();
-    return next ? next.text : '';
+    if (!next) return '';
+    let n = 0;
+    if (next.recruit) n = Object.keys(CHARACTER_DEFS).length - game.party.length;
+    if (next.bosses) n = next.bosses.filter((id) => !game.flags.bosses[id]).length;
+    return next.text.replace('{n}', n);
   }
 
   // ---------- クエスト（メインは次の目的、サブは町の人の依頼） ----------
@@ -898,17 +938,28 @@
     }
     const o = currentObjectiveEntry();
     if (!o) return null;
-    if (o.boss) {
-      const m = Object.values(MAPS).find((mm) => mm.enemies.some((e) => e.id === o.boss));
-      return m ? findSymbol(m.id, o.boss) : null;
+    const bossTarget = (id) => {
+      const m = Object.values(MAPS).find((mm) => mm.enemies.some((e) => e.id === id));
+      return m ? findSymbol(m.id, id) : null;
+    };
+    if (o.recruit) {
+      // まだ仲間でない者の故郷のうち、地上の地図で近い町
+      const here = game.pos.mapId === 'world' ? game.pos : null;
+      const homes = Object.values(CHARACTER_DEFS).filter((c) => !game.party.some((m) => m.id === c.id)).map((c) => c.home.mapId);
+      const dist = (id) => {
+        const p = MAPS.world.portals.find((pp) => pp.toMap === id);
+        return p && here ? Math.abs(p.x - here.x) + Math.abs(p.y - here.y) : 0;
+      };
+      homes.sort((a, b) => dist(a) - dist(b));
+      return homes.length ? { mapId: homes[0] } : null;
     }
+    if (o.bosses) {
+      // 推奨レベルの低い順（並びの順）に、まだ倒していない主
+      const id = o.bosses.find((b) => !game.flags.bosses[b]);
+      return id ? bossTarget(id) : null;
+    }
+    if (o.boss) return bossTarget(o.boss);
     if (o.visit) return { mapId: o.visit };
-    if (o.zone) {
-      const gate = (MAPS.world.gates || []).find((g) => g.zone === o.zone);
-      if (gate) return { mapId: 'world', x: gate.x, y: gate.y };
-      const vp = MAPS.village.portals.find((pp) => pp.toMap === 'world');
-      return { mapId: 'world', x: vp.toX, y: vp.toY };
-    }
     return null;
   }
 
@@ -1334,7 +1385,7 @@
       ${mapTabs('world')}
       <div class="list-btn-sub">エルダ地方の地上。行ったことのある所だけが見える。仲間の平均は Lv.${partyAvgLevel()}。</div>
       <div class="world-mini" style="grid-template-columns: repeat(${world.width}, 1fr)">${cells}</div>
-      <div class="map-legend full-map-legend"><span><i class="wm-key me"></i><span class="map-legend-label">今いる所</span></span><span><i class="wm-key entrance"></i><span class="map-legend-label">町・ダンジョンの入口</span></span><span><i class="wm-key gate"></i><span class="map-legend-label">閉じた門</span></span></div>
+      <div class="map-legend full-map-legend"><span><i class="wm-key me"></i><span class="map-legend-label">今いる所</span></span><span><i class="wm-key entrance"></i><span class="map-legend-label">町・ダンジョンの入口</span></span></div>
       <div class="card"><div class="card-row"><strong>地方と場所</strong><span class="list-btn-sub">推奨レベルの低い順</span></div>${list}
         <div class="list-btn-sub">推奨レベルより仲間の平均が低いと黄、2 以上低いと赤になる。</div></div>
     `, { fixedSize: true });
@@ -1400,6 +1451,7 @@
       guardState: parts.guardState || {},      // memberId -> mult
       partyGuardMult: parts.partyGuardMult || 1.0,
       endured: parts.endured || [],            // 不屈で耐えた者（戦闘ごとに1回）
+      bless: parts.bless || null,              // 祝福 { mult, rounds }（rounds は残りのラウンド数）
       subMode: null,       // null | 'skill' | 'skill_ally' | 'bag' | 'item_ally'
       pendingSkill: null,
       pendingItem: null,
@@ -1437,6 +1489,7 @@
         guardState: data.guardState && typeof data.guardState === 'object' ? data.guardState : {},
         partyGuardMult: Number(data.partyGuardMult) || 1.0,
         endured: Array.isArray(data.endured) ? data.endured : [],
+        bless: data.bless && Number(data.bless.rounds) > 0 ? { mult: Number(data.bless.mult) || 1, rounds: Number(data.bless.rounds) } : null,
         logs: [...(Array.isArray(data.logs) ? data.logs : []), { text: '戦いの続きから再開した。', cls: 'muted' }]
       });
       showBattleView();
@@ -1470,6 +1523,13 @@
 
   function buildRoundQueue() {
     battle.partyGuardMult = 1.0;
+    if (battle.bless) {
+      battle.bless.rounds -= 1;
+      if (battle.bless.rounds <= 0) {
+        battle.bless = null;
+        addBattleLog('祝福の光が消えた。', 'muted');
+      }
+    }
     battle.autoRound = false;
     const actors = [];
     aliveMembers().forEach((m) => {
@@ -1705,6 +1765,9 @@
     } else if (sk.type === 'party_guard') {
       battle.partyGuardMult = Math.min(battle.partyGuardMult, sk.guardMult);
       addBattleLog(`${actorName} は ${sk.name} で仲間全体を護った！`, 'accent');
+    } else if (sk.type === 'buff') {
+      battle.bless = { mult: sk.buffMult, rounds: sk.rounds };
+      addBattleLog(`${actorName} の ${sk.name}！ 仲間全員の力と魔力が上がった！`, 'accent');
     } else if (sk.type === 'heal') {
       const target = allyTarget;
       const tSt = getMemberStats(target);
@@ -1873,6 +1936,65 @@
     });
   }
 
+  // ---------- 主人公を選ぶ（はじめて遊ぶとき） ----------
+  // 選ばなかった3人は、それぞれの故郷の町で仲間になる
+  const PICK_STATS = [['maxHp', 'HP'], ['maxMp', 'MP'], ['atk', '力'], ['matk', '魔力'], ['def', '守り'], ['spd', '速さ']];
+  let pickSelected = 'hero';
+
+  function openPickScreen() {
+    const dlg = $('pick-dialog');
+    const max = {};
+    PICK_STATS.forEach(([k]) => { max[k] = Math.max(...Object.values(CHARACTER_DEFS).map((c) => c.base[k])); });
+    const cards = Object.values(CHARACTER_DEFS).map((c) => `
+      <button type="button" class="pick-card${c.id === pickSelected ? ' selected' : ''}" data-pick="${c.id}" aria-pressed="${c.id === pickSelected}">
+        ${faceHtml(c.id, 'face pick-face')}
+        <span class="pick-name">${esc(c.name)}</span>
+        <span class="pick-role">${esc(c.role)}｜${esc(c.type)}</span>
+      </button>`).join('');
+    const c = CHARACTER_DEFS[pickSelected];
+    const bars = PICK_STATS.map(([k, label]) => `
+      <div class="pick-stat"><span>${label}</span><span class="pick-bar"><i style="width:${Math.round((c.base[k] / max[k]) * 100)}%"></i></span><span class="pick-num">${c.base[k]}</span></div>`).join('');
+    $('pick-body').innerHTML = `
+      <p class="pick-lead">鍛冶の印を持つ4人のうち、誰の旅を始めますか。選ばなかった3人は、それぞれの故郷で仲間になります。</p>
+      <div class="pick-cards">${cards}</div>
+      <div class="card pick-detail">
+        <div class="card-row"><strong>${esc(c.name)}</strong><span class="list-btn-sub">${esc(c.role)}</span></div>
+        <p>${esc(c.pickText)}</p>
+        <div class="pick-stats">${bars}</div>
+        <p class="list-btn-sub">得意: ${esc(c.favDesc)}<br>始まる場所: ${esc(c.home.area)}</p>
+      </div>
+      <button type="button" class="btn-sm primary pick-start" id="btn-pick-start">${esc(c.name)} で旅を始める</button>`;
+    hydrateIcons($('pick-body'));
+    $('pick-body').querySelectorAll('[data-pick]').forEach((b) => {
+      b.onclick = () => { pickSelected = b.dataset.pick; openPickScreen(); };
+    });
+    $('btn-pick-start').onclick = () => startWithLeader(pickSelected);
+    if (!dlg.open) {
+      if (dlg.showModal) dlg.showModal();
+      else dlg.setAttribute('open', '');
+    }
+  }
+
+  function startWithLeader(leaderId) {
+    const settings = game && game.settings;
+    game = makeDefaultGame(leaderId);
+    if (settings) game.settings = { ...game.settings, ...settings };
+    needsPick = false;
+    revealAround(game.pos.mapId, game.pos.x, game.pos.y);
+    const dlg = $('pick-dialog');
+    if (dlg.open) dlg.close();
+    else dlg.removeAttribute('open');
+    saveGame();
+    renderExplore();
+    const c = CHARACTER_DEFS[leaderId];
+    openModal('旅のはじまり', `
+      <div class="ending-text">${c.opening.map((t) => `<p>${esc(t)}</p>`).join('')}</div>
+      <p class="list-btn-sub">大陸の四隅の町は弱い魔物の地、真ん中に近いほど魔物は強くなります。どこへ行くのも自由です。</p>
+      <div class="card-row"><button type="button" class="btn-sm primary" id="btn-opening-ok">旅立つ</button></div>
+    `);
+    $('btn-opening-ok').onclick = () => closeModal();
+  }
+
   // 魔王を倒したあとの、旅の終わりの場面（閉じたらそのまま旅を続けられる）
   function openEndingModal() {
     const members = game.party.map((m) => {
@@ -1883,8 +2005,7 @@
     openModal('旅の終わり', `
       <div class="ending-title">黄昏の明けた空</div>
       <div class="ending-text">
-        <p>魔王ノクスが倒れると、荒野を覆っていた黄昏が晴れ、久しぶりの朝日が城の窓から差しこんだ。</p>
-        <p>小さな鍛冶炉の残り火を胸に村を出た旅は、いくつもの武器を使い潰し、そのたびに強くなりながら、ここまでたどり着いた。砕けた武器の記憶は、今も一行の腕と心に刻まれている。</p>
+        ${CHARACTER_DEFS[game.leaderId].ending.map((t) => `<p>${esc(t)}</p>`).join('')}
         <p>世界にはまだ、壊したことのない武器と、閃いていない上位の記憶が残っている。旅は、続けようと思えばいつまでも続けられる。</p>
       </div>
       <div class="ending-party">${members}</div>
@@ -2060,9 +2181,9 @@
   const MAP_TILESET = {
     village: 'town', mine_town: 'town', harbor_town: 'town', snow_town: 'snowtown', shrine: 'shrine',
     mine_b1: 'cave', mine_b2: 'cave', sea_cave_1: 'seacave', sea_cave_2: 'seacave',
-    ice_cave_1: 'ice', ice_cave_2: 'ice', castle_1: 'castle', castle_2: 'castle'
+    ice_cave_1: 'ice', ice_cave_2: 'ice', castle_1: 'castle', castle_2: 'castle', vespa: 'town'
   };
-  const ZONE_TILESET = { snow: 'snow', dusk: 'dusk' };
+  const ZONE_TILESET = { snow: 'snow', icefield: 'snow', dusk: 'dusk' };
   const BASE_CHIPS = { '.': 'grass', '=': 'road', ':': 'sand', '~': 'water', T: 'tree', '#': 'mountain' };
   const TILESET_CHIPS = {
     town: { '.': 'town_floor', '#': 'town_wall' },
@@ -2172,8 +2293,10 @@
     if (isHero) {
       // 向きで絵を変える（右向きは左向きの絵を左右反転）
       const f = game.facing || 'down';
-      const name = f === 'up' && hasChip('hero_up') ? 'hero_up' : (f === 'left' || f === 'right') && hasChip('hero_side') ? 'hero_side' : 'hero';
-      const chip = chipHtml(name, name === 'hero_side' && f === 'right' ? 'flip-x' : '');
+      const base = hasChip(game.leaderId) ? game.leaderId : 'hero';
+      const side = f === 'left' || f === 'right';
+      const name = f === 'up' && hasChip(base + '_up') ? base + '_up' : side && hasChip(base + '_side') ? base + '_side' : base;
+      const chip = chipHtml(name, name === base + '_side' && f === 'right' ? 'flip-x' : '');
       entHtml = `<span class="tile-entity hero-ent${chip ? ' has-chip' : ''}">${chip || iconSvg('hero')}</span>`;
     } else if (ent) {
       let eCls = 'ent-npc';
@@ -2423,7 +2546,7 @@
     if (set) return { town: 'meadow', snowtown: 'snow', shrine: 'shrine', cave: 'cave', seacave: 'seacave', ice: 'ice', castle: 'castle' }[set] || 'meadow';
     const sym = battle.sourceSymbol;
     const z = zoneAt(map, sym.x, sym.y);
-    return { forest: 'forest', mountain: 'mountain', coast: 'coast', snow: 'snow', dusk: 'dusk' }[z && z.id] || 'meadow';
+    return { forest: 'forest', mountain: 'mountain', coast: 'coast', shore: 'coast', snow: 'snow', icefield: 'snow', dusk: 'dusk', hills: 'hills' }[z && z.id] || 'meadow';
   }
 
   function renderBattle() {
@@ -2606,9 +2729,10 @@
 
   function openRecruitModal(npc) {
     const cdef = CHARACTER_DEFS[npc.charId];
+    const text = (npc.textBy && npc.textBy[game.leaderId]) || npc.text;
     const html = `
       <div class="card">
-        <p>${esc(npc.text)}</p>
+        <p>${esc(text)}</p>
         <p class="list-btn-sub">${esc(cdef.name)}（${esc(cdef.role)}）｜ 得意: ${esc(cdef.favDesc)}</p>
       </div>
       <div class="card-row">
@@ -3072,6 +3196,8 @@
     $('btn-menu-codex').addEventListener('click', () => openCodexModal());
     $('btn-settings').addEventListener('click', () => openSettingsModal());
     $('modal-close').addEventListener('click', closeModal);
+    // 主人公を選ぶ画面は、選ぶまで閉じない
+    $('pick-dialog').addEventListener('cancel', (e) => e.preventDefault());
     // 開いた直後のタップは、ダイアログの中でも外でも受け付けない（先に捕まえて止める）
     ['pointerdown', 'pointerup', 'click'].forEach((type) => {
       $('modal-dialog').addEventListener(type, (e) => {
@@ -3271,6 +3397,7 @@
     bindEvents();
     renderExplore();
     if (game.battle) restoreBattle(game.battle);
+    if (needsPick) openPickScreen();
     // 読み込みで直した所（前の版の場所の移し替えなど）を、すぐ保存に反映する（戦闘を戻したあとに保存する）
     saveGame();
     registerServiceWorker();
