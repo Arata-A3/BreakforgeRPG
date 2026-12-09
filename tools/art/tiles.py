@@ -1407,10 +1407,78 @@ def hero_side():
     return p
 
 
+# ---------- 仲間の顔（32x32 の大写し。仲間の欄と戦闘の画面に出す） ----------
+def portrait(pal, style):
+    p = Pic()
+    s1, s2 = SKIN
+    h = pal['hair']
+    h2 = pal.get('hair2', darken(h, 0.25))
+    eye = pal.get('eye', (60, 44, 90))
+    cloth = pal['cloth']
+    if style in ('long', 'hood'):                         # 後ろ髪・フード
+        p.rect(3, 10, 26, 22, h if style == 'long' else h)
+        p.rect(19, 10, 10, 22, h2)
+    if style == 'braids':
+        for x in (2, 27):
+            for y in range(14, 32):
+                p.rect(x, y, 3, 1, h if (y // 2) % 2 else h2)
+    p.rect(6, 28, 20, 4, cloth)                           # 肩
+    p.rect(18, 28, 8, 4, darken(cloth, 0.2))
+    p.rect(13, 26, 6, 3, s2)                              # 首
+    for y in range(8, 28):                                # 顔
+        for x in range(5, 27):
+            if ((x + 0.5 - 16) / 10.5) ** 2 + ((y + 0.5 - 17) / 10.5) ** 2 <= 1:
+                p.px(x, y, s1 if x < 22 else s2)
+    for ex in (8, 19):                                    # 目（4x5）
+        p.hline(ex - (1 if ex == 8 else 0), 15, 5, darken(eye, 0.6))
+        p.rect(ex, 16, 4, 4, eye)
+        p.rect(ex, 19, 4, 1, darken(eye, 0.35))
+        p.rect(ex, 16, 2, 1, (255, 255, 255))
+        p.px(ex, 17, (255, 255, 255))
+        p.px(ex + 2, 18, lighten(eye, 0.45))
+    p.rect(6, 21, 3, 1, (255, 150, 164))                  # 頬
+    p.rect(23, 21, 3, 1, (255, 150, 164))
+    p.rect(15, 23, 3, 1, (206, 100, 108))                 # 口
+    if style == 'hood':
+        for y in range(0, 15):
+            for x in range(2, 30):
+                if ((x + 0.5 - 16) / 14) ** 2 + ((y + 0.5 - 13) / 12) ** 2 <= 1:
+                    p.px(x, y, h if x < 20 else h2)
+        p.hline(6, 13, 20, darken(h, 0.45))
+        for x in (8, 12, 17, 22):
+            p.px(x, 14, darken(h, 0.45))
+    else:
+        for y in range(0, 14):                            # 髪の上
+            for x in range(2, 30):
+                if ((x + 0.5 - 16) / 13) ** 2 + ((y + 0.5 - 12) / 11) ** 2 <= 1:
+                    p.px(x, y, h if x < 20 else h2)
+        for x, d in ((5, 3), (6, 2), (8, 3), (10, 1), (12, 2), (14, 3), (16, 1), (18, 2), (20, 3), (22, 1), (24, 2), (26, 3)):
+            for y in range(13, 13 + d):
+                p.px(x, y, h if x < 20 else h2)
+        p.rect(3, 12, 3, 10, h)                           # もみあげ
+        p.rect(26, 12, 3, 10, h2)
+        for x, y in ((8, 4), (9, 4), (10, 3), (11, 3), (12, 3), (7, 5), (8, 5)):   # つや
+            p.px(x, y, lighten(h, 0.4))
+    if style == 'braids':
+        p.rect(7, 0, 18, 4, (72, 140, 86))                # 緑の帽子
+        p.rect(3, 3, 26, 2, (54, 112, 68))
+        p.hline(8, 0, 9, (110, 180, 120))
+    p.outline(INK)
+    return p
+
+
+PORTRAITS = {
+    'face_hero': lambda: portrait({'hair': (186, 40, 64), 'cloth': (72, 150, 110), 'eye': (70, 120, 90)}, 'short'),
+    'face_gard': lambda: portrait({'hair': (238, 122, 52), 'cloth': (66, 134, 82), 'eye': (90, 70, 40)}, 'braids'),
+    'face_lila': lambda: portrait({'hair': (234, 236, 244), 'hair2': (184, 190, 206), 'cloth': (240, 242, 234), 'eye': (80, 140, 120)}, 'long'),
+    'face_seth': lambda: portrait({'hair': (54, 48, 70), 'hair2': (34, 30, 48), 'cloth': (58, 54, 76), 'eye': (120, 70, 130)}, 'hood'),
+}
+
+
 def draw_all():
     """名前 → 32x32 の RGBA 画像"""
     out = {}
-    for name, fn in {**TILES, **overlays(), **PEOPLE, 'hero_up': hero_back, 'hero_side': hero_side, **MARKS32, **enemy_pics()}.items():
+    for name, fn in {**TILES, **overlays(), **PEOPLE, 'hero_up': hero_back, 'hero_side': hero_side, **PORTRAITS, **MARKS32, **enemy_pics()}.items():
         im = fn().im
         assert im.size == (N, N), name
         out[name] = im
@@ -1426,7 +1494,7 @@ def preview(path):
     sheet = Image.new('RGBA', (cols * 34 * s, rows * 34 * s), (24, 32, 40, 255))
     for i, n in enumerate(names):
         im = pics[n]
-        if n in PEOPLE or n in MARKS32 or n.startswith(('shore', 'fringe', 'shadow', 'wallface', 'e_', 'hero')):
+        if n in PEOPLE or n in MARKS32 or n.startswith(('shore', 'fringe', 'shadow', 'wallface', 'e_', 'hero', 'face_')):
             bg = Image.new('RGBA', im.size, (104, 170, 84, 255) if not n.startswith('shore') else (62, 128, 196, 255))
             if n.startswith('fringe'):
                 bg = Image.new('RGBA', im.size, (214, 180, 126, 255))
