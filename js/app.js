@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '0.32';
+  const APP_VERSION = '0.33';
   const SAVE_VERSION = 2;
 
   const {
@@ -1995,7 +1995,12 @@
     return dur / maxDur <= 1 / 3 ? 'dur-low' : '';
   }
 
-  function renderPartyStrip(container, activeMemberId = null) {
+  // 仲間の顔（32x32 のドット絵）。絵が無ければ空の文字列
+  function faceHtml(id, cls = 'face') {
+    return chipHtml(`face_${id}`, cls);
+  }
+
+  function renderPartyStrip(container, activeMemberId = null, withFace = false) {
     let html = '';
     for (let i = 0; i < 4; i++) {
       const m = game.party[i];
@@ -2017,8 +2022,10 @@
         ? `<span class="dur-gauge ${lastHit ? 'last-hit' : durLevel(st.wInst.dur, st.wDef.maxDur)}" style="--segs:${st.wDef.maxDur}" role="meter" aria-label="耐久" aria-valuemin="0" aria-valuemax="${st.wDef.maxDur}" aria-valuenow="${st.wInst.dur}"><span class="dur-fill" style="width:${(st.wInst.dur / st.wDef.maxDur) * 100}%"></span></span>`
         : '<span class="dur-gauge none"></span>';
 
+      const face = withFace ? faceHtml(m.id, 'face member-face') : '';
       html += `
-        <div class="${cls}">
+        <div class="${cls}${face ? ' has-face' : ''}">
+          ${face}
           <div class="member-top">
             <span class="member-name">${esc(cdef.name)}</span>
             <span class="member-lv">Lv.${m.lv}</span>
@@ -2445,7 +2452,7 @@
       `;
     }).join('');
 
-    renderPartyStrip($('battle-party'), battle.activeActor ? battle.activeActor.id : null);
+    renderPartyStrip($('battle-party'), battle.activeActor ? battle.activeActor.id : null, true);
 
     const logEl = $('battle-log');
     logEl.innerHTML = battle.logs.slice(-8).map((l) => `<p class="log-line ${l.cls || ''}">${esc(l.text)}</p>`).join('');
@@ -2761,7 +2768,7 @@
 
   function openPartyModal(selectedId = game.party[0].id) {
     const tabs = game.party.map((m) =>
-      `<button type="button" class="tab-btn ${m.id === selectedId ? 'active' : ''}" data-ptab="${m.id}">${esc(CHARACTER_DEFS[m.id].name)}</button>`
+      `<button type="button" class="tab-btn ${m.id === selectedId ? 'active' : ''}" data-ptab="${m.id}">${faceHtml(m.id, 'face tab-face')}${esc(CHARACTER_DEFS[m.id].name)}</button>`
     ).join('');
     const m = game.party.find((p) => p.id === selectedId) || game.party[0];
     const cdef = CHARACTER_DEFS[m.id];
@@ -2807,11 +2814,16 @@
     const html = `
       <div class="tab-row sticky-tabs">${tabs}</div>
       <div class="card">
-        <div class="card-row">
-          <strong>${esc(cdef.name)} <span class="pill">${esc(cdef.role)}</span></strong>
-          <span class="lv-big">Lv.${m.lv}</span>
+        <div class="status-head">
+          ${faceHtml(m.id, 'face status-face')}
+          <div class="status-head-text">
+            <div class="card-row">
+              <strong>${esc(cdef.name)} <span class="pill">${esc(cdef.role)}</span></strong>
+              <span class="lv-big">Lv.${m.lv}</span>
+            </div>
+            <div class="list-btn-sub">${esc(cdef.joinText)}</div>
+          </div>
         </div>
-        <div class="list-btn-sub">${esc(cdef.joinText)}</div>
         <div class="gauge-row exp-row"><span class="exp-label">EXP</span><span class="hp-bar exp-bar"><span class="hp-fill exp-fill" style="width:${expPct}%"></span></span><span class="exp-num">あと ${Math.max(0, need - m.exp)}</span></div>
         <div class="gauge-row member-hp ${hpLevel(m.hp, st.maxHp)}"><span class="hp-label">HP</span><span class="hp-bar"><span class="hp-fill" style="width:${hpPct(m.hp, st.maxHp)}%"></span></span><span class="stat-hp">${m.hp}<small>/${st.maxHp}</small></span></div>
         <div class="gauge-row member-mp"><span class="mp-label">MP</span><span class="hp-bar mp-bar"><span class="hp-fill mp-fill" style="width:${hpPct(m.mp, st.maxMp)}%"></span></span><span class="stat-mp">${m.mp}<small>/${st.maxMp}</small></span></div>

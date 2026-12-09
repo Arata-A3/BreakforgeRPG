@@ -1587,3 +1587,17 @@ button.area-objective:hover span:last-child, button.area-objective:focus-visible
 .res-list { margin: 0; padding-left: 1.2em; font-size: 13px; display: grid; gap: 3px; }
 .res-text { margin: 0; font-size: 14px; line-height: 1.7; }
 .res-ok { align-self: center; min-width: 9em; }
+
+/* 仲間の顔（32x32 のドット絵）。戦闘の仲間の欄と、仲間の画面に出す */
+.face { flex-shrink: 0; border-radius: 6px; background-color: rgba(255, 255, 255, 0.06); box-shadow: inset 0 0 0 1px var(--line); }
+.member-card.has-face { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 7px; align-content: center; }
+.member-card.has-face > :not(.member-face) { grid-column: 2; }
+.member-face { grid-column: 1; grid-row: 1 / span 5; align-self: center; width: 44px; height: 44px; }
+.member-card.dead .member-face { filter: grayscale(1) brightness(0.7); }
+@media (max-height: 700px) and (orientation: portrait), (max-height: 520px) and (orientation: landscape) {
+  .member-face { width: 36px; height: 36px; }
+}
+.status-head { display: flex; align-items: center; gap: 10px; }
+.status-head-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.status-face { width: 64px; height: 64px; }
+.tab-face { width: 20px; height: 20px; margin-right: 4px; vertical-align: -5px; box-shadow: none; background-color: transparent; }
