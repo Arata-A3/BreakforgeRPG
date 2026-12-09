@@ -983,6 +983,15 @@ button:disabled {
   .area-bar { padding: 3px 10px; }
   .area-main { flex-direction: row; align-items: center; gap: 12px; }
   .area-side { flex-direction: row; align-items: center; gap: 8px; }
+  /* 名前と目的は折り返さず1行に（4人そろっても移動ボタンが画面に収まるように） */
+  .area-main { min-width: 0; }
+  .area-title-wrap { flex-shrink: 0; max-width: 45%; }
+  #ui-area-name, .area-objective { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+}
+/* とても背の低い横向き（667x375 など）: 行と行のすき間も詰める */
+@media (max-height: 400px) and (orientation: landscape) {
+  #explore-view:not([hidden]) { row-gap: 3px; }
+  #explore-log { min-height: 25px; }
 }
 
 /* =====================================================================
@@ -1242,7 +1251,8 @@ button:disabled {
 @media (min-width: 900px) and (min-height: 560px) {
   #battle-view.sub-open .battle-log { max-height: none; }
   #battle-view.sub-open .battle-commands { display: block; }
-  #battle-view.sub-open .sub-panel { max-height: min(320px, 42dvh); }
+  /* 舞台（高さ clamp(260px, 46vh, 380px)）の下の残りに収める（見出し・下の余白で約 96px） */
+  #battle-view.sub-open .sub-panel { max-height: min(320px, calc(100dvh - 96px - clamp(260px, 46vh, 380px))); }
 }
 
 /* タブで中身を切り替えるダイアログ（図鑑・仲間・バッグ）: 高さを固定して、切り替えても大きさが変わらないようにする。

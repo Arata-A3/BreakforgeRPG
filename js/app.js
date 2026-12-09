@@ -1,8 +1,8 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '0.33';
-  const SAVE_VERSION = 2;
+  const APP_VERSION = '0.34';
+  const SAVE_VERSION = 3;
 
   const {
     RULES, OBJECTIVES, QUESTS, KIND_LABELS, WEAPONS, ITEMS, SKILLS, COMBOS, CHARACTER_DEFS,
@@ -138,6 +138,9 @@
     if (!Array.isArray(game.bag.weapons)) game.bag.weapons = [];
     if (!game.bag.items || typeof game.bag.items !== 'object') game.bag.items = {};
     if (!Number.isFinite(game.bag.nextUid)) game.bag.nextUid = 10;
+    game.bag.weapons = game.bag.weapons.filter((w) => w && WEAPONS[w.defId]);
+    // v0.34 で武器の耐久を2倍にした。前の版のセーブは、残りの耐久も2倍にする
+    if ((Number(game.saveVersion) || 0) < 3) game.bag.weapons.forEach((w) => { w.dur = Math.min(WEAPONS[w.defId].maxDur, (Number(w.dur) || 1) * 2); });
     if (!game.flags) game.flags = def.flags;
     if (!game.flags.chests) game.flags.chests = {};
     if (!game.flags.recruited) game.flags.recruited = { hero: true };
