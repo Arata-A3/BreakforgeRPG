@@ -10,6 +10,7 @@ art.py build がこれを呼び、画像生成AIの絵より優先して img/spr
 単体で動かすと、全部の絵を並べた確かめ用の画像を書き出す:
   python tools/art/tiles.py 画像.png
 """
+import math
 import sys
 from PIL import Image
 
@@ -747,27 +748,51 @@ def chest32():
     return p
 
 
+def flame_tongue(cx, top, bot, w, lean=0.0):
+    """しずく形の炎の舌。(x, y) -> 中に入るか"""
+    def f(x, y):
+        if y < top or y > bot:
+            return False
+        t = (y - top) / (bot - top)                       # 0 が先、1 が根元
+        half = w * math.sin(min(1, t * 1.15) * math.pi / 2) ** 1.4 * (1 - max(0, t - 0.8) * 1.5)
+        return abs(x + 0.5 - (cx + lean * (1 - t) ** 2)) <= half
+    return f
+
+
 def campfire32():
+    """少し上から見下ろした石のかまど。輪の中で薪が燃えている"""
     p = P32()
-    ell(p, 16, 22, 14, 8, (255, 160, 60), 0.18)          # ほのかな光
-    for cx in (6, 10, 16, 22, 26):                        # 石の輪
-        ball(p, cx, 26 - (2 if cx in (10, 22) else 0) - (3 if cx == 16 else 0) + 3, 2.6, (128, 120, 120), (172, 166, 164), (86, 80, 84))
-    for i in range(13):                                    # 交差した薪
-        p.rect(8 + i, 24 - i // 3, 2, 2, (128, 80, 46))
-        p.rect(22 - i, 24 - i // 3, 2, 2, (150, 96, 54))
-    flames = [((232, 80, 40), [(16, 4), (11, 12), (9, 20), (23, 20), (21, 12)]),
-              ((255, 146, 48), [(16, 8), (13, 14), (12, 20), (20, 20), (19, 14)]),
-              ((255, 222, 104), [(16, 12), (14, 17), (14, 21), (18, 21), (18, 17)])]
-    for col, pts in flames:
-        top = pts[0][1]
-        for y in range(top, 22):
-            t = (y - top) / max(1, 21 - top)
-            half = int(1 + t ** 0.7 * ((pts[2][0] - pts[3][0]) * -0.5))
-            p.hline(16 - half, y, half * 2, col)
-    p.px(16, 15, (255, 250, 220))
-    p.px(16, 16, (255, 250, 220))
-    for x, y in ((10, 6), (22, 8), (19, 3)):
+    stone = ((128, 120, 120), (178, 172, 170), (84, 78, 84))
+    ell(p, 16, 20, 15, 11, (255, 170, 70), 0.22)          # ほのかな光
+    ring = [(16 + 11.5 * math.cos(a), 21 + 6.5 * math.sin(a))
+            for a in (math.pi * 2 * i / 9 + 0.17 for i in range(9))]
+    for x, y in sorted(ring, key=lambda q: q[1]):         # 奥の石
+        if y < 21:
+            ball(p, x, y, 2.6, *stone)
+    ell(p, 16, 21, 9.5, 5, (62, 46, 48))                    # 灰の穴
+    ell(p, 16, 22, 6, 3, (150, 60, 36))                   # おき火
+    for x, y in ((12, 22), (19, 21), (15, 23)):
+        p.px(x, y, (255, 150, 60))
+    for i in range(12):                                   # 交差した薪
+        p.rect(9 + i, 18 + i // 3, 2, 2, (122, 76, 44))
+        p.rect(21 - i, 18 + i // 3, 2, 2, (148, 94, 54))
+    p.rect(9, 18, 2, 2, (232, 196, 140))
+    p.rect(21, 18, 2, 2, (232, 196, 140))
+
+    def fill(fs, col):
+        for y in range(N):
+            for x in range(N):
+                if any(f(x, y) for f in fs):
+                    p.px(x, y, col)
+    fill([flame_tongue(16, 5, 22, 4), flame_tongue(13, 10, 22, 2.4, -1), flame_tongue(19, 8, 22, 2.4, 0.5)], (214, 64, 38))
+    fill([flame_tongue(16, 9, 22, 2.8), flame_tongue(14, 14, 22, 1.5), flame_tongue(18, 12, 22, 1.5)], (255, 140, 44))
+    fill([flame_tongue(16, 14, 22, 1.7)], (255, 214, 96))
+    p.px(16, 18, (255, 250, 220))
+    for x, y in ((10, 6), (22, 4)):                       # 火の粉
         p.px(x, y, (255, 200, 90))
+    for x, y in sorted(ring, key=lambda q: q[1]):         # 手前の石（炎の根元を隠す）
+        if y >= 21:
+            ball(p, x, y, 2.6, *stone)
     p.outline(INK)
     return p
 
