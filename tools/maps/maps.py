@@ -37,7 +37,18 @@ LAYOUTS = {
         'T~~...=...TT',
         'TTT...=..TTT',
         'TTTTTTPTTTTT',
-    ], {'P': ['world'], 'I': ['inn_elder'], 'S': ['shop_smith'], 'N': ['village_chief'], 'R': ['join_gard'], 'C': ['v_chest_1']}),
+    ], {'P': ['world'], 'I': ['inn_elder'], 'S': ['shop_smith'], 'N': ['village_chief'], 'R': ['join_aira'], 'C': ['v_chest_1']}),
+    'vespa': ([
+        'TTTTT##TTTTT',
+        'TT#I..~..S#T',
+        'T#....~~...T',
+        'T#.N......NT',
+        'TT...R..C.TT',
+        'T~~.......TT',
+        'T~~...=...#T',
+        'TTT...=..TTT',
+        'TTTTTTPTTTTT',
+    ], {'P': ['world'], 'I': ['vespa_inn'], 'S': ['vespa_shop'], 'N': ['vespa_elder', 'vespa_watch'], 'R': ['join_luciel'], 'C': ['vs_chest_1']}),
     'mine_town': ([
         'TT###TT###TT',
         'T#I..#..S.#T',
@@ -56,21 +67,21 @@ LAYOUTS = {
         'T#I..S..N.#T',
         'T#........#T',
         'TT.N....C.TT',
-        'T#........#T',
+        'T#R.......#T',
         'TT##..=..##T',
         'TTTT##P##TTT',
-    ], {'P': ['world'], 'I': ['sail_inn'], 'S': ['sail_shop'], 'N': ['sail_harbormaster', 'sail_fisher'], 'C': ['hs_chest_1']}),
+    ], {'P': ['world'], 'I': ['sail_inn'], 'S': ['sail_shop'], 'N': ['sail_harbormaster', 'sail_fisher'], 'R': ['join_rosetta'], 'C': ['hs_chest_1']}),
     'snow_town': ([
         'TTTT###TTTTT',
         'TT#..I..#.TT',
         'T#S.......TT',
         'T#....~~..N#',
         'TT.N..~~...T',
-        'T#.......C#T',
+        'T#.R.....C#T',
         'TT#..=...#TT',
         'TTT#.=..#TTT',
         'TTTTTP#TTTTT',
-    ], {'P': ['world'], 'I': ['frost_inn'], 'S': ['frost_shop'], 'N': ['frost_hunter', 'frost_elder'], 'C': ['fs_chest_1']}),
+    ], {'P': ['world'], 'I': ['frost_inn'], 'S': ['frost_shop'], 'N': ['frost_hunter', 'frost_elder'], 'R': ['join_serena'], 'C': ['fs_chest_1']}),
     'shrine': ([
         'TTT#########TTT',
         'TT##...B...##TT',
@@ -80,12 +91,12 @@ LAYOUTS = {
         'TT#.#=#.#=#.#TT',
         'T~~..==K==..~~T',
         'T~~#...=...#~~T',
-        'TT#..#.=.#.R#TT',
+        'TT#..#.=.#..#TT',
         'T#F....=....C#T',
         'TT##...=...##TT',
         'TTT##..=..##TTT',
         'TTTTT##P##TTTTT',
-    ], {'P': ['world'], 'B': ['s_boss'], 'C': ['s_chest_1', 's_chest_2', 's_chest_3'], 'K': ['s_e1'], 'R': ['join_seth'], 'F': ['s_camp_1']}),
+    ], {'P': ['world'], 'B': ['s_boss'], 'C': ['s_chest_1', 's_chest_2', 's_chest_3'], 'K': ['s_e1'], 'F': ['s_camp_1']}),
     'mine_b1': ([
         '###############',
         '###...####..C##',
@@ -213,27 +224,39 @@ LAYOUTS = {
 }
 
 # ---------- 地上の人・宝箱・焚き火・魔物 ----------
-# 出口（portals）と門（gates）は world.py の POI / GATES から決まる
+# 出口（portals）は world.py の POI から決まる。
+# ここにはおおよその位置を書く。実際の位置は、その地方の中で近くの「歩けて、道でなく、ほかの物と重ならない」マスに寄せる
+# （魔物は zone の地方、ほかは書いた位置の地方）
 WORLD_PLACES = {
-    # 人
-    'join_lila': (25, 21), 'forest_peddler': (32, 18), 'dusk_smith': (49, 17), 'dusk_pilgrim': (46, 17),
-    # 宝箱
-    'm_chest_1': (16, 27), 'm_chest_2': (2, 17), 'm_chest_3': (14, 15),
-    'f_chest_1': (23, 27), 'f_chest_2': (36, 27), 'f_chest_3': (25, 16),
-    'mtn_chest_1': (38, 1), 'mtn_chest_2': (22, 12),
-    'cst_chest_1': (2, 13), 'cst_chest_2': (17, 13),
-    'sn_chest_1': (58, 8), 'sn_chest_2': (42, 4),
-    'dk_chest_1': (58, 24), 'dk_chest_2': (56, 27),
-    # 焚き火
-    'm_camp_1': (8, 22), 'f_camp_1': (26, 25), 'mtn_camp_1': (28, 9), 'cst_camp_1': (5, 7),
-    'sn_camp_1': (46, 10), 'dk_camp_1': (49, 16),
-    # 魔物
-    'm_e1': (4, 19), 'm_e2': (14, 24), 'm_e3': (16, 17), 'm_e4': (3, 27),
-    'f_e1': (21, 18), 'f_e2': (30, 25), 'f_e3': (25, 26), 'f_e4': (30, 22),
-    'mt_e1': (24, 3), 'mt_e2': (34, 8), 'mt_e3': (32, 2),
-    'c_e1': (4, 9), 'c_e2': (14, 6), 'c_e3': (15, 11),
-    'sn_e1': (50, 11), 'sn_e2': (56, 9), 'sn_e3': (45, 2), 'sn_e4': (53, 13),
-    'dk_e1': (45, 19), 'dk_e2': (56, 22), 'dk_e3': (52, 27), 'dk_e4': (41, 17),
+    # 南西 エルダ草原
+    'm_e1': (4, 31), 'm_e2': (15, 37), 'm_e3': (17, 30), 'm_e4': (3, 39),
+    'm_chest_1': (16, 40), 'm_chest_2': (2, 30), 'm_chest_3': (18, 38), 'm_camp_1': (9, 35),
+    # 南 霧の深森
+    'f_e1': (22, 31), 'f_e2': (35, 35), 'f_e3': (25, 39), 'f_e4': (36, 30),
+    'f_chest_1': (23, 38), 'f_chest_2': (37, 39), 'f_chest_3': (34, 29), 'f_camp_1': (29, 35),
+    'forest_peddler': (32, 35),
+    # 南東 夜霧の丘
+    'hl_e1': (45, 37), 'hl_e2': (56, 31), 'hl_e3': (57, 38),
+    'hl_chest_1': (42, 39), 'hl_chest_2': (58, 30), 'hl_camp_1': (48, 33),
+    # 北西 潮風の海岸
+    'cc_e1': (5, 10), 'cc_e2': (15, 4), 'cc_e3': (16, 11),
+    'cc_chest_1': (2, 12), 'cc_chest_2': (17, 2), 'cc_camp_1': (6, 7),
+    # 北 ガルナ山道
+    'mt_e1': (24, 3), 'mt_e2': (34, 10), 'mt_e3': (38, 2),
+    'mtn_chest_1': (38, 4), 'mtn_chest_2': (23, 11), 'mtn_camp_1': (28, 9),
+    # 北東 白霜の雪原
+    'sf_e1': (55, 9), 'sf_e2': (43, 11), 'sf_e3': (57, 3),
+    'sf_chest_1': (58, 12), 'sf_chest_2': (42, 3), 'sf_camp_1': (48, 7),
+    # 西 潮騒の磯
+    'c_e1': (3, 17), 'c_e2': (14, 22), 'c_e3': (15, 16),
+    'cst_chest_1': (2, 26), 'cst_chest_2': (17, 26), 'cst_camp_1': (6, 19),
+    # 東 凍てつく氷原
+    'sn_e1': (50, 19), 'sn_e2': (56, 25), 'sn_e3': (57, 16), 'sn_e4': (43, 22),
+    'sn_chest_1': (58, 26), 'sn_chest_2': (42, 16), 'sn_camp_1': (49, 22),
+    # 真ん中 黄昏の荒野
+    'dk_e1': (24, 16), 'dk_e2': (36, 17), 'dk_e3': (26, 25), 'dk_e4': (35, 26),
+    'dk_chest_1': (22, 26), 'dk_chest_2': (38, 15), 'dk_camp_1': (32, 23),
+    'dusk_smith': (28, 19), 'dusk_pilgrim': (33, 19),
 }
 
 
@@ -252,7 +275,7 @@ def dump(s, a, b, maps):
 
 
 def ent_lists(m):
-    return {'npcs': m['npcs'], 'chests': m['chests'], 'camps': m['camps'], 'enemies': m['enemies'], 'gates': m.get('gates', [])}
+    return {'npcs': m['npcs'], 'chests': m['chests'], 'camps': m['camps'], 'enemies': m['enemies']}
 
 
 def find_by_id(m, eid):
@@ -325,17 +348,32 @@ def apply_world(maps, errors):
             errors.append(f'world: {p["toMap"]} の入口が world.py の POI に無い')
             continue
         p['x'], p['y'] = worldgen.POI[p['toMap']]
-    for gt in m['gates']:
-        gt['x'], gt['y'] = worldgen.GATES[gt['id']]
+    codes = {z['id']: z['code'] for z in m['zones']}
+    # 入口とその隣は空けておく
+    taken = set()
+    for p in m['portals']:
+        for dx, dy in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)):
+            taken.add((p['x'] + dx, p['y'] + dy))
     for kind, lst in ent_lists(m).items():
-        if kind == 'gates':
-            continue
         for e in lst:
             if e['id'] not in WORLD_PLACES:
                 errors.append(f'world: {e["id"]} の位置が WORLD_PLACES に無い')
                 continue
-            e['x'], e['y'] = WORLD_PLACES[e['id']]
-    codes = {z['id']: z['code'] for z in m['zones']}
+            ax, ay = WORLD_PLACES[e['id']]
+            want = codes[e['zone']] if e.get('zone') else zone[min(ay, worldgen.H - 1)][min(ax, worldgen.W - 1)]
+            best = None
+            for y in range(worldgen.H):
+                for x in range(worldgen.W):
+                    if zone[y][x] != want or g[y][x] not in '.:' or (x, y) in taken:
+                        continue
+                    d = abs(x - ax) + abs(y - ay)
+                    if best is None or d < best[0]:
+                        best = (d, x, y)
+            if best is None or best[0] > 8:
+                errors.append(f'world: {e["id"]} の近くに置けるマスが無い')
+                continue
+            e['x'], e['y'] = best[1], best[2]
+            taken.add((e['x'], e['y']))
     for e in m['enemies']:
         if e.get('zone') and zone[e['y']][e['x']] != codes[e['zone']]:
             errors.append(f'world: {e["id"]} ({e["x"]},{e["y"]}) が地方 {e["zone"]} の外（{zone[e["y"]][e["x"]]}）')
@@ -416,7 +454,7 @@ def check(maps, errors):
         for n in m['npcs']:
             if rows[n['y']][n['x']] == '=':
                 errors.append(f'{mid}: {n["id"]} ({n["x"]},{n["y"]}) が道の上にいる')
-        # 入口から、門をすべて開けた状態で、全部に行けるか（人のマスは通れない）
+        # 入口から全部に行けるか（人のマスは通れない）
         npc_cells = {(n['x'], n['y']) for n in m['npcs']}
         start = (m['entry']['x'], m['entry']['y'])
         if mid == 'world':

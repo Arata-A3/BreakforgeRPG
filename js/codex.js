@@ -313,7 +313,8 @@
     Object.values(MAPS).forEach((m) => m.portals.forEach((p) => {
       if (p.toMap !== place.id) return;
       if (place.zone && !inZone(MAPS[place.id], place.zone, p.toX, p.toY)) return;
-      out.push(`${esc(placeName(m, p.x, p.y))}から`);
+      const locked = p.requiresBosses ? `（${p.requiresBosses.map((id) => esc(enemyName(bossEnemyOf(id)))).join('・')}をすべて倒すと開く）` : '';
+      out.push(`${esc(placeName(m, p.x, p.y))}から${locked}`);
     }));
     (place.gates || []).forEach((gt) => out.push(`「${esc(gt.label)}」を通って（${esc(enemyName(bossEnemyOf(gt.requiresBoss)))}を倒すと開く）`));
     if (place.zone && out.length === 0) out.push('地上でつながっている');
@@ -353,7 +354,7 @@
             : `${c.amount} G`;
         return `${esc(what)} ${game.flags.chests[c.id] ? '<span class="pill">開けた</span>' : '<span class="pill accent">まだ</span>'}`;
       });
-      const exits = [...map.portals.map((p) => `${esc(p.label)}${p.requiresBoss && !game.flags.bosses[p.requiresBoss] ? '（まだ開かない）' : ''}`),
+      const exits = [...map.portals.map((p) => `${esc(p.label)}${(p.requiresBoss && !game.flags.bosses[p.requiresBoss]) || (p.requiresBosses && p.requiresBosses.some((id) => !game.flags.bosses[id])) ? '（まだ開かない）' : ''}`),
         ...(map.gates || []).map((gt) => `${esc(gt.label)}${game.flags.bosses[gt.requiresBoss] ? '（開いた）' : '（まだ開かない）'}`)];
       const notes = [];
       if (map.safe) notes.push('魔物は出ない');
