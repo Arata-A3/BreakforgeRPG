@@ -721,7 +721,7 @@
       ]
     }
   };
-  // 前の版の仲間の id → 今の id（v0.35 で4人を入れ替えた）
+  // 前の版の仲間の id → 今の id（v0.36 で4人を入れ替えた）
   const OLD_CHAR_IDS = { gard: 'rosetta', lila: 'serena', seth: 'luciel' };
 
   const ENEMIES = {
