@@ -229,7 +229,7 @@ async function runE2E() {
     const runtimeErrors = cdp.events.filter((e) => e.method === 'Runtime.exceptionThrown');
     assert.equal(runtimeErrors.length, 0, 'Runtime exceptions occurred: ' + JSON.stringify(runtimeErrors));
 
-    // 1. はじめて開くと主人公を選ぶ画面が出る。セレナを選ぶと北東の雪の村から始まる
+    // 1. はじめて開くと主人公を選ぶ画面が出る。コパミを選ぶと北東の雪の村から始まる
     const pickRes = await cdp.eval(`
       const q = (s) => document.querySelector(s);
       const dlg = q('#pick-dialog');
@@ -265,11 +265,11 @@ async function runE2E() {
     assert.equal(pickRes.open, true, 'Picker should open on a new game');
     assert.deepEqual(pickRes.cards, ['hero', 'luciel', 'rosetta', 'serena']);
     assert.equal(pickRes.stillOpen, true, 'Picker must not close before choosing');
-    assert.equal(pickRes.startLabel, 'セレナ で旅を始める');
+    assert.equal(pickRes.startLabel, 'コパミ で旅を始める');
     assert.equal(pickRes.overflow, false, 'Picker overflows on 390x844');
     assert.equal(pickRes.pickClosed, true);
     assert.equal(pickRes.openingTitle, '旅のはじまり');
-    assert.ok(pickRes.openingText.includes('セレナ'), 'Opening text should be the chosen one: ' + pickRes.openingText);
+    assert.ok(pickRes.openingText.includes('コパミ'), 'Opening text should be the chosen one: ' + pickRes.openingText);
     assert.equal(pickRes.title, 'BreakforgeRPG');
     assert.equal(pickRes.h1, 'BreakforgeRPG');
     assert.equal(pickRes.ver, 'v' + VERSION);
@@ -311,7 +311,7 @@ async function runE2E() {
     assert.equal(snowRes.area, '白霜の雪原');
     console.log('[PASS] Portal transition to the snowfield');
 
-    // 4. 港町のロゼッタに話しかけると、主人公ごとの言葉で仲間になる
+    // 4. 港町のサイハに話しかけると、主人公ごとの言葉で仲間になる
     await loadSave(cdp, { leaderId: 'serena', pos: { mapId: 'harbor_town', x: 4, y: 6 },
       party: [{ id: 'serena', lv: 1, exp: 0, hp: 30, mp: 24, weaponUid: null }], flags: { chests: {}, recruited: { serena: true }, bosses: {} } });
     const recruitRes = await cdp.eval(`
@@ -327,7 +327,7 @@ async function runE2E() {
         partyCount: document.querySelectorAll('#explore-party .member-card:not(.empty)').length
       };
     `);
-    assert.equal(recruitRes.title, '海賊ロゼッタ');
+    assert.equal(recruitRes.title, '海賊サイハ');
     assert.equal(recruitRes.text.includes(GD.MAPS.harbor_town.npcs.find((n) => n.id === 'join_rosetta').textBy.serena.slice(0, 10)), true, 'Recruit text should depend on the leader');
     assert.equal(recruitRes.partyCount, 2);
     console.log('[PASS] Map movement & companion recruitment (leader-specific lines)');
@@ -436,7 +436,7 @@ async function runE2E() {
     `);
     assert.equal(resumeTest.inBattle, true, 'Saved battle was not resumed');
     assert.equal(resumeTest.resumed, true, 'Resume log missing');
-    assert.ok(resumeTest.banner1.includes('セレナ'), 'Resumed turn should be Serena: ' + resumeTest.banner1);
+    assert.ok(resumeTest.banner1.includes('コパミ'), 'Resumed turn should be Serena: ' + resumeTest.banner1);
     assert.equal(resumeTest.fleeBlocked, true, 'Flee from strong enemy should be blocked');
     assert.equal(resumeTest.sameTurn, true, 'Blocked flee should not consume the turn');
     assert.equal(resumeTest.healDeadDisabled, true, 'Heal should not target a fallen ally');
@@ -561,7 +561,7 @@ async function runE2E() {
     assert.ok(codexTest.items.includes('薬草の水薬') && codexTest.items.includes('40 G'), 'Item shop price missing');
     assert.ok(codexTest.places.includes('鍛冶武器屋') && codexTest.places.includes('鉱夫の町 ガルナ'), 'Places tab missing info');
     assert.ok(codexTest.places.includes('をすべて倒すと開く'), 'Locked route hint missing');
-    assert.ok(codexTest.party.includes('アイラ') && codexTest.party.includes('港町 セイラで仲間になる'), 'Party tab missing info');
+    assert.ok(codexTest.party.includes('メグ') && codexTest.party.includes('港町 セイラで仲間になる'), 'Party tab missing info');
     assert.ok(codexTest.rules.includes('砕撃') && codexTest.rules.includes('65%'), 'Rules tab missing info');
     assert.ok(codexTest.skills.includes('疾風斬り') === false && codexTest.skills.includes('鉄の長剣') === false, 'Unknown skill / unseen weapon should be hidden');
     assert.ok(codexTest.combos.includes('進み具合'), 'Combo progress missing');
@@ -689,7 +689,7 @@ async function runE2E() {
       const card = [...document.querySelectorAll('#modal-body .wep-card')].find(c => c.textContent.includes('錆びた旅剣'));
       const row = (id) => card.querySelector('[data-eq-char="' + id + '"]').textContent.replace(/\\s+/g, ' ');
       const heroRow = row('hero'), gardRow = row('rosetta');
-      // 鉄の長剣の行を押すと、ロゼッタが装備する
+      // 鉄の長剣の行を押すと、サイハが装備する
       const iron = [...document.querySelectorAll('#modal-body .wep-card')].find(c => c.textContent.includes('鉄の長剣'));
       iron.querySelector('[data-eq-char="rosetta"]').click();
       await new Promise(r => setTimeout(r, 50));
@@ -716,7 +716,7 @@ async function runE2E() {
     assert.ok(bagTest.memSeg > 0, 'Weapon-memory segment should be drawn');
     assert.ok(bagTest.brokenText.includes('錆びた旅剣') && bagTest.brokenText.includes('2回'), 'Broken weapon record missing');
     assert.equal(bagTest.firstStat, '最大HP', 'HP should be listed first');
-    // 最大HP: ロゼッタ 46+8x2=62 → 端 70。攻撃はどれも 30 以下 → 端 30
+    // 最大HP: サイハ 46+8x2=62 → 端 70。攻撃はどれも 30 以下 → 端 30
     assert.deepEqual(bagTest.groupHeads, ['HP・MP端 = 70', '攻撃・魔力・守り・素早さ端 = 30'], 'Group scales: ' + JSON.stringify(bagTest.groupHeads));
     assert.equal(bagTest.hpAfterRight, '-2px', 'Gauge separators should overflow to the right so no dark line is left at the end');
     // 戦闘中のバッグ: 手番の仲間の得意・上がる量が出て、一覧が画面内に収まる
@@ -1024,7 +1024,7 @@ async function runE2E() {
       bag: { nextUid: 5, weapons: [], items: {} },
       battle: {
         sourceMapId: 'castle_2', symbolId: 'cs2_boss', selectedFoeIdx: 0,
-        foes: [{ uid: 0, defId: 'boss_noctis', name: '魔王ノクス', art: 'demon', isBoss: true, hp: 1, maxHp: 4800, atk: 1, def: 0, spd: 1, exp: 10, gold: 10, actions: 2 }],
+        foes: [{ uid: 0, defId: 'boss_noctis', name: '魔王カホウ', art: 'demon', isBoss: true, hp: 1, maxHp: 4800, atk: 1, def: 0, spd: 1, exp: 10, gold: 10, actions: 2 }],
         turnQueue: [{ side: 'ally', id: 'hero', spd: 99 }],
         guardState: {}, partyGuardMult: 1, endured: [], logs: []
       }
@@ -1049,7 +1049,7 @@ async function runE2E() {
     assert.equal(endingTest.art, true, 'Demon lord art should be drawn');
     assert.equal(endingTest.open, true, 'Ending dialog should open');
     assert.equal(endingTest.title, '旅の終わり');
-    assert.ok(endingTest.endText.includes('エルダ村へ帰り'), 'Aira ending text expected: ' + endingTest.endText);
+    assert.ok(endingTest.endText.includes('エルダ村の鍛冶場に'), 'Meg ending text expected: ' + endingTest.endText);
     assert.equal(endingTest.ending, true);
     assert.equal(endingTest.boss, true);
     assert.equal(endingTest.closed, true, 'Ending dialog should close');
