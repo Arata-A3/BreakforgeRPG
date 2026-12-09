@@ -946,13 +946,15 @@ button:disabled {
   #battle-view:not([hidden]) {
     display: grid;
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto auto auto;
     gap: 10px 16px;
+    align-content: center;
   }
-  .battle-stage { grid-column: 1; grid-row: 1 / 3; justify-content: center; padding: 14px; gap: 14px; }
-  .battle-commands { grid-column: 1; grid-row: 3; }
-  .battle-party { grid-column: 2; grid-row: 1; gap: 8px; }
-  .battle-log { grid-column: 2; grid-row: 2 / 4; font-size: 14px; padding: 10px 14px; }
+  /* 舞台は高くしすぎない（空ばかり広くなるため）。コマンドはすぐ下に。右は仲間（中身の高さ）とログ */
+  .battle-stage { grid-column: 1; grid-row: 1 / 3; justify-content: center; padding: 14px; gap: 14px; height: clamp(260px, 46vh, 380px); }
+  .battle-commands { grid-column: 1; grid-row: 3; align-self: start; }
+  .battle-party { grid-column: 2; grid-row: 1; gap: 8px; align-self: start; }
+  .battle-log { grid-column: 2; grid-row: 2 / 4; font-size: 14px; padding: 10px 14px; max-height: 340px; }
   .battle-turn-banner { font-size: 15px; padding: 5px 10px; }
   .enemy-card { max-width: 200px; padding: 12px 8px; }
   .enemy-art { width: 72px; height: 72px; }
@@ -1557,3 +1559,31 @@ button.area-objective:hover span:last-child, button.area-objective:focus-visible
   .battle-stage .enemy-chip.enemy-boss, .battle-stage[class*="bg-"] .enemy-chip.enemy-boss { width: 96px; height: 96px; }
 }
 .cx-art .enemy-chip { width: 64px; height: 64px; }
+
+/* 主人公の右向き（左向きの絵を反転） */
+.chip.flip-x { transform: scaleX(-1); }
+
+/* 戦闘の結果（勝利・全滅）。戦闘の画面の上に重ねる */
+#battle-view { position: relative; }
+.battle-result { position: absolute; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; padding: 12px; background: rgba(6, 10, 16, 0.6); animation: res-fade 220ms ease-out; }
+.battle-result[hidden] { display: none; }
+@keyframes res-fade { from { opacity: 0; } to { opacity: 1; } }
+.res-panel { width: min(420px, 100%); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: var(--shadow); animation: res-pop 260ms ease-out; }
+@keyframes res-pop { from { transform: translateY(10px) scale(0.97); } to { transform: none; } }
+.res-title { text-align: center; font-size: 22px; font-weight: 800; letter-spacing: 0.12em; }
+.res-title.win { color: var(--gold); }
+.res-title.lose { color: var(--danger); }
+.res-gain { display: flex; justify-content: center; gap: 18px; font-size: 15px; }
+.res-gain strong { color: var(--accent); font-size: 18px; }
+.res-note { text-align: center; font-size: 12px; color: var(--accent); }
+.res-members { display: grid; gap: 6px; }
+.res-member { display: grid; grid-template-columns: 4.5em 6.5em 1fr auto; align-items: center; gap: 8px; font-size: 13px; }
+.res-member.down { opacity: 0.5; }
+.res-name { font-weight: 700; }
+.res-up { color: var(--gold); font-weight: 800; font-size: 11px; }
+.res-exp { height: 8px; background: var(--track); border-radius: 4px; overflow: hidden; }
+.res-exp-fill { display: block; height: 100%; background: var(--mp); }
+.res-next { font-size: 11px; color: var(--muted); }
+.res-list { margin: 0; padding-left: 1.2em; font-size: 13px; display: grid; gap: 3px; }
+.res-text { margin: 0; font-size: 14px; line-height: 1.7; }
+.res-ok { align-self: center; min-width: 9em; }
