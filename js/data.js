@@ -13,311 +13,311 @@
   const WEAPONS = {
     rusty_sword: {
       id: 'rusty_sword', name: '錆びた旅剣', kind: 'sword', icon: 'sword',
-      atk: 5, matk: 0, maxDur: 5, price: 45, shatterMult: 1.7,
-      breakBonus: { atk: 1, maxHp: 1 },
+      atk: 5, matk: 0, maxDur: 10, price: 45, shatterMult: 1.7,
+      breakBonus: { atk: 2, maxHp: 2 },
       learnSkill: null, learnTrait: null,
       desc: '誰かが旅の途中で手放した古びた剣。脆いが、握り心地だけは確かで基礎を思い出させてくれる。'
     },
     iron_sword: {
       id: 'iron_sword', name: '鉄の長剣', kind: 'sword', icon: 'sword',
-      atk: 9, matk: 0, maxDur: 10, price: 130, shatterMult: 1.7,
-      breakBonus: { atk: 1, maxHp: 2 },
+      atk: 9, matk: 0, maxDur: 20, price: 130, shatterMult: 1.7,
+      breakBonus: { atk: 2, maxHp: 4 },
       learnSkill: 'slash_gale', learnTrait: null,
       desc: '王道ともいえる鍛鉄の剣。使い切った先に、風を切る踏み込みの記憶が残る。'
     },
     guardian_blade: {
       id: 'guardian_blade', name: '守人の盾剣', kind: 'sword', icon: 'shield',
-      atk: 7, matk: 0, maxDur: 8, price: 145, shatterMult: 1.6,
-      breakBonus: { def: 1, maxHp: 3 },
+      atk: 7, matk: 0, maxDur: 16, price: 145, shatterMult: 1.6,
+      breakBonus: { def: 2, maxHp: 6 },
       learnSkill: 'guard_stance', learnTrait: null,
       desc: '鍔が盾のように広い護衛用の剣。折れる瞬間まで主を守り抜き、身構える術を教える。'
     },
     woodcut_axe: {
       id: 'woodcut_axe', name: '木こりの大斧', kind: 'axe', icon: 'axe',
-      atk: 11, matk: 0, maxDur: 6, price: 135, shatterMult: 1.85,
-      breakBonus: { atk: 2 },
+      atk: 11, matk: 0, maxDur: 12, price: 135, shatterMult: 1.85,
+      breakBonus: { atk: 4 },
       learnSkill: 'helm_splitter', learnTrait: null,
       desc: '大木を倒すための無骨な刃。振るうたびに腕力がつき、鎧ごと叩き割る感覚が刻まれる。'
     },
     berserk_axe: {
       id: 'berserk_axe', name: '荒くれの戦斧', kind: 'axe', icon: 'axe',
-      atk: 15, matk: 0, maxDur: 5, price: 270, shatterMult: 2.2,
-      breakBonus: { atk: 2, spd: 1 },
+      atk: 15, matk: 0, maxDur: 10, price: 270, shatterMult: 2.2,
+      breakBonus: { atk: 4, spd: 2 },
       learnSkill: 'whirlwind', learnTrait: null,
       desc: '荒々しい弧を描く戦斧。砕け散る一撃が凄まじく、周囲を薙ぎ払う技を残す。'
     },
     hunter_spear: {
       id: 'hunter_spear', name: '狩人の長槍', kind: 'spear', icon: 'spear',
-      atk: 9, matk: 0, maxDur: 9, price: 165, shatterMult: 1.75,
-      breakBonus: { atk: 1, spd: 1 },
+      atk: 9, matk: 0, maxDur: 18, price: 165, shatterMult: 1.75,
+      breakBonus: { atk: 2, spd: 2 },
       learnSkill: 'pierce_thrust', learnTrait: null,
       desc: '獣の急所を射抜く細い穂先。間合いを見切る目と鋭い突きが身に付く。'
     },
     knight_lance: {
       id: 'knight_lance', name: '古騎士の槍', kind: 'spear', icon: 'spear',
-      atk: 12, matk: 0, maxDur: 10, price: 315, shatterMult: 1.7,
-      breakBonus: { def: 1, atk: 1, maxHp: 3 },
+      atk: 12, matk: 0, maxDur: 20, price: 315, shatterMult: 1.7,
+      breakBonus: { def: 2, atk: 2, maxHp: 6 },
       learnSkill: 'iron_bulwark', learnTrait: null,
       desc: 'かつて森の関所を守った騎士の遺品。折れてなお仲間を護る陣形の記憶を伝える。'
     },
     oak_staff: {
       id: 'oak_staff', name: '楢の旅杖', kind: 'staff', icon: 'staff',
-      atk: 4, matk: 7, maxDur: 7, price: 105, shatterMult: 1.6,
-      breakBonus: { matk: 1, maxMp: 2 },
+      atk: 4, matk: 7, maxDur: 14, price: 105, shatterMult: 1.6,
+      breakBonus: { matk: 2, maxMp: 4 },
       learnSkill: 'fire_bolt', learnTrait: null,
       desc: '魔力の通りが良い老木の杖。枯れ折れるとき、小さな火花の呪文を心に灯す。'
     },
     sunlight_staff: {
       id: 'sunlight_staff', name: '木漏れ日の杖', kind: 'staff', icon: 'staff',
-      atk: 3, matk: 8, maxDur: 6, price: 195, shatterMult: 1.6,
-      breakBonus: { matk: 1, maxMp: 3 },
+      atk: 3, matk: 8, maxDur: 12, price: 195, shatterMult: 1.6,
+      breakBonus: { matk: 2, maxMp: 6 },
       learnSkill: 'healing_light', learnTrait: null,
       desc: '朝の露を含んだ白木の杖。砕ける代わりに、傷を癒す柔らかな祈りを授ける。'
     },
     ember_rod: {
       id: 'ember_rod', name: '火種の魔杖', kind: 'staff', icon: 'staff',
-      atk: 4, matk: 12, maxDur: 5, price: 330, shatterMult: 1.9,
-      breakBonus: { matk: 2, maxMp: 2 },
+      atk: 4, matk: 12, maxDur: 10, price: 330, shatterMult: 1.9,
+      breakBonus: { matk: 4, maxMp: 4 },
       learnSkill: 'crimson_flare', learnTrait: null,
       desc: '先端に消えない熾火を抱えた杖。尽きる瞬間の熱が、敵を焼く炎の術へと変わる。'
     },
     thief_dagger: {
       id: 'thief_dagger', name: '影縫いの短剣', kind: 'dagger', icon: 'dagger',
-      atk: 6, matk: 0, maxDur: 5, price: 115, shatterMult: 1.75,
-      breakBonus: { spd: 2 },
+      atk: 6, matk: 0, maxDur: 10, price: 115, shatterMult: 1.75,
+      breakBonus: { spd: 4 },
       learnSkill: 'twin_fang', learnTrait: null,
       desc: '軽く取り回しやすい暗器。素早い連撃の間合いを身体が覚える。'
     },
     crystal_dagger: {
       id: 'crystal_dagger', name: '玻璃の短剣', kind: 'dagger', icon: 'dagger',
-      atk: 11, matk: 4, maxDur: 3, price: 0, shatterMult: 2.35,
-      breakBonus: { atk: 1, matk: 1, spd: 1 },
+      atk: 11, matk: 4, maxDur: 6, price: 0, shatterMult: 2.35,
+      breakBonus: { atk: 2, matk: 2, spd: 2 },
       learnSkill: null,
       learnTrait: { id: 'trait_shatter', name: '砕撃の極み', desc: '砕撃のダメージがさらに25%増加' },
       desc: '透き通る鉱石から削り出された刃。三度振れば砕けるが、壊れる刹那の美しさが力を引き出す。'
     },
     yew_bow: {
       id: 'yew_bow', name: 'イチイの狩弓', kind: 'bow', icon: 'bow',
-      atk: 9, matk: 0, maxDur: 8, price: 175, shatterMult: 1.7,
-      breakBonus: { spd: 1, atk: 1 },
+      atk: 9, matk: 0, maxDur: 16, price: 175, shatterMult: 1.7,
+      breakBonus: { spd: 2, atk: 2 },
       learnSkill: 'aimed_shot', learnTrait: null,
       desc: 'しなやかな枝を張った弓。弦が切れる頃には、風を読む鋭さが宿る。'
     },
     forge_hammer: {
       id: 'forge_hammer', name: '古鍛冶の槌', kind: 'axe', icon: 'anvil',
-      atk: 16, matk: 0, maxDur: 12, price: 0, shatterMult: 2.1,
-      breakBonus: { atk: 2, def: 1, maxHp: 4 },
+      atk: 16, matk: 0, maxDur: 24, price: 0, shatterMult: 2.1,
+      breakBonus: { atk: 4, def: 2, maxHp: 8 },
       learnSkill: 'earth_breaker',
       learnTrait: { id: 'trait_smith', name: '鍛冶の魂', desc: '武器を壊した際の能力上昇が追加で+1' },
       desc: '古代の鍛冶師が星鉄を打ったとされる槌。使い尽くした者へ、あらゆる武器の記憶を継ぐ力を与える。'
     },
     miner_pick: {
       id: 'miner_pick', name: '坑夫のつるはし', kind: 'axe', icon: 'pick',
-      atk: 16, matk: 0, maxDur: 8, price: 360, shatterMult: 1.9,
-      breakBonus: { atk: 2, def: 1 },
+      atk: 16, matk: 0, maxDur: 16, price: 360, shatterMult: 1.9,
+      breakBonus: { atk: 4, def: 2 },
       learnSkill: 'rock_crush', learnTrait: null,
       desc: '岩盤を穿ち続けた重いつるはし。刃が欠けるたびに、硬いものの割り方を腕が覚えていく。'
     },
     black_iron_sword: {
       id: 'black_iron_sword', name: '黒鉄の剣', kind: 'sword', icon: 'sword',
-      atk: 18, matk: 0, maxDur: 12, price: 540, shatterMult: 1.8,
-      breakBonus: { atk: 2, maxHp: 4 },
+      atk: 18, matk: 0, maxDur: 24, price: 540, shatterMult: 1.8,
+      breakBonus: { atk: 4, maxHp: 8 },
       learnSkill: 'cross_slash', learnTrait: null,
       desc: 'ガルナの鉱石で鍛えた黒い刀身。重く粘り強いが、最後は澄んだ音を立てて折れる。'
     },
     starsteel_spear: {
       id: 'starsteel_spear', name: '星鉄の槍', kind: 'spear', icon: 'spear',
-      atk: 19, matk: 0, maxDur: 10, price: 600, shatterMult: 1.8,
-      breakBonus: { atk: 1, spd: 2 },
+      atk: 19, matk: 0, maxDur: 20, price: 600, shatterMult: 1.8,
+      breakBonus: { atk: 2, spd: 4 },
       learnSkill: null,
       learnTrait: { id: 'trait_first_strike', name: '先駆け', desc: '行動の順番を決めるとき、素早さが5高いものとして扱われる' },
       desc: '坑道の奥で見つかった星の欠片を穂先にした槍。折れる瞬間、誰よりも先に踏み出す感覚が残る。'
     },
     lantern_staff: {
       id: 'lantern_staff', name: '灯火の杖', kind: 'staff', icon: 'staff',
-      atk: 5, matk: 17, maxDur: 8, price: 570, shatterMult: 1.8,
-      breakBonus: { matk: 2, maxMp: 3 },
+      atk: 5, matk: 17, maxDur: 16, price: 570, shatterMult: 1.8,
+      breakBonus: { matk: 4, maxMp: 6 },
       learnSkill: 'thunder_chain', learnTrait: null,
       desc: '坑夫の道を照らしてきたランタン付きの杖。燃え尽きる光が、走る雷の術に変わる。'
     },
     prayer_staff: {
       id: 'prayer_staff', name: '祈りの錫杖', kind: 'staff', icon: 'staff',
-      atk: 4, matk: 14, maxDur: 6, price: 0, shatterMult: 1.6,
-      breakBonus: { matk: 1, maxMp: 4, maxHp: 2 },
+      atk: 4, matk: 14, maxDur: 12, price: 0, shatterMult: 1.6,
+      breakBonus: { matk: 2, maxMp: 8, maxHp: 4 },
       learnSkill: 'revive_prayer', learnTrait: null,
       desc: '落盤で倒れた坑夫たちを弔ってきた錫杖。鈴の音が、倒れた仲間を呼び戻す祈りを教える。'
     },
     mithril_bow: {
       id: 'mithril_bow', name: '魔銀の弓', kind: 'bow', icon: 'bow',
-      atk: 20, matk: 3, maxDur: 9, price: 0, shatterMult: 1.9,
-      breakBonus: { atk: 1, spd: 2 },
+      atk: 20, matk: 3, maxDur: 18, price: 0, shatterMult: 1.9,
+      breakBonus: { atk: 2, spd: 4 },
       learnSkill: 'arrow_rain', learnTrait: null,
       desc: '鉱石ゴーレムの胸に埋まっていた魔銀で張られた弓。めったに手に入らない。'
     },
     volg_fang: {
       id: 'volg_fang', name: '大蛇の黒牙', kind: 'dagger', icon: 'dagger',
-      atk: 26, matk: 6, maxDur: 4, price: 0, shatterMult: 2.6,
-      breakBonus: { atk: 2, spd: 2, maxHp: 5 },
+      atk: 26, matk: 6, maxDur: 8, price: 0, shatterMult: 2.6,
+      breakBonus: { atk: 4, spd: 4, maxHp: 10 },
       learnSkill: null,
       learnTrait: { id: 'trait_fang', name: '蛇の眼', desc: '会心の一撃が出る確率が15%上がる' },
       desc: '坑道の主の牙。四度振るえば砕けるが、その一瞬は何よりも鋭い。'
     },
     cutlass: {
       id: 'cutlass', name: '船乗りの曲刀', kind: 'sword', icon: 'sword',
-      atk: 24, matk: 0, maxDur: 9, price: 780, shatterMult: 1.8,
-      breakBonus: { atk: 2, spd: 1 },
+      atk: 24, matk: 0, maxDur: 18, price: 780, shatterMult: 1.8,
+      breakBonus: { atk: 4, spd: 2 },
       learnSkill: 'wave_slash', learnTrait: null,
       desc: '甲板で振るうために反りを深くした刀。折れるとき、寄せては返す波の太刀筋を残す。'
     },
     coral_spear: {
       id: 'coral_spear', name: '珊瑚の銛', kind: 'spear', icon: 'spear',
-      atk: 26, matk: 0, maxDur: 10, price: 840, shatterMult: 1.8,
-      breakBonus: { atk: 2, def: 1 },
+      atk: 26, matk: 0, maxDur: 20, price: 840, shatterMult: 1.8,
+      breakBonus: { atk: 4, def: 2 },
       learnSkill: 'tide_thrust', learnTrait: null,
       desc: '赤い珊瑚を穂先にした漁師の銛。潮の満ち引きに合わせた突きが身に付く。'
     },
     anchor_axe: {
       id: 'anchor_axe', name: '錨の大斧', kind: 'axe', icon: 'axe',
-      atk: 32, matk: 0, maxDur: 6, price: 900, shatterMult: 2.4,
-      breakBonus: { atk: 3, maxHp: 5 },
+      atk: 32, matk: 0, maxDur: 12, price: 900, shatterMult: 2.4,
+      breakBonus: { atk: 6, maxHp: 10 },
       learnSkill: 'anchor_drop', learnTrait: null,
       desc: '古い錨を打ち直した大斧。重すぎてすぐ傷むが、砕ける一撃は船ごと沈めるほど。'
     },
     pearl_staff: {
       id: 'pearl_staff', name: '真珠の杖', kind: 'staff', icon: 'staff',
-      atk: 6, matk: 24, maxDur: 8, price: 870, shatterMult: 1.8,
-      breakBonus: { matk: 2, maxMp: 4 },
+      atk: 6, matk: 24, maxDur: 16, price: 870, shatterMult: 1.8,
+      breakBonus: { matk: 4, maxMp: 8 },
       learnSkill: 'tidal_wave', learnTrait: null,
       desc: '大粒の真珠をはめた杖。割れた真珠から、海そのものを呼ぶ術がこぼれ出る。'
     },
     harpoon_bow: {
       id: 'harpoon_bow', name: '銛打ちの弓', kind: 'bow', icon: 'bow',
-      atk: 27, matk: 0, maxDur: 9, price: 810, shatterMult: 1.9,
-      breakBonus: { atk: 1, spd: 2 },
+      atk: 27, matk: 0, maxDur: 18, price: 810, shatterMult: 1.9,
+      breakBonus: { atk: 2, spd: 4 },
       learnSkill: 'harpoon_volley', learnTrait: null,
       desc: '小さな銛を矢の代わりに放つ、港の狩人の弓。続けざまに放つ手さばきが残る。'
     },
     shell_dagger: {
       id: 'shell_dagger', name: '貝刃の短剣', kind: 'dagger', icon: 'dagger',
-      atk: 22, matk: 6, maxDur: 5, price: 0, shatterMult: 2.3,
-      breakBonus: { spd: 2, def: 1, maxHp: 3 },
+      atk: 22, matk: 6, maxDur: 10, price: 0, shatterMult: 2.3,
+      breakBonus: { spd: 4, def: 2, maxHp: 6 },
       learnSkill: null,
       learnTrait: { id: 'trait_regen', name: '潮騒の息吹', desc: '戦闘中、毎ラウンドの初めにHPが最大の5%回復する' },
       desc: '貝殻の騎士が持っていた薄い刃。砕けると、波の音のような静かな力が体に満ちる。'
     },
     karkinos_claw: {
       id: 'karkinos_claw', name: '大鋏', kind: 'axe', icon: 'axe',
-      atk: 38, matk: 0, maxDur: 5, price: 0, shatterMult: 2.6,
-      breakBonus: { atk: 3, def: 2, maxHp: 6 },
+      atk: 38, matk: 0, maxDur: 10, price: 0, shatterMult: 2.6,
+      breakBonus: { atk: 6, def: 4, maxHp: 12 },
       learnSkill: 'crushing_claw', learnTrait: null,
       desc: '洞窟の主の片方の鋏。握りにくいが、どんな殻も挟み砕く。'
     },
     // ---- 白霜の雪原 ----
     frost_sword: {
       id: 'frost_sword', name: '霜の剣', kind: 'sword', icon: 'sword',
-      atk: 31, matk: 0, maxDur: 9, price: 1170, shatterMult: 1.8,
-      breakBonus: { atk: 2, spd: 1 },
+      atk: 31, matk: 0, maxDur: 18, price: 1170, shatterMult: 1.8,
+      breakBonus: { atk: 4, spd: 2 },
       learnSkill: 'frost_edge', learnTrait: null,
       desc: '刃に霜の模様が浮かぶ雪国の剣。砕けるとき、凍った月のように冴えた太刀筋を残す。'
     },
     ice_halberd: {
       id: 'ice_halberd', name: '氷柱の矛', kind: 'spear', icon: 'spear',
-      atk: 34, matk: 0, maxDur: 10, price: 1260, shatterMult: 1.8,
-      breakBonus: { atk: 2, def: 1 },
+      atk: 34, matk: 0, maxDur: 20, price: 1260, shatterMult: 1.8,
+      breakBonus: { atk: 4, def: 2 },
       learnSkill: 'icicle_lance', learnTrait: null,
       desc: '軒先の大つららを打ち固めた矛。折れた先から、守りを貫く鋭い突きが身に付く。'
     },
     glacier_axe: {
       id: 'glacier_axe', name: '氷河の大斧', kind: 'axe', icon: 'axe',
-      atk: 42, matk: 0, maxDur: 6, price: 1350, shatterMult: 2.4,
-      breakBonus: { atk: 3, maxHp: 6 },
+      atk: 42, matk: 0, maxDur: 12, price: 1350, shatterMult: 2.4,
+      breakBonus: { atk: 6, maxHp: 12 },
       learnSkill: 'avalanche', learnTrait: null,
       desc: '氷河から切り出した青い刃の大斧。重く脆いが、砕ける一撃は雪崩のように全てを呑む。'
     },
     aurora_staff: {
       id: 'aurora_staff', name: '極光の杖', kind: 'staff', icon: 'staff',
-      atk: 7, matk: 32, maxDur: 8, price: 1300, shatterMult: 1.8,
-      breakBonus: { matk: 2, maxMp: 5 },
+      atk: 7, matk: 32, maxDur: 16, price: 1300, shatterMult: 1.8,
+      breakBonus: { matk: 4, maxMp: 10 },
       learnSkill: 'blizzard', learnTrait: null,
       desc: '夜空の光の帯を閉じ込めたという杖。割れると、吹雪を呼ぶ術がこぼれ落ちる。'
     },
     snowowl_bow: {
       id: 'snowowl_bow', name: '雪梟の弓', kind: 'bow', icon: 'bow',
-      atk: 35, matk: 0, maxDur: 9, price: 1220, shatterMult: 1.9,
-      breakBonus: { atk: 1, spd: 2 },
+      atk: 35, matk: 0, maxDur: 18, price: 1220, shatterMult: 1.9,
+      breakBonus: { atk: 2, spd: 4 },
       learnSkill: 'owl_volley', learnTrait: null,
       desc: '白い梟の羽根を矢羽にした弓。音もなく三本の矢を続けて放つ手さばきが残る。'
     },
     frost_dagger: {
       id: 'frost_dagger', name: '氷晶の短剣', kind: 'dagger', icon: 'dagger',
-      atk: 30, matk: 8, maxDur: 5, price: 0, shatterMult: 2.3,
-      breakBonus: { def: 2, maxHp: 5 },
+      atk: 30, matk: 8, maxDur: 10, price: 0, shatterMult: 2.3,
+      breakBonus: { def: 4, maxHp: 10 },
       learnSkill: null,
       learnTrait: { id: 'trait_frostguard', name: '霜の衣', desc: '魔物から受けるダメージが4減る' },
       desc: '氷像の番兵の胸から欠け落ちた氷の結晶。砕けると、薄い霜が体を守るようになる。'
     },
     hearth_staff: {
       id: 'hearth_staff', name: '炉火の杖', kind: 'staff', icon: 'staff',
-      atk: 6, matk: 28, maxDur: 7, price: 0, shatterMult: 1.7,
-      breakBonus: { matk: 1, maxMp: 5, maxHp: 4 },
+      atk: 6, matk: 28, maxDur: 14, price: 0, shatterMult: 1.7,
+      breakBonus: { matk: 2, maxMp: 10, maxHp: 8 },
       learnSkill: 'warm_hearth', learnTrait: null,
       desc: '雪男が大事に抱えていた、火の消えない杖。燃え尽きると、仲間を温める灯の術が残る。'
     },
     frost_fang: {
       id: 'frost_fang', name: '氷竜の牙', kind: 'dagger', icon: 'dagger',
-      atk: 40, matk: 14, maxDur: 4, price: 0, shatterMult: 2.6,
-      breakBonus: { atk: 2, matk: 2, spd: 2, maxHp: 6 },
+      atk: 40, matk: 14, maxDur: 8, price: 0, shatterMult: 2.6,
+      breakBonus: { atk: 4, matk: 4, spd: 4, maxHp: 12 },
       learnSkill: 'glacial_breath', learnTrait: null,
       desc: '氷穴の主の牙。四度振るえば砕けるが、竜の吐く凍える息を覚えさせる。'
     },
     // ---- 黄昏の荒野・魔王城 ----
     dusk_blade: {
       id: 'dusk_blade', name: '黄昏の剣', kind: 'sword', icon: 'sword',
-      atk: 40, matk: 10, maxDur: 9, price: 1740, shatterMult: 1.8,
-      breakBonus: { atk: 2, matk: 1, spd: 1 },
+      atk: 40, matk: 10, maxDur: 18, price: 1740, shatterMult: 1.8,
+      breakBonus: { atk: 4, matk: 2, spd: 2 },
       learnSkill: 'eclipse_slash', learnTrait: null,
       desc: '夕暮れの色に鍛えられた剣。砕ける瞬間、光と影を一度に振るう技を残す。'
     },
     abyss_lance: {
       id: 'abyss_lance', name: '深淵の槍', kind: 'spear', icon: 'spear',
-      atk: 44, matk: 0, maxDur: 10, price: 1860, shatterMult: 1.8,
-      breakBonus: { atk: 2, def: 2 },
+      atk: 44, matk: 0, maxDur: 20, price: 1860, shatterMult: 1.8,
+      breakBonus: { atk: 4, def: 4 },
       learnSkill: 'abyss_thrust', learnTrait: null,
       desc: '底の見えない黒い穂先の槍。折れた先から、どんな守りも突き抜ける感覚が残る。'
     },
     ruin_axe: {
       id: 'ruin_axe', name: '滅びの戦斧', kind: 'axe', icon: 'axe',
-      atk: 54, matk: 0, maxDur: 5, price: 2010, shatterMult: 2.5,
-      breakBonus: { atk: 3, maxHp: 8 },
+      atk: 54, matk: 0, maxDur: 10, price: 2010, shatterMult: 2.5,
+      breakBonus: { atk: 6, maxHp: 16 },
       learnSkill: 'ruin_crash', learnTrait: null,
       desc: '滅んだ国の城門を割ったという戦斧。五度で砕けるが、その一撃は何もかもを崩す。'
     },
     star_staff: {
       id: 'star_staff', name: '星詠みの杖', kind: 'staff', icon: 'staff',
-      atk: 8, matk: 40, maxDur: 8, price: 1950, shatterMult: 1.8,
-      breakBonus: { matk: 3, maxMp: 5 },
+      atk: 8, matk: 40, maxDur: 16, price: 1950, shatterMult: 1.8,
+      breakBonus: { matk: 6, maxMp: 10 },
       learnSkill: 'meteor', learnTrait: null,
       desc: '星の巡りを読むための杖。割れた先から、星を降らせる術がこぼれ出る。'
     },
     shadow_bow: {
       id: 'shadow_bow', name: '影喰いの弓', kind: 'bow', icon: 'bow',
-      atk: 45, matk: 0, maxDur: 9, price: 1800, shatterMult: 1.9,
-      breakBonus: { atk: 1, spd: 3 },
+      atk: 45, matk: 0, maxDur: 18, price: 1800, shatterMult: 1.9,
+      breakBonus: { atk: 2, spd: 6 },
       learnSkill: 'shadow_storm', learnTrait: null,
       desc: '影を矢にして放つという黒い弓。砕けると、敵全体へ二度ずつ射かける手さばきが残る。'
     },
     soul_dagger: {
       id: 'soul_dagger', name: '魂喰らいの短剣', kind: 'dagger', icon: 'dagger',
-      atk: 38, matk: 10, maxDur: 5, price: 0, shatterMult: 2.4,
-      breakBonus: { atk: 2, spd: 2, maxHp: 5 },
+      atk: 38, matk: 10, maxDur: 10, price: 0, shatterMult: 2.4,
+      breakBonus: { atk: 4, spd: 4, maxHp: 10 },
       learnSkill: null,
       learnTrait: { id: 'trait_last_stand', name: '背水', desc: 'HPが最大の3割以下のとき、武器と技で与えるダメージが1.3倍になる' },
       desc: '影の騎士が隠し持っていた細い刃。砕けると、追い詰められるほど強くなる心が残る。'
     },
     demon_blade: {
       id: 'demon_blade', name: '魔王の剣', kind: 'sword', icon: 'sword',
-      atk: 60, matk: 20, maxDur: 6, price: 0, shatterMult: 2.6,
-      breakBonus: { atk: 3, matk: 2, def: 2, maxHp: 10 },
+      atk: 60, matk: 20, maxDur: 12, price: 0, shatterMult: 2.6,
+      breakBonus: { atk: 6, matk: 4, def: 4, maxHp: 20 },
       learnSkill: 'oblivion', learnTrait: null,
       desc: '魔王が握っていた漆黒の剣。六度振るえば砕け、すべてを終わらせる一閃を残す。'
     }
@@ -627,7 +627,7 @@
     hero: {
       id: 'hero', name: 'アイラ', role: '旅の剣士',
       favKinds: ['sword'],
-      favDesc: '剣（威力・破壊ボーナス1.25倍）',
+      favDesc: '剣（威力・破壊ボーナス2倍）',
       base: { maxHp: 34, maxMp: 12, atk: 8, matk: 4, def: 4, spd: 8 },
       growth: { maxHp: 6, maxMp: 2, atk: 2, matk: 1, def: 1, spd: 1 },
       startWeapon: 'rusty_sword',
@@ -636,7 +636,7 @@
     gard: {
       id: 'gard', name: 'グレタ', role: '森番の重戦士',
       favKinds: ['axe', 'spear'],
-      favDesc: '斧・槍（威力・破壊ボーナス1.25倍）',
+      favDesc: '斧・槍（威力・破壊ボーナス2倍）',
       base: { maxHp: 44, maxMp: 8, atk: 11, matk: 2, def: 6, spd: 5 },
       growth: { maxHp: 8, maxMp: 1, atk: 3, matk: 0, def: 2, spd: 1 },
       startWeapon: 'woodcut_axe',
@@ -645,7 +645,7 @@
     lila: {
       id: 'lila', name: 'リラ', role: '森の魔導士',
       favKinds: ['staff'],
-      favDesc: '杖（魔法威力・破壊ボーナス1.25倍）',
+      favDesc: '杖（魔法威力・破壊ボーナス2倍）',
       base: { maxHp: 28, maxMp: 22, atk: 4, matk: 11, def: 3, spd: 7 },
       growth: { maxHp: 4, maxMp: 4, atk: 1, matk: 3, def: 1, spd: 1 },
       startWeapon: 'oak_staff',
@@ -654,7 +654,7 @@
     seth: {
       id: 'seth', name: 'ネル', role: '遺跡の斥候',
       favKinds: ['dagger', 'bow'],
-      favDesc: '短剣・弓（威力・破壊ボーナス1.25倍）',
+      favDesc: '短剣・弓（威力・破壊ボーナス2倍）',
       base: { maxHp: 32, maxMp: 14, atk: 9, matk: 5, def: 4, spd: 12 },
       growth: { maxHp: 5, maxMp: 2, atk: 2, matk: 1, def: 1, spd: 2 },
       startWeapon: 'thief_dagger',
@@ -2974,7 +2974,7 @@
   };
   // 戦闘・成長の決まった数値（ゲーム本体と図鑑の両方がここを読む）
   const RULES = {
-    favMult: 1.25,          // 得意武器の威力と、壊したときの強化の倍率
+    favMult: 2.0,           // 得意武器の威力と、壊したときの強化の倍率
     unarmedRate: 0.8,       // 素手の攻撃力（力に対する割合）
     critRate: 0.08,         // 会心の確率
     critMult: 1.5,          // 会心の倍率

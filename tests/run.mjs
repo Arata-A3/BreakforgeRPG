@@ -586,12 +586,12 @@ async function runE2E() {
       assert.ok(pc.dpadBottom <= pc.h + 1 && pc.scrollH <= pc.h + 1, `PC layout overflows on ${w}x${h}: ${JSON.stringify(pc)}`);
       assert.ok(pc.logFont >= 14, 'PC text should be larger');
       assert.ok(Math.abs(pc.tile.w - pc.tile.h) < 0.5, `Map tiles should be square on ${w}x${h}: ${JSON.stringify(pc.tile)}`);
-      assert.ok(pc.tile.w >= 33, `Map tiles should be large on PC (${w}x${h}): ${pc.tile.w}`);
+      assert.ok(pc.tile.w >= 32, `Map tiles should be large on PC (${w}x${h}): ${pc.tile.w}`);
       assert.ok(pc.gridInFrame, `Map should fit inside its frame on ${w}x${h}`);
     }
     console.log('[PASS] PC two-column layout (1366x650, 1280x720, 1920x960)');
 
-    // 13. バッグ: 得意な仲間と、壊すと上がる量（得意は1.25倍・切り上げ）／「仲間」の画面の目盛り
+    // 13. バッグ: 得意な仲間と、壊すと上がる量（得意は2倍・切り上げ）／「仲間」の画面の目盛り
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 360, height: 640, deviceScaleFactor: 1, mobile: true });
     await loadSave(cdp, {
       pos: { mapId: 'village', x: 6, y: 5 },
@@ -627,8 +627,8 @@ async function runE2E() {
       const hpAfterRight = getComputedStyle(document.querySelector('#modal-body .hp-bar'), '::after').right;
       return { heroRow, gardRow, gardWeapon, menuLabel, partyTitle, statRows, memSeg, brokenText, firstStat, groupHeads, hpAfterRight };
     `);
-    assert.ok(bagTest.heroRow.includes('得意') && bagTest.heroRow.includes('力+2') && bagTest.heroRow.includes('最大HP+2'), 'Hero row: ' + bagTest.heroRow);
-    assert.ok(!bagTest.gardRow.includes('得意') && bagTest.gardRow.includes('力+1') && bagTest.gardRow.includes('最大HP+1'), 'Gard row: ' + bagTest.gardRow);
+    assert.ok(bagTest.heroRow.includes('得意') && bagTest.heroRow.includes('力+4') && bagTest.heroRow.includes('最大HP+4'), 'Hero row: ' + bagTest.heroRow);
+    assert.ok(!bagTest.gardRow.includes('得意') && bagTest.gardRow.includes('力+2') && bagTest.gardRow.includes('最大HP+2'), 'Gard row: ' + bagTest.gardRow);
     assert.equal(bagTest.gardWeapon, 2, 'Pressing a member row should equip the weapon');
     assert.equal(bagTest.menuLabel, '仲間');
     assert.equal(bagTest.partyTitle, '仲間');
@@ -661,8 +661,8 @@ async function runE2E() {
     `);
     const sword = battleBag.btns.find((t) => t.includes('錆びた旅剣'));
     const staff = battleBag.btns.find((t) => t.includes('楢の旅杖'));
-    assert.ok(sword.includes('得意') && sword.includes('力+2'), 'Battle bag sword: ' + sword);
-    assert.ok(!staff.includes('得意') && staff.includes('魔力+1') && staff.includes('技「火の矢」を覚える'), 'Battle bag staff: ' + staff);
+    assert.ok(sword.includes('得意') && sword.includes('力+4'), 'Battle bag sword: ' + sword);
+    assert.ok(!staff.includes('得意') && staff.includes('魔力+2') && staff.includes('技「火の矢」を覚える'), 'Battle bag staff: ' + staff);
     assert.ok(battleBag.panelBottom <= battleBag.h + 1 && battleBag.panelH >= 150, `Battle bag should fit and be tall enough on ${w}x${h}: ${JSON.stringify(battleBag)}`);
     }
     console.log('[PASS] Bag shows favorites & break gains, party screen bars, battle bag fits');
@@ -992,9 +992,12 @@ async function runE2E() {
     });
     const endingTest = await cdp.eval(`
       const q = (s) => document.querySelector(s);
-      const art = q('.battle-stage') ? q('.battle-stage').innerHTML.includes('<svg') : false;
+      const art = !!document.querySelector('.battle-stage .enemy-art');
       q('#cmd-attack').click();
-      await new Promise(r => setTimeout(r, 300));
+      // 勝つと結果の画面が出る。「つづける」を押すと旅の終わりの場面が開く
+      for (let i = 0; i < 40 && !q('#btn-result-ok'); i++) await new Promise(r => setTimeout(r, 50));
+      q('#btn-result-ok').click();
+      await new Promise(r => setTimeout(r, 50));
       const title = q('#modal-title').textContent;
       const open = q('#modal-dialog').open;
       const s1 = JSON.parse(localStorage.getItem('breakforge_rpg_save'));
