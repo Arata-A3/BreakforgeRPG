@@ -1547,3 +1547,13 @@ button.area-objective:hover span:last-child, button.area-objective:focus-visible
 .battle-stage[class*="bg-"] .enemy-art { width: 84px; height: 84px; color: #232638; }
 .battle-stage.bg-cave .enemy-art, .battle-stage.bg-seacave .enemy-art, .battle-stage.bg-castle .enemy-art, .battle-stage.bg-dusk .enemy-art, .battle-stage.bg-ice .enemy-art { color: #f2ecff; }
 .battle-stage[class*="bg-"] .battle-turn-banner { background: rgba(10, 16, 24, 0.72); }
+
+/* 戦闘の魔物のドット絵（32x32）。ドットがそろうよう 32 の倍数の大きさで出す */
+.enemy-chip { display: block; filter: none; }
+.battle-stage .enemy-chip, .battle-stage[class*="bg-"] .enemy-chip { width: 96px; height: 96px; filter: drop-shadow(0 4px 2px rgba(0, 0, 0, 0.3)); }
+.battle-stage .enemy-chip.enemy-boss, .battle-stage[class*="bg-"] .enemy-chip.enemy-boss { width: 128px; height: 128px; }
+@media (max-width: 899px) {
+  .battle-stage .enemy-chip, .battle-stage[class*="bg-"] .enemy-chip { width: 64px; height: 64px; }
+  .battle-stage .enemy-chip.enemy-boss, .battle-stage[class*="bg-"] .enemy-chip.enemy-boss { width: 96px; height: 96px; }
+}
+.cx-art .enemy-chip { width: 64px; height: 64px; }
