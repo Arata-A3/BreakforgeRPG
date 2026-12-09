@@ -114,7 +114,12 @@
     return chipHtml(`i_${id}`, 'chip-icon');
   }
 
+  // 魔物の絵: ドット絵（e_<id>）→ 画像生成AIの絵 → 線画 の順に使う
   function enemyArt(id, artKey) {
+    if (hasChip('e_' + id)) {
+      const boss = id.startsWith('boss_') ? ' enemy-boss' : '';
+      return `<span class="chip enemy-art enemy-chip${boss}" style="${chipStyle('e_' + id)}" aria-hidden="true"></span>`;
+    }
     const url = SPR.enemies && SPR.enemies[id];
     return url ? `<img class="enemy-art enemy-img" src="${url}" alt="" draggable="false">` : enemySvg(artKey);
   }

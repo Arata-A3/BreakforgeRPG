@@ -964,10 +964,383 @@ MARKS32 = {
 }
 
 
+# ---------- 戦闘の魔物（32x32。形は 16 種、魔物ごとに色を変える） ----------
+def pal(main, eye=(255, 220, 90)):
+    return {'m': main, 'l': lighten(main, 0.3), 'd': darken(main, 0.32), 'dd': darken(main, 0.55), 'e': eye}
+
+
+def eyes(p, pts, c, w=2, h=2):
+    for x, y in pts:
+        p.rect(x, y, w, h, c)
+        p.px(x, y, (255, 255, 255))
+
+
+def f_slime(c):
+    p = Pic()
+    ell(p, 16, 30, 13, 2, (20, 16, 40), 0.3)
+    ell(p, 16, 21, 14, 9, c['m'])
+    ell(p, 16, 14, 8, 6, c['m'])
+    ell(p, 19, 24, 9, 5, c['d'])
+    ell(p, 16, 21, 12, 7, c['m'])
+    ell(p, 10, 14, 3, 2, c['l'])
+    p.px(8, 17, c['l'])
+    for ex in (10, 19):
+        p.rect(ex, 18, 4, 5, (250, 250, 255))
+        p.rect(ex + 1, 19, 2, 3, (40, 30, 50))
+        p.px(ex + 1, 19, (255, 255, 255))
+    p.rect(14, 25, 4, 1, c['dd'])
+    p.outline(INK)
+    return p
+
+
+def f_goblin(c):
+    p = Pic()
+    ell(p, 16, 30, 10, 2, (20, 16, 40), 0.3)
+    p.rect(11, 18, 10, 8, (120, 90, 60))                 # 服
+    p.rect(17, 18, 4, 8, (92, 68, 46))
+    p.rect(12, 26, 3, 4, c['d'])
+    p.rect(17, 26, 3, 4, c['dd'])
+    p.rect(8, 18, 3, 6, c['m'])
+    p.rect(21, 18, 3, 6, c['d'])
+    ell(p, 16, 11, 7, 7, c['m'])
+    ell(p, 19, 13, 4, 5, c['d'])
+    for side in (-1, 1):                                  # とがった耳
+        for i in range(6):
+            p.rect(16 + side * (7 + i), 9 + i // 2, 1, 3 - i // 3, c['m'] if side < 0 else c['d'])
+    eyes(p, ((12, 10), (18, 10)), c['e'])
+    p.rect(13, 15, 6, 1, c['dd'])
+    p.px(14, 16, (250, 250, 240))
+    p.px(17, 16, (250, 250, 240))
+    p.rect(24, 10, 3, 14, (130, 88, 54))                 # こん棒
+    ball(p, 25, 9, 3, (150, 104, 66), (190, 144, 100), (110, 72, 44))
+    p.outline(INK)
+    return p
+
+
+def f_wolf(c):
+    p = Pic()
+    ell(p, 16, 30, 13, 2, (20, 16, 40), 0.3)
+    ell(p, 18, 18, 10, 6, c['m'])
+    ell(p, 20, 21, 8, 3, c['d'])
+    for x in (10, 14, 21, 25):                            # 足
+        p.rect(x, 22, 3, 7, c['m'] if x < 18 else c['d'])
+    for i in range(7):                                    # しっぽ
+        p.rect(27 + i // 3, 13 - i, 3, 2, c['m'])
+    ell(p, 9, 13, 6, 5, c['m'])                           # 頭
+    p.rect(1, 13, 6, 4, c['m'])                           # 口先
+    p.rect(1, 16, 6, 1, c['d'])
+    p.rect(0, 13, 2, 2, (30, 24, 30))
+    for x in (6, 11):                                     # 耳
+        p.rect(x, 5, 3, 4, c['m'])
+        p.px(x + 1, 6, c['d'])
+    eyes(p, ((8, 11),), c['e'])
+    p.px(4, 17, (250, 250, 240))
+    p.rect(12, 12, 8, 3, c['l'])
+    p.outline(INK)
+    return p
+
+
+def f_wisp(c):
+    p = Pic()
+    for y in range(2, 30):                                # 炎の形
+        t = (y - 2) / 27
+        w = int(1 + 11 * (t ** 0.6) * (1.25 - t * 0.6))
+        p.hline(16 - w + (2 if y < 10 else 0), y, w * 2 - (2 if y < 10 else 0), c['m'])
+    for y in range(8, 28):
+        t = (y - 8) / 20
+        w = int(1 + 6 * (t ** 0.7) * (1.2 - t * 0.5))
+        p.hline(16 - w, y, w * 2, c['l'])
+    for x in (4, 9, 24, 28):
+        p.rect(x, 28 - (x % 3), 2, 2, c['m'])
+    eyes(p, ((11, 17), (18, 17)), (40, 30, 60), 3, 3)
+    p.rect(14, 23, 4, 2, (40, 30, 60))
+    p.outline(darken(c['m'], 0.6))
+    return p
+
+
+def f_golem(c):
+    p = Pic()
+    ell(p, 16, 30, 14, 2, (20, 16, 40), 0.3)
+    p.rect(8, 11, 16, 13, c['m'])                         # 胴
+    p.rect(17, 11, 7, 13, c['d'])
+    p.hline(8, 11, 16, c['l'])
+    p.rect(2, 12, 6, 12, c['m'])                          # 腕
+    p.rect(24, 12, 6, 12, c['d'])
+    p.rect(1, 22, 7, 5, c['l'])
+    p.rect(24, 22, 7, 5, c['m'])
+    p.rect(10, 24, 5, 6, c['m'])                          # 足
+    p.rect(17, 24, 5, 6, c['d'])
+    p.rect(11, 3, 10, 8, c['m'])                          # 頭
+    p.rect(17, 3, 4, 8, c['d'])
+    p.hline(11, 3, 10, c['l'])
+    p.rect(12, 6, 3, 2, c['e'])
+    p.rect(17, 6, 3, 2, c['e'])
+    for x, y in ((12, 15), (13, 16), (14, 17), (20, 19), (19, 20), (10, 20)):   # ひび
+        p.px(x, y, c['dd'])
+    ell(p, 16, 17, 2.5, 2.5, c['e'])                       # 胸の核
+    p.outline(INK)
+    return p
+
+
+def f_bat(c):
+    p = Pic()
+    ell(p, 16, 16, 5, 6, c['m'])
+    ell(p, 17, 18, 3, 4, c['d'])
+    for side in (-1, 1):                                  # 翼
+        for i in range(12):
+            x = 16 + side * (5 + i)
+            top = 10 + abs(i - 4) // 2
+            bot = 18 + (i % 4 == 3) * 3 - i // 3
+            p.rect(x, top, 1, max(1, bot - top), c['m'] if side < 0 else c['d'])
+    p.rect(12, 9, 2, 3, c['m'])
+    p.rect(18, 9, 2, 3, c['m'])
+    eyes(p, ((13, 14), (17, 14)), c['e'])
+    p.px(14, 19, (250, 250, 240))
+    p.px(17, 19, (250, 250, 240))
+    p.outline(INK)
+    return p
+
+
+def f_lizard(c):
+    p = Pic()
+    ell(p, 16, 29, 14, 2, (20, 16, 40), 0.3)
+    ell(p, 17, 21, 10, 5, c['m'])
+    ell(p, 19, 23, 8, 3, c['d'])
+    for i in range(8):                                    # しっぽ
+        p.rect(26 + i // 2, 21 - i // 2, 3, 2, c['m'])
+    ell(p, 6, 19, 6, 4, c['m'])                           # 頭
+    p.rect(0, 20, 5, 2, c['d'])
+    eyes(p, ((5, 17),), c['e'])
+    for x in (9, 13, 20, 24):
+        p.rect(x, 24, 3, 5, c['d'])
+    for x in range(10, 26, 3):                            # 背中のとげ
+        p.rect(x, 14, 2, 2, c['l'])
+        p.px(x, 13, c['l'])
+    p.outline(INK)
+    return p
+
+
+def f_kobold(c):
+    p = f_goblin(c)
+    for x, y in ((7, 4), (8, 3), (24, 4), (23, 3)):
+        p.px(x, y, c['l'])
+    return p
+
+
+def f_serpent(c):
+    p = Pic()
+    ell(p, 16, 30, 13, 2, (20, 16, 40), 0.3)
+    for i in range(40):                                   # とぐろ
+        import math
+        a = i / 40 * 3.6
+        x = 16 + math.cos(a * 1.7) * (11 - i * 0.12)
+        y = 28 - i * 0.45
+        ell(p, x, y, 4, 3.2, c['m'] if i % 6 else c['l'])
+    ell(p, 20, 8, 6, 5, c['m'])                           # 頭
+    ell(p, 22, 10, 4, 3, c['d'])
+    eyes(p, ((17, 6), (22, 6)), c['e'])
+    p.rect(19, 12, 5, 1, c['dd'])
+    p.px(19, 13, (250, 250, 240))
+    p.px(23, 13, (250, 250, 240))
+    p.outline(INK)
+    return p
+
+
+def f_jelly(c):
+    p = Pic()
+    ell(p, 16, 11, 12, 9, c['m'])
+    p.rect(4, 11, 25, 4, c['m'])
+    ell(p, 12, 7, 5, 3, c['l'])
+    for x in (6, 11, 16, 21, 26):                         # 足
+        for y in range(15, 30):
+            p.px(x + ((y // 3) % 2), y, c['d'] if y % 4 else c['m'])
+    eyes(p, ((11, 10), (19, 10)), (60, 40, 90))
+    p.outline(darken(c['m'], 0.6))
+    return p
+
+
+def f_fishman(c):
+    p = Pic()
+    ell(p, 16, 30, 10, 2, (20, 16, 40), 0.3)
+    p.rect(11, 16, 10, 10, c['m'])
+    p.rect(17, 16, 4, 10, c['d'])
+    p.rect(12, 18, 8, 6, c['l'])
+    p.rect(12, 26, 3, 4, c['d'])
+    p.rect(17, 26, 3, 4, c['dd'])
+    ell(p, 16, 10, 7, 6, c['m'])
+    for x in range(10, 23, 2):                            # 頭のひれ
+        p.rect(x, 2 + (x % 4) // 2, 1, 4, c['l'])
+    eyes(p, ((11, 8), (19, 8)), c['e'], 3, 3)
+    p.rect(13, 14, 6, 1, c['dd'])
+    p.rect(25, 2, 1, 26, (180, 170, 140))                 # 三つ又
+    for x in (23, 25, 27):
+        p.rect(x, 1, 1, 4, (210, 200, 170))
+    p.hline(23, 4, 5, (210, 200, 170))
+    p.rect(21, 17, 4, 3, c['m'])
+    p.outline(INK)
+    return p
+
+
+def f_crab(c):
+    p = Pic()
+    ell(p, 16, 30, 14, 2, (20, 16, 40), 0.3)
+    ell(p, 16, 20, 11, 7, c['m'])
+    ell(p, 18, 23, 9, 4, c['d'])
+    ell(p, 13, 17, 5, 2, c['l'])
+    for side in (-1, 1):                                  # はさみ
+        cx = 16 + side * 12
+        ball(p, cx, 9, 5, c['m'], c['l'], c['d'])
+        p.rect(cx - 1 + side, 6, 2, 3, (0, 0, 0, 0))
+        p.rect(16 + side * 9, 13, 3, 4, c['m'])
+    for x in (6, 10, 21, 25):
+        p.rect(x, 25, 2, 5, c['d'])
+    for x in (12, 19):
+        p.rect(x, 9, 1, 5, c['d'])
+        p.rect(x - 1, 7, 3, 3, (250, 250, 240))
+        p.px(x, 8, (30, 20, 30))
+    p.outline(INK)
+    return p
+
+
+def f_yeti(c):
+    p = Pic()
+    ell(p, 16, 30, 14, 2, (20, 16, 40), 0.3)
+    ell(p, 16, 18, 11, 11, c['m'])
+    ell(p, 19, 21, 7, 7, c['d'])
+    p.rect(2, 13, 6, 14, c['m'])
+    p.rect(24, 13, 6, 14, c['d'])
+    for x in range(4, 29, 3):                             # 毛のふち
+        p.px(x, 7 + (x % 2), c['l'])
+    ell(p, 16, 12, 6, 5, (120, 170, 220))                 # 顔
+    eyes(p, ((12, 10), (18, 10)), (40, 40, 60))
+    p.rect(13, 15, 6, 2, (60, 40, 60))
+    p.px(14, 15, (250, 250, 240))
+    p.px(17, 15, (250, 250, 240))
+    p.outline(INK)
+    return p
+
+
+def f_dragon(c):
+    p = Pic()
+    ell(p, 16, 30, 14, 2, (20, 16, 40), 0.3)
+    for side in (-1, 1):                                  # 翼
+        for i in range(11):
+            x = 16 + side * (4 + i)
+            p.rect(x, 4 + i // 2, 1, 14 - i, c['d'] if side > 0 else c['m'])
+            if i % 3 == 0:
+                p.rect(x, 4 + i // 2, 1, 1, c['l'])
+    ell(p, 16, 21, 8, 7, c['m'])                          # 胴
+    ell(p, 16, 23, 5, 5, c['l'])
+    p.rect(9, 26, 4, 4, c['d'])
+    p.rect(19, 26, 4, 4, c['d'])
+    ell(p, 16, 9, 5, 5, c['m'])                           # 頭
+    p.rect(13, 12, 6, 3, c['m'])
+    for x in (12, 19):
+        p.rect(x, 2, 1, 4, c['l'])
+    eyes(p, ((13, 8), (17, 8)), c['e'])
+    p.px(14, 14, (250, 250, 240))
+    p.px(17, 14, (250, 250, 240))
+    p.outline(INK)
+    return p
+
+
+def f_knight(c):
+    p = Pic()
+    ell(p, 16, 30, 11, 2, (20, 16, 40), 0.3)
+    p.rect(10, 15, 12, 11, c['m'])
+    p.rect(17, 15, 5, 11, c['d'])
+    p.hline(10, 15, 12, c['l'])
+    p.rect(11, 26, 4, 4, c['d'])
+    p.rect(17, 26, 4, 4, c['dd'])
+    ball(p, 16, 9, 6.5, c['m'], c['l'], c['d'])           # かぶと
+    p.rect(11, 9, 10, 2, (20, 14, 24))
+    p.rect(12, 9, 2, 1, c['e'])
+    p.rect(18, 9, 2, 1, c['e'])
+    p.rect(15, 1, 2, 3, (200, 50, 70))                    # 羽根飾り
+    p.rect(2, 14, 8, 11, c['d'])                          # 盾
+    p.rect(3, 15, 6, 9, c['m'])
+    p.rect(5, 17, 2, 5, (230, 190, 80))
+    p.rect(25, 3, 2, 20, (200, 210, 224))                 # 剣
+    p.vline(25, 3, 20, (240, 246, 252))
+    p.rect(23, 22, 6, 2, (200, 160, 60))
+    p.outline(INK)
+    return p
+
+
+def f_demon(c):
+    p = Pic()
+    ell(p, 16, 30, 14, 2, (20, 16, 40), 0.3)
+    for y in range(14, 31):                               # マント
+        w = 6 + (y - 14) * 0.6
+        p.hline(int(16 - w), y, int(w * 2), c['d'] if y % 5 else c['dd'])
+    p.rect(11, 15, 10, 12, c['m'])
+    p.rect(14, 15, 4, 12, (200, 170, 80))
+    ell(p, 16, 10, 5.5, 6, (190, 170, 200))               # 顔
+    p.rect(11, 4, 10, 3, c['dd'])
+    for pts in (((11, 6), (9, 4), (8, 2), (7, 0)), ((20, 6), (22, 4), (23, 2), (24, 0))):
+        for x, y in pts:
+            p.rect(x, y, 2, 2, (230, 214, 190))
+    eyes(p, ((12, 9), (18, 9)), (255, 60, 80))
+    p.rect(14, 14, 4, 1, c['dd'])
+    p.rect(26, 6, 2, 20, (40, 30, 50))                    # 黒い剣
+    p.vline(26, 6, 20, (110, 90, 130))
+    p.outline(INK)
+    return p
+
+
+SHAPES = {'slime': f_slime, 'goblin': f_goblin, 'wolf': f_wolf, 'wisp': f_wisp, 'golem': f_golem, 'bat': f_bat,
+          'lizard': f_lizard, 'kobold': f_kobold, 'serpent': f_serpent, 'jelly': f_jelly, 'fishman': f_fishman,
+          'crab': f_crab, 'yeti': f_yeti, 'dragon': f_dragon, 'knight': f_knight, 'demon': f_demon}
+
+# 魔物ごとの形と色（js/data.js の ENEMIES の id）
+ENEMY_LOOKS = {
+    'slime': ('slime', (84, 140, 228)),
+    'goblin': ('goblin', (116, 176, 82)),
+    'wolf': ('wolf', (150, 152, 166), (255, 210, 80)),
+    'wisp': ('wisp', (120, 204, 255)),
+    'hobgoblin': ('goblin', (92, 140, 74)),
+    'boss_grana': ('golem', (170, 112, 78), (120, 240, 220)),
+    'cave_bat': ('bat', (100, 76, 124), (255, 90, 90)),
+    'kobold': ('kobold', (176, 124, 82)),
+    'rock_lizard': ('lizard', (168, 132, 96)),
+    'ore_golem': ('golem', (104, 96, 92), (255, 160, 60)),
+    'boss_volg': ('serpent', (66, 66, 80), (255, 210, 60)),
+    'jelly': ('jelly', (184, 172, 244)),
+    'fishman': ('fishman', (88, 152, 142)),
+    'ghost_sailor': ('wisp', (176, 214, 204)),
+    'shell_knight': ('crab', (204, 132, 96)),
+    'deep_eel': ('serpent', (62, 116, 118), (255, 240, 120)),
+    'boss_karkinos': ('crab', (206, 74, 62)),
+    'snow_wolf': ('wolf', (226, 234, 244), (90, 170, 255)),
+    'frost_wisp': ('wisp', (196, 238, 255)),
+    'yeti': ('yeti', (238, 242, 250)),
+    'ice_sentinel': ('golem', (150, 208, 240), (255, 255, 255)),
+    'frost_drake': ('dragon', (150, 204, 242), (255, 230, 100)),
+    'frost_giant': ('yeti', (156, 194, 232)),
+    'boss_frosbel': ('dragon', (96, 160, 232), (255, 255, 200)),
+    'imp': ('goblin', (206, 112, 72), (255, 240, 120)),
+    'wraith': ('wisp', (160, 116, 200)),
+    'shade_knight': ('knight', (72, 66, 96), (190, 120, 255)),
+    'gargoyle': ('golem', (122, 118, 134), (255, 90, 90)),
+    'abyss_captain': ('knight', (118, 42, 54), (255, 200, 80)),
+    'bone_dragon': ('dragon', (220, 214, 196), (170, 110, 255)),
+    'boss_noctis': ('demon', (86, 52, 118)),
+}
+
+
+def enemy_pics():
+    out = {}
+    for eid, look in ENEMY_LOOKS.items():
+        shape, main = look[0], look[1]
+        c = pal(main, look[2]) if len(look) > 2 else pal(main)
+        out['e_' + eid] = lambda shape=shape, c=c: SHAPES[shape](c)
+    return out
+
+
 def draw_all():
     """名前 → 32x32 の RGBA 画像"""
     out = {}
-    for name, fn in {**TILES, **overlays(), **PEOPLE, **MARKS32}.items():
+    for name, fn in {**TILES, **overlays(), **PEOPLE, **MARKS32, **enemy_pics()}.items():
         im = fn().im
         assert im.size == (N, N), name
         out[name] = im
@@ -983,7 +1356,7 @@ def preview(path):
     sheet = Image.new('RGBA', (cols * 34 * s, rows * 34 * s), (24, 32, 40, 255))
     for i, n in enumerate(names):
         im = pics[n]
-        if n in PEOPLE or n in MARKS32 or n.startswith(('shore', 'fringe', 'shadow', 'wallface')):
+        if n in PEOPLE or n in MARKS32 or n.startswith(('shore', 'fringe', 'shadow', 'wallface', 'e_')):
             bg = Image.new('RGBA', im.size, (104, 170, 84, 255) if not n.startswith('shore') else (62, 128, 196, 255))
             if n.startswith('fringe'):
                 bg = Image.new('RGBA', im.size, (214, 180, 126, 255))
