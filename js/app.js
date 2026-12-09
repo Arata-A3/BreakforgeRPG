@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '0.31';
+  const APP_VERSION = '0.32';
   const SAVE_VERSION = 2;
 
   const {
@@ -64,6 +64,7 @@
       gold: 50,
       innBuff: 0,
       stepCount: 0,
+      facing: 'down',
       party: [hero],
       bag: {
         nextUid: 2,
@@ -131,6 +132,7 @@
     game.pos = migratePos(game.pos, def.pos);
     game.respawn = { ...migratePos(game.respawn, def.respawn), label: (game.respawn && game.respawn.label) || def.respawn.label };
     if (!Number.isFinite(game.gold) || game.gold < 0) game.gold = 0;
+    if (!['down', 'up', 'left', 'right'].includes(game.facing)) game.facing = 'down';
     if (!Array.isArray(game.party) || game.party.length === 0) game.party = def.party;
     if (!game.bag || typeof game.bag !== 'object') game.bag = def.bag;
     if (!Array.isArray(game.bag.weapons)) game.bag.weapons = [];
@@ -548,6 +550,8 @@
     const map = MAPS[game.pos.mapId];
     const nx = game.pos.x + dx;
     const ny = game.pos.y + dy;
+    // 進もうとした向きを向く（進めなくても）
+    game.facing = dy < 0 ? 'up' : dy > 0 ? 'down' : dx < 0 ? 'left' : 'right';
     if (nx < 0 || nx >= map.width || ny < 0 || ny >= map.height) { bumpAndRender(dx, dy); return; }
 
     const tileCh = map.rows[ny][nx];
@@ -1812,6 +1816,7 @@
   }
 
   function handleBattleVictory() {
+    renderBattle();  // 倒した魔物の HP を 0 にして見せてから結果へ
     const rewardMult = game.innBuff > 0 ? RULES.innRewardMult : 1;
     const totalExp = Math.ceil(battle.foes.reduce((s, f) => s + f.exp, 0) * rewardMult);
     const totalGold = Math.ceil(battle.foes.reduce((s, f) => s + f.gold, 0) * rewardMult);
@@ -1819,19 +1824,23 @@
 
     const rewardLogs = [`戦闘に勝利！ ${totalExp} EXP と ${totalGold} G を獲得。`];
     const lvLogs = [];
+    const before = Object.fromEntries(game.party.map((m) => [m.id, m.lv]));
     game.party.forEach((m) => {
       if (m.hp > 0) gainExpAndLevel(m, totalExp, lvLogs);
     });
     lvLogs.forEach((l) => rewardLogs.push(l.text));
+    const drops = [];
 
     // Drops
     battle.foes.forEach((f) => {
       if (f.dropWeapon && Math.random() < f.dropRate) {
         addWeaponToBag(f.dropWeapon);
         rewardLogs.push(`${WEAPONS[f.dropWeapon].name} を拾った！`);
+        drops.push(WEAPONS[f.dropWeapon].name);
       } else if (f.dropItem && Math.random() < RULES.itemDropRate) {
         addItemToBag(f.dropItem, 1);
         rewardLogs.push(`${ITEMS[f.dropItem].name} を拾った！`);
+        drops.push(ITEMS[f.dropItem].name);
       }
     });
 
@@ -1840,7 +1849,9 @@
     const sym = battle.sourceSymbol;
     if (!game.defeatedEnemies[mapId]) game.defeatedEnemies[mapId] = {};
     game.defeatedEnemies[mapId][sym.id] = true;
-    questsOnDefeat(mapId, sym, rewardLogs);
+    const questLogs = [];
+    questsOnDefeat(mapId, sym, questLogs);
+    rewardLogs.push(...questLogs);
 
     const firstEnding = !!(sym.isBoss && sym.ending && !game.flags.ending);
     if (sym.isBoss) {
@@ -1851,9 +1862,12 @@
     }
 
     rewardLogs.forEach((t, i) => addExploreLog(t, i === 0 ? 'heal' : 'accent'));
-    showToast(`${totalGold} G / ${totalExp} EXP 獲得！`);
-    endBattle();
-    if (firstEnding) openEndingModal();
+    endBattle({
+      kind: 'win', exp: totalExp, gold: totalGold, boosted: rewardMult > 1, drops, questLogs,
+      members: game.party.map((m) => ({ id: m.id, lv: m.lv, up: m.lv - before[m.id], exp: m.exp, next: nextLevelExp(m.lv), down: m.hp <= 0 })),
+      clearText: sym.isBoss ? sym.clearText || '' : '',
+      ending: firstEnding
+    });
   }
 
   // 魔王を倒したあとの、旅の終わりの場面（閉じたらそのまま旅を続けられる）
@@ -1878,6 +1892,7 @@
   }
 
   function handleBattleDefeat() {
+    renderBattle();
     const lost = Math.floor(game.gold / 2);
     game.gold -= lost;
     game.pos = { mapId: game.respawn.mapId, x: game.respawn.x, y: game.respawn.y };
@@ -1892,20 +1907,72 @@
 
     addExploreLog(`全滅してしまった…。${game.respawn.label} に運ばれた（${lost} G 失った）。`, 'danger');
     addExploreLog('武器を壊して刻んだ記憶とレベル、バッグの中身はすべて残っている。', 'accent');
-    showToast('最後の拠点へ帰還しました');
-    endBattle();
+    endBattle({ kind: 'lose', lost, place: game.respawn.label });
   }
 
-  function endBattle() {
+  // 戦闘を終える。result があれば、少し間をおいて結果の画面を出し、閉じたら探索に戻る
+  function endBattle(result = null) {
     battle = null;
     if (game.innBuff > 0) {
       game.innBuff -= 1;
       if (game.innBuff === 0) addExploreLog('宿屋で休んだ効き目が切れた。', 'muted');
     }
+    saveGame();
+    if (!result) { backToExplore(); return; }
+    ['cmd-attack', 'cmd-skill', 'cmd-bag', 'cmd-flee', 'btn-all-attack'].forEach((id) => { $(id).disabled = true; });
+    setTimeout(() => showBattleResult(result), 550);
+  }
+
+  function backToExplore() {
+    const r = $('battle-result');
+    if (r) r.hidden = true;
     $('battle-view').hidden = true;
     $('explore-view').hidden = false;
-    saveGame();
     renderExplore();
+  }
+
+  function showBattleResult(r) {
+    let el = $('battle-result');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'battle-result';
+      el.className = 'battle-result';
+      $('battle-view').appendChild(el);
+    }
+    let body;
+    if (r.kind === 'win') {
+      const rows = r.members.map((m) => {
+        const c = CHARACTER_DEFS[m.id];
+        const pct = Math.max(0, Math.min(100, Math.round((m.exp / m.next) * 100)));
+        return `<div class="res-member${m.down ? ' down' : ''}">
+          <span class="res-name">${esc(c.name)}</span>
+          <span class="res-lv">Lv.${m.lv}${m.up ? ` <span class="res-up">LEVEL UP!</span>` : ''}</span>
+          <span class="res-exp"><span class="res-exp-fill" style="width:${pct}%"></span></span>
+          <span class="res-next">${m.down ? '倒れていた' : `次まで ${m.next - m.exp}`}</span>
+        </div>`;
+      }).join('');
+      const extra = [...r.drops.map((d) => `${d} を拾った`), ...r.questLogs, ...(r.clearText ? [r.clearText] : [])]
+        .map((t) => `<li>${esc(t)}</li>`).join('');
+      body = `
+        <div class="res-title win">勝利！</div>
+        <div class="res-gain"><span>EXP <strong>+${r.exp}</strong></span><span>お金 <strong>+${r.gold} G</strong></span></div>
+        ${r.boosted ? '<div class="res-note">宿屋の効き目で 1.5 倍</div>' : ''}
+        <div class="res-members">${rows}</div>
+        ${extra ? `<ul class="res-list">${extra}</ul>` : ''}`;
+    } else {
+      body = `
+        <div class="res-title lose">全滅してしまった…</div>
+        <p class="res-text">${esc(r.place)} に運ばれた。お金を ${r.lost} G 失った。</p>
+        <p class="res-text">武器を壊して刻んだ記憶とレベル、バッグの中身はすべて残っている。</p>`;
+    }
+    el.innerHTML = `<div class="res-panel">${body}<button type="button" class="btn-sm primary res-ok" id="btn-result-ok">つづける</button></div>`;
+    el.hidden = false;
+    const ok = $('btn-result-ok');
+    ok.focus();
+    ok.onclick = () => {
+      backToExplore();
+      if (r.ending) openEndingModal();
+    };
   }
 
   // ---------- Rendering ----------
@@ -2032,9 +2099,12 @@
     }
     if (ch === '=' || ch === ':') {
       dirs.forEach(([d, dx, dy]) => {
-        if (at(x + dx, y + dy) !== '.') return;
+        const n = at(x + dx, y + dy);
+        if (n !== '.' && n !== 'T') return;
         const set = tilesetAt(map, x + dx, y + dy);
-        const ground = set ? TILESET_CHIPS[set]['.'] : 'grass';
+        // 木のマスも、その下の地面（草・雪・灰）として扱う
+        const ground = n === 'T' ? ({ snow: 'snow', snowtown: 'snow', dusk: 'ash' }[set] || 'grass')
+          : set ? TILESET_CHIPS[set]['.'] : 'grass';
         const f = FRINGE_OF[ground];
         if (f && hasChip(`${f}_${d}`)) out.push(`${f}_${d}`);
       });
@@ -2090,7 +2160,10 @@
     const ent = findEntityAt(map, mx, my);
     let entHtml = '';
     if (isHero) {
-      const chip = chipHtml('hero');
+      // 向きで絵を変える（右向きは左向きの絵を左右反転）
+      const f = game.facing || 'down';
+      const name = f === 'up' && hasChip('hero_up') ? 'hero_up' : (f === 'left' || f === 'right') && hasChip('hero_side') ? 'hero_side' : 'hero';
+      const chip = chipHtml(name, name === 'hero_side' && f === 'right' ? 'flip-x' : '');
       entHtml = `<span class="tile-entity hero-ent${chip ? ' has-chip' : ''}">${chip || iconSvg('hero')}</span>`;
     } else if (ent) {
       let eCls = 'ent-npc';

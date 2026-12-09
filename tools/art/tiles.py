@@ -1337,10 +1337,80 @@ def enemy_pics():
     return out
 
 
+# ---------- 主人公の後ろ姿と横向き（左向き。右向きは画面で左右反転） ----------
+HERO_PAL = {'hair': (186, 40, 64), 'cloth': (72, 150, 110), 'cloth2': (50, 114, 84), 'boots': (110, 70, 46), 'eye': (70, 120, 90)}
+
+
+def hero_back():
+    pal = HERO_PAL
+    p = Pic()
+    for i in range(22):                                   # 背中の剣（髪と体の後ろ。柄と剣先だけ見える）
+        x, y = 25 - i // 2 - i // 4, 2 + i
+        p.rect(x, y, 2, 2, (120, 80, 50) if i < 4 else (216, 226, 238))
+    p.rect(22, 5, 5, 1, (212, 168, 64))
+    face_and_body(p, pal)
+    h, h2 = pal['hair'], darken(pal['hair'], 0.25)
+    for y in range(1, 21):
+        for x in range(5, 27):
+            if ((x + 0.5 - 16) / 10) ** 2 + ((y + 0.5 - 10.5) / 10) ** 2 <= 1:
+                p.px(x, y, h if x < 19 else h2)
+    for x, y in ((12, 4), (13, 4), (14, 3), (11, 5), (12, 5), (15, 3), (13, 9), (19, 12)):
+        p.px(x, y, lighten(h, 0.35) if y < 8 else darken(h, 0.2))
+    p.outline(INK)
+    return p
+
+
+def hero_side():
+    pal = HERO_PAL
+    p = Pic()
+    s1, s2 = SKIN
+    h, h2 = pal['hair'], darken(pal['hair'], 0.25)
+    eye = pal['eye']
+    ell(p, 16, 30.5, 7, 1.6, (20, 16, 40), 0.3)
+    p.rect(12, 21, 8, 5, pal['cloth'])                   # 体
+    p.rect(17, 21, 3, 5, pal['cloth2'])
+    p.hline(12, 21, 8, lighten(pal['cloth'], 0.15))
+    p.rect(16, 26, 3, 2, darken(pal['cloth2'], 0.35))     # 後ろの足
+    p.rect(16, 28, 3, 2, darken(pal['boots'], 0.2))
+    p.rect(11, 26, 3, 2, darken(pal['cloth2'], 0.3))      # 前の足
+    p.rect(10, 28, 4, 2, pal['boots'])
+    p.rect(9, 9, 13, 10, s1)                              # 顔（左を向く）
+    p.rect(10, 19, 10, 1, s1)
+    p.rect(12, 20, 7, 1, s1)
+    p.px(8, 14, s1)                                       # 鼻
+    p.hline(9, 13, 4, darken(eye, 0.6))                   # 目
+    p.rect(10, 14, 3, 3, eye)
+    p.rect(10, 16, 3, 1, darken(eye, 0.35))
+    p.px(10, 14, (255, 255, 255))
+    p.px(11, 14, lighten(eye, 0.55))
+    p.rect(13, 17, 2, 1, (255, 150, 164))                 # 頬
+    p.px(9, 18, (206, 100, 108))                          # 口
+    for y in range(1, 20):                                # 髪（上と後ろ）
+        for x in range(7, 27):
+            inside = ((x + 0.5 - 17) / 10) ** 2 + ((y + 0.5 - 9) / 8) ** 2 <= 1
+            back = x >= 17 and y <= 19 and ((x + 0.5 - 18) / 8) ** 2 + ((y + 0.5 - 12) / 8) ** 2 <= 1
+            if (inside and y <= 11) or back:
+                p.px(x, y, h if x < 21 else h2)
+    for x, d in ((9, 2), (10, 1), (11, 2), (13, 1), (14, 2)):   # 前髪
+        for y in range(11, 11 + d):
+            p.px(x, y, h)
+    p.rect(17, 13, 2, 1, s2)                              # 耳
+    for x, y in ((12, 3), (13, 3), (14, 2), (11, 4), (12, 4)):
+        p.px(x, y, lighten(h, 0.4))
+    p.rect(10, 21, 3, 4, pal['cloth'])                    # 前の腕と剣
+    p.rect(10, 24, 2, 2, s1)
+    p.rect(6, 7, 2, 15, (216, 226, 238))
+    p.vline(6, 7, 15, (250, 252, 255))
+    p.rect(4, 21, 6, 2, (212, 168, 64))
+    p.rect(6, 23, 2, 3, (120, 80, 50))
+    p.outline(INK)
+    return p
+
+
 def draw_all():
     """名前 → 32x32 の RGBA 画像"""
     out = {}
-    for name, fn in {**TILES, **overlays(), **PEOPLE, **MARKS32, **enemy_pics()}.items():
+    for name, fn in {**TILES, **overlays(), **PEOPLE, 'hero_up': hero_back, 'hero_side': hero_side, **MARKS32, **enemy_pics()}.items():
         im = fn().im
         assert im.size == (N, N), name
         out[name] = im
@@ -1356,7 +1426,7 @@ def preview(path):
     sheet = Image.new('RGBA', (cols * 34 * s, rows * 34 * s), (24, 32, 40, 255))
     for i, n in enumerate(names):
         im = pics[n]
-        if n in PEOPLE or n in MARKS32 or n.startswith(('shore', 'fringe', 'shadow', 'wallface', 'e_')):
+        if n in PEOPLE or n in MARKS32 or n.startswith(('shore', 'fringe', 'shadow', 'wallface', 'e_', 'hero')):
             bg = Image.new('RGBA', im.size, (104, 170, 84, 255) if not n.startswith('shore') else (62, 128, 196, 255))
             if n.startswith('fringe'):
                 bg = Image.new('RGBA', im.size, (214, 180, 126, 255))
