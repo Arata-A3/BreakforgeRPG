@@ -1,12 +1,12 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '0.37';
+  const APP_VERSION = '0.38';
   const SAVE_VERSION = 4;
 
   const {
     RULES, OBJECTIVES, QUESTS, KIND_LABELS, WEAPONS, ITEMS, SKILLS, COMBOS, CHARACTER_DEFS,
-    ENEMIES, ENCOUNTER_GROUPS, MAPS, zoneAt, OLD_CHAR_IDS
+    ENEMIES, ENCOUNTER_GROUPS, MAPS, zoneAt, OLD_CHAR_IDS, REGION_BOSSES, STORY
   } = window.GameData;
   const { chipBgPos, iconSvg, hydrateIcons, hasChip, chipStyle, chipHtml, weaponIcon, itemIcon, enemyArt } = window.Icons;
 
@@ -79,7 +79,7 @@
         weapons: [{ uid: 1, defId: startWep, dur: WEAPONS[startWep].maxDur }],
         items: { potion: 2 }
       },
-      flags: { chests: {}, recruited: { [leaderId]: true }, bosses: {}, clearedArea1: false, camps: {} },
+      flags: { chests: {}, recruited: { [leaderId]: true }, bosses: {}, clearedArea1: false, camps: {}, scenes: {} },
       // クエスト: active = 受けたもの（倒した印など）/ done = 報告まで済んだもの / tracked = 目印を出すもの（'main' はメイン）
       quests: { active: {}, done: {}, tracked: 'main' },
       revealed: {},
@@ -173,6 +173,8 @@
     if (!game.flags.recruited) game.flags.recruited = { [game.leaderId]: true };
     if (!game.flags.bosses) game.flags.bosses = {};
     if (!game.flags.camps || typeof game.flags.camps !== 'object') game.flags.camps = {};
+    // 見た物語の場面（ボスの口上・休んだときの掛け合い）
+    if (!game.flags.scenes || typeof game.flags.scenes !== 'object') game.flags.scenes = {};
     if (!game.quests || typeof game.quests !== 'object') game.quests = def.quests;
     if (!game.quests.active || typeof game.quests.active !== 'object') game.quests.active = {};
     if (!game.quests.done || typeof game.quests.done !== 'object') game.quests.done = {};
@@ -730,7 +732,7 @@
     if (ent.kind === 'npc') {
       const npc = ent.data;
       if (npc.kind === 'talk') {
-        addExploreLog(`${npc.name}: ${npc.text}`);
+        addExploreLog(`${npc.name}: ${npcText(npc)}`);
         openTalkModal(npc);
       } else if (npc.kind === 'recruit') {
         openRecruitModal(npc);
@@ -761,8 +763,11 @@
     addExploreLog(`${placeName} で体を休めた。HPとMPが全回復した！`, 'heal');
     if (!free) showToast('全回復し、帰還拠点を記録しました');
     else showToast('焚き火で体力を回復しました');
+    const talk = nextBanter();
+    if (talk) game.flags.scenes['banter:' + talk.id] = true;
     saveGame();
     renderExplore();
+    if (talk) openSceneModal(free ? '焚き火を囲んで' : '宿の夜', talk.lines, '休む');
   }
 
   // ---------- 長押しで歩く ----------
@@ -1017,7 +1022,7 @@
   function openTalkModal(npc) {
     const qs = QUESTS.filter((q) => q.giver === npc.id && questState(q) !== 'done');
     const doneN = QUESTS.filter((q) => q.giver === npc.id && questState(q) === 'done').length;
-    const html = `<p>${esc(npc.text)}</p>`
+    const html = `<p>${esc(npcText(npc))}</p>`
       + (qs.length ? `<div class="list-btn-sub">依頼</div>${qs.map((q) => questCardHtml(q, true)).join('')}` : '')
       + (doneN ? `<div class="list-btn-sub">果たした依頼 ${doneN} 件</div>` : '');
     openInfoModal(npc.name, html);
@@ -1394,6 +1399,18 @@
 
   // ---------- Battle System ----------
   function startBattle(enemySym) {
+    // はじめて挑むボスは、戦う前に口上の場面を出す（閉じると戦いが始まる）
+    const intro = enemySym.isBoss && STORY.bossIntro[enemySym.id];
+    const introKey = 'intro:' + enemySym.id;
+    if (intro && !game.flags.scenes[introKey]) {
+      stopHoldWalk();
+      renderExplore();
+      openSceneModal(enemySym.label, withReacts(intro.lines, intro.react), '戦う', () => {
+        game.flags.scenes[introKey] = true;
+        startBattle(enemySym);
+      });
+      return;
+    }
     const groupIds = ENCOUNTER_GROUPS[enemySym.group] || ['slime'];
     const foes = groupIds.map((id, idx) => {
       const edef = ENEMIES[id];
@@ -1924,6 +1941,7 @@
       game.flags.bosses[sym.id] = true;
       if (sym.id === 's_boss') game.flags.clearedArea1 = true;
       if (sym.clearText) rewardLogs.push(sym.clearText);
+      if (REGION_BOSSES.includes(sym.id)) rewardLogs.push(thornText());
       if (sym.ending) game.flags.ending = true;
     }
 
@@ -1932,6 +1950,7 @@
       kind: 'win', exp: totalExp, gold: totalGold, boosted: rewardMult > 1, drops, questLogs,
       members: game.party.map((m) => ({ id: m.id, lv: m.lv, up: m.lv - before[m.id], exp: m.exp, next: nextLevelExp(m.lv), down: m.hp <= 0 })),
       clearText: sym.isBoss ? sym.clearText || '' : '',
+      scene: sym.isBoss && STORY.bossAfter[sym.id] ? sym.id : '',
       ending: firstEnding
     });
   }
@@ -1993,6 +2012,84 @@
       <div class="card-row"><button type="button" class="btn-sm primary" id="btn-opening-ok">旅立つ</button></div>
     `);
     $('btn-opening-ok').onclick = () => closeModal();
+  }
+
+  // ---------- 物語の場面 ----------
+  // 四方の主を何体倒したか
+  function regionBossCount() {
+    return REGION_BOSSES.filter((id) => game.flags.bosses[id]).length;
+  }
+
+  // 主を倒したあとに出す、茨がいくつほどけたかの一行
+  function thornText() {
+    const left = REGION_BOSSES.length - regionBossCount();
+    return left > 0
+      ? `遠く真ん中の荒野で、魔王城を囲む黒い茨がひと筋ほどけた気がする。（残りの主 ${left} 体）`
+      : '遠く真ん中の荒野で、魔王城を囲む黒い茨が、すべてほどけ落ちた。魔王城への道が開いている。';
+  }
+
+  // 町の人の言葉。進み具合の条件を満たす最後の言葉を使う
+  function npcText(npc) {
+    let text = npc.text;
+    (STORY.npcStages[npc.id] || []).forEach((st) => {
+      const ok = (!st.count || regionBossCount() >= st.count)
+        && (!st.boss || game.flags.bosses[st.boss])
+        && (!st.ending || game.flags.ending);
+      if (ok) text = st.text;
+    });
+    return text;
+  }
+
+  // 一行にいる仲間のせりふを、場面の行に足す
+  function withReacts(lines, react) {
+    const extra = react ? game.party.filter((m) => react[m.id]).map((m) => ({ who: m.id, text: react[m.id] })) : [];
+    return [...lines, ...extra];
+  }
+
+  // 休んだときに出す、まだ見ていない掛け合い（無ければ null）
+  function nextBanter() {
+    const inParty = new Set(game.party.map((m) => m.id));
+    const count = regionBossCount();
+    return STORY.banter.find((b) => !game.flags.scenes['banter:' + b.id]
+      && b.who.every((id) => inParty.has(id)) && count >= (b.count || 0)) || null;
+  }
+
+  function sceneLineHtml(line) {
+    if (typeof line === 'string') return `<p class="scene-narr">${esc(line)}</p>`;
+    const c = CHARACTER_DEFS[line.who];
+    const name = c ? c.name : line.who;
+    return `<div class="scene-line">${c ? faceHtml(c.id, 'face scene-face') : ''}<div><div class="scene-name">${esc(name)}</div><p>${esc(line.text)}</p></div></div>`;
+  }
+
+  // 物語の場面の窓。閉じ方（ボタン・Esc）にかかわらず、閉じたら onDone を呼ぶ
+  function openSceneModal(title, lines, btnLabel = 'つづける', onDone = null) {
+    openModal(title, `
+      <div class="scene-text">${lines.map(sceneLineHtml).join('')}</div>
+      <div class="card-row"><button type="button" class="btn-sm primary" id="btn-scene-ok">${esc(btnLabel)}</button></div>
+    `);
+    const dlg = $('modal-dialog');
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      dlg.removeEventListener('close', onClose);
+      if (onDone) onDone();
+    };
+    // 直前に閉じた別の窓の close が遅れて届くことがあるので、本当に閉じたときだけ受け取る
+    const onClose = () => { if (!dlg.open) finish(); };
+    dlg.addEventListener('close', onClose);
+    $('btn-scene-ok').onclick = () => {
+      closeModal();
+      finish();
+    };
+  }
+
+  // ボスを倒したあとの場面
+  function openBossAfterScene(bossId, onDone) {
+    const sc = STORY.bossAfter[bossId];
+    const lines = [...withReacts(sc.lines, sc.react), ...(sc.last || [])];
+    if (REGION_BOSSES.includes(bossId)) lines.push(thornText());
+    openSceneModal('戦いのあとで', lines, 'つづける', onDone);
   }
 
   // 魔王を倒したあとの、旅の終わりの場面（閉じたらそのまま旅を続けられる）
@@ -2075,7 +2172,7 @@
           <span class="res-next">${m.down ? '倒れていた' : `次まで ${m.next - m.exp}`}</span>
         </div>`;
       }).join('');
-      const extra = [...r.drops.map((d) => `${d} を拾った`), ...r.questLogs, ...(r.clearText ? [r.clearText] : [])]
+      const extra = [...r.drops.map((d) => `${d} を拾った`), ...r.questLogs, ...(r.clearText && !r.scene ? [r.clearText] : [])]
         .map((t) => `<li>${esc(t)}</li>`).join('');
       body = `
         <div class="res-title win">勝利！</div>
@@ -2095,7 +2192,9 @@
     ok.focus();
     ok.onclick = () => {
       backToExplore();
-      if (r.ending) openEndingModal();
+      const after = () => { if (r.ending) openEndingModal(); };
+      if (r.scene) openBossAfterScene(r.scene, after);
+      else after();
     };
   }
 
@@ -2763,7 +2862,7 @@
 
   function openInnModal(npc) {
     const html = `
-      <div class="card"><p>${esc(npc.text)}</p></div>
+      <div class="card"><p>${esc(npcText(npc))}</p></div>
       <div class="card"><p>ぐっすり眠って、宿のごちそうも食べられる。HPとMPが全回復するうえ、次の${RULES.innBattles}回の戦いでは攻撃と守りが少し上がり、もらえる経験値とお金が${RULES.innRewardMult}倍になる。</p></div>
       <div class="card-row">
         <button type="button" class="btn-sm primary" id="m-inn-stay" ${game.gold < npc.cost ? 'disabled' : ''}>泊まる（${npc.cost} G）</button>
@@ -2813,7 +2912,7 @@
       }).join('');
 
       openModal(`${npc.name}（所持 ${game.gold} G）`, `
-        <div class="card"><p>${esc(npc.text)}</p></div>
+        <div class="card"><p>${esc(npcText(npc))}</p></div>
         <strong>武器</strong>${wepHtml}
         <strong>道具</strong>${itemHtml}
       `);
