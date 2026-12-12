@@ -1479,6 +1479,14 @@ button.tile { border: none; }
 .ending-text p { line-height: 1.9; margin: 0 0 10px; }
 .ending-party { display: grid; gap: 6px; margin: 8px 0; }
 
+/* 物語の場面（ボスの口上・戦いのあと・休んだときの掛け合い） */
+.scene-text { margin-bottom: 8px; }
+.scene-narr { line-height: 1.9; margin: 0 0 10px; }
+.scene-line { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 10px; }
+.scene-line p { line-height: 1.8; margin: 0; }
+.scene-name { font-size: 12px; font-weight: 700; color: var(--accent); }
+.scene-face { width: 40px; height: 40px; }
+
 /* クエスト: 目的の行はボタン（押すと一覧） */
 button.area-objective { background: none; border: none; padding: 2px 0; font: inherit; text-align: left; cursor: pointer; width: 100%; }
 button.area-objective:hover span:last-child, button.area-objective:focus-visible span:last-child { text-decoration: underline; }

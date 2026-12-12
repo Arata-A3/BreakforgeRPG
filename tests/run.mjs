@@ -998,6 +998,88 @@ async function runE2E() {
     assert.equal(innTest.badge, '宿の効き目 あと5戦');
     console.log('[PASS] Inn stay gives a buff for the next battles');
 
+    // 19c. 物語の場面: ボスの口上・倒したあとの場面・進み具合で変わる町の人・休んだときの掛け合い
+    await loadSave(cdp, { pos: { mapId: 'shrine', x: 7, y: 2 } });
+    const introTest = await cdp.eval(`
+      const q = (s) => document.querySelector(s);
+      const wait = (ms) => new Promise(r => setTimeout(r, ms));
+      q('.dpad-btn[data-dir="0,-1"]').click();
+      await wait(100);
+      const title = q('#modal-title').textContent;
+      const text = q('#modal-body').textContent;
+      const battleBefore = !q('#battle-view').hidden;
+      await wait(450);
+      q('#btn-scene-ok').click();
+      await wait(150);
+      const s = JSON.parse(localStorage.getItem('breakforge_rpg_save'));
+      return { title, text, battleBefore, battleAfter: !q('#battle-view').hidden, seen: !!s.flags.scenes['intro:s_boss'] };
+    `);
+    assert.equal(introTest.title, '錆びた巨像・グラナ');
+    assert.ok(introTest.text.includes('テンチ'), 'Boss intro text expected');
+    assert.equal(introTest.battleBefore, false, 'Battle should wait for the intro');
+    assert.equal(introTest.battleAfter, true, 'Battle should start after the intro');
+    assert.equal(introTest.seen, true);
+
+    await loadSave(cdp, {
+      pos: { mapId: 'sea_cave_2', x: 1, y: 1 },
+      party: [{ id: 'hero', lv: 20, exp: 0, hp: 200, mp: 40, weaponUid: null }, { id: 'rosetta', lv: 20, exp: 0, hp: 200, mp: 10, weaponUid: null }],
+      bag: { nextUid: 5, weapons: [], items: {} },
+      flags: { chests: {}, recruited: { hero: true, rosetta: true }, bosses: { s_boss: true } },
+      battle: {
+        sourceMapId: 'sea_cave_2', symbolId: 'sc2_boss', selectedFoeIdx: 0,
+        foes: [{ uid: 0, defId: 'boss_karkinos', name: '大鋏の主', art: 'crab', isBoss: true, hp: 1, maxHp: 900, atk: 1, def: 0, spd: 1, exp: 10, gold: 10, actions: 2 }],
+        turnQueue: [{ side: 'ally', id: 'hero', spd: 99 }],
+        guardState: {}, partyGuardMult: 1, endured: [], logs: []
+      }
+    });
+    const afterTest = await cdp.eval(`
+      const q = (s) => document.querySelector(s);
+      q('#cmd-attack').click();
+      for (let i = 0; i < 40 && !q('#btn-result-ok'); i++) await new Promise(r => setTimeout(r, 50));
+      q('#btn-result-ok').click();
+      await new Promise(r => setTimeout(r, 50));
+      return { title: q('#modal-title').textContent, text: q('#modal-body').textContent, faces: q('#modal-body').querySelectorAll('.scene-line').length };
+    `);
+    assert.equal(afterTest.title, '戦いのあとで');
+    assert.ok(afterTest.text.includes('共用の錨') && afterTest.text.includes('海に沈めるもの'), 'Both party members should react: ' + afterTest.text);
+    assert.ok(!afterTest.text.includes('砂糖漬け'), 'Absent members should not speak');
+    assert.ok(afterTest.text.includes('残りの主 2 体'), 'Thorn line should count the remaining bosses');
+
+    await loadSave(cdp, { pos: { mapId: 'village', x: 9, y: 3 }, flags: { chests: {}, recruited: { hero: true }, bosses: { s_boss: true } } });
+    const npcStage = await cdp.eval(`
+      document.querySelector('.dpad-btn[data-dir="0,-1"]').click();
+      await new Promise(r => setTimeout(r, 100));
+      return document.querySelector('#modal-body').textContent;
+    `);
+    assert.ok(npcStage.includes('小石'), 'Village chief should talk about the beaten colossus: ' + npcStage);
+
+    await loadSave(cdp, {
+      pos: { mapId: 'world', x: 47, y: 33 },
+      party: [{ id: 'hero', lv: 5, exp: 0, hp: 10, mp: 5, weaponUid: null }, { id: 'luciel', lv: 5, exp: 0, hp: 10, mp: 5, weaponUid: null }],
+      flags: { chests: {}, recruited: { hero: true, luciel: true }, bosses: {} }
+    });
+    const banterTest = await cdp.eval(`
+      const q = (s) => document.querySelector(s);
+      const wait = (ms) => new Promise(r => setTimeout(r, ms));
+      q('.dpad-btn[data-dir="1,0"]').click();
+      await wait(100);
+      const first = { title: q('#modal-title').textContent, text: q('#modal-body').textContent };
+      await wait(450);
+      q('#btn-scene-ok').click();
+      await wait(50);
+      q('.dpad-btn[data-dir="-1,0"]').click();
+      await wait(50);
+      q('.dpad-btn[data-dir="1,0"]').click();
+      await wait(100);
+      const s = JSON.parse(localStorage.getItem('breakforge_rpg_save'));
+      return { first, againOpen: q('#modal-dialog').open, seen: !!s.flags.scenes['banter:meg_kona'] };
+    `);
+    assert.equal(banterTest.first.title, '焚き火を囲んで');
+    assert.ok(banterTest.first.text.includes('コナって'), 'Meg and Kona banter expected: ' + banterTest.first.text);
+    assert.equal(banterTest.againOpen, false, 'The same banter should not repeat');
+    assert.equal(banterTest.seen, true);
+    console.log('[PASS] Story scenes: boss intro, after-battle reactions, NPC stages, camp banter');
+
     // 19d. 地図の形が変わって木や岩の上になった前のセーブは、同じ地方の近くの歩けるマスへ移る
     const blocked = (() => {
       for (let y = 0; y < WORLD.height; y++) for (let x = 0; x < WORLD.width; x++) {
@@ -1037,6 +1119,12 @@ async function runE2E() {
       for (let i = 0; i < 40 && !q('#btn-result-ok'); i++) await new Promise(r => setTimeout(r, 50));
       q('#btn-result-ok').click();
       await new Promise(r => setTimeout(r, 50));
+      // 先に「戦いのあとで」の場面が出て、閉じると旅の終わりへ続く
+      const afterTitle = q('#modal-title').textContent;
+      const afterText = q('#modal-body').textContent;
+      await new Promise(r => setTimeout(r, 450));
+      q('#btn-scene-ok').click();
+      await new Promise(r => setTimeout(r, 50));
       const title = q('#modal-title').textContent;
       const open = q('#modal-dialog').open;
       const endText = q('#modal-body').textContent;
@@ -1044,8 +1132,10 @@ async function runE2E() {
       await new Promise(r => setTimeout(r, 450));
       q('#btn-ending-close').click();
       await new Promise(r => setTimeout(r, 50));
-      return { art, title, open, ending: s1.flags.ending, boss: !!s1.flags.bosses.cs2_boss, closed: !q('#modal-dialog').open, endText };
+      return { art, title, open, ending: s1.flags.ending, boss: !!s1.flags.bosses.cs2_boss, closed: !q('#modal-dialog').open, endText, afterTitle, afterText };
     `);
+    assert.equal(endingTest.afterTitle, '戦いのあとで', 'After-battle scene should come before the ending');
+    assert.ok(endingTest.afterText.includes('日よけの幕') && endingTest.afterText.includes('おじいちゃん'), 'Demon lord scene should reveal the sunshade and show Meg: ' + endingTest.afterText);
     assert.equal(endingTest.art, true, 'Demon lord art should be drawn');
     assert.equal(endingTest.open, true, 'Ending dialog should open');
     assert.equal(endingTest.title, '旅の終わり');
