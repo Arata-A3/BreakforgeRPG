@@ -84,7 +84,7 @@ function runStaticChecks() {
   queries.forEach((q) => assert.equal(q, vj.version, `Query ?v=${q} mismatch with ${vj.version}`));
 
   // 公開に要るもの: head の項目、manifest、サービスワーカー
-  for (const re of [/<title>BreakforgeRPG<\/title>/, /name="description"/, /rel="icon"/, /rel="apple-touch-icon"/, /rel="manifest"/, /og:image/]) {
+  for (const re of [/<title>Breakforge<\/title>/, /name="description"/, /rel="icon"/, /rel="apple-touch-icon"/, /rel="manifest"/, /og:image/]) {
     assert.ok(re.test(html), `index.html is missing ${re}`);
   }
   const desc = html.match(/name="description" content="([^"]+)"/)[1];
@@ -270,7 +270,7 @@ async function runE2E() {
     assert.equal(pickRes.pickClosed, true);
     assert.equal(pickRes.openingTitle, '旅のはじまり');
     assert.ok(pickRes.openingText.includes('コパミ'), 'Opening text should be the chosen one: ' + pickRes.openingText);
-    assert.equal(pickRes.title, 'BreakforgeRPG');
+    assert.equal(pickRes.title, 'Breakforge');
     assert.equal(pickRes.h1, 'BreakforgeRPG');
     assert.equal(pickRes.ver, 'v' + VERSION);
     assert.equal(pickRes.gold, '50');
