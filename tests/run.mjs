@@ -79,6 +79,22 @@ function runStaticChecks() {
   const m = appJs.match(/APP_VERSION = '([^']+)'/);
   assert.ok(m, 'APP_VERSION not found');
   assert.equal(m[1], vj.version, 'APP_VERSION mismatch with version.json');
+  // 上位の記憶に使う武器は、店・宝箱・魔物の落とし物のどこかで手に入る
+  const obtainable = new Set(Object.values(GD.ENEMIES).map((e) => e.dropWeapon).filter(Boolean));
+  for (const mp of Object.values(GD.MAPS)) {
+    (mp.npcs || []).forEach((n) => (n.stockWeapons || []).forEach((id) => obtainable.add(id)));
+    (mp.chests || []).forEach((c) => { if (c.rewardType === 'weapon') obtainable.add(c.rewardId); });
+  }
+  for (const c of GD.COMBOS) {
+    for (const w of c.weapons) {
+      assert.ok(GD.WEAPONS[w], `Combo ${c.id} uses unknown weapon ${w}`);
+      assert.ok(obtainable.has(w), `Combo ${c.id} weapon ${w} cannot be obtained`);
+    }
+    if (c.skill) assert.ok(GD.SKILLS[c.skill], `Combo ${c.id} uses unknown skill ${c.skill}`);
+  }
+  for (const w of Object.values(GD.WEAPONS)) {
+    if (w.learnSkill) assert.ok(GD.SKILLS[w.learnSkill], `Weapon ${w.id} teaches unknown skill ${w.learnSkill}`);
+  }
   const queries = [...html.matchAll(/\?v=([0-9.]+)/g)].map((x) => x[1]);
   assert.ok(queries.length >= 4, 'Missing ?v= queries in index.html');
   queries.forEach((q) => assert.equal(q, vj.version, `Query ?v=${q} mismatch with ${vj.version}`));

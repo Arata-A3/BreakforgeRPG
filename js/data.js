@@ -103,6 +103,41 @@
       learnSkill: 'aimed_shot', learnTrait: null,
       desc: 'しなやかな枝を張った弓。弦が切れる頃には、風を読む鋭さが宿る。'
     },
+    hunting_bow: {
+      id: 'hunting_bow', name: '狩人の短弓', kind: 'bow', icon: 'bow',
+      atk: 12, matk: 0, maxDur: 14, price: 260, shatterMult: 1.7,
+      breakBonus: { spd: 2, atk: 2 },
+      learnSkill: 'quick_shot', learnTrait: null,
+      desc: '森の狩人が使い込んだ短い弓。引きが軽く、獲物より先に矢が届く。'
+    },
+    flint_dagger: {
+      id: 'flint_dagger', name: '火打ちの短剣', kind: 'dagger', icon: 'dagger',
+      atk: 8, matk: 5, maxDur: 10, price: 220, shatterMult: 1.8,
+      breakBonus: { atk: 1, matk: 2, spd: 1 },
+      learnSkill: 'spark_stab', learnTrait: null,
+      desc: '火打ち石を削った刃。斬りつけるたびに小さな火花が散る。'
+    },
+    iron_longbow: {
+      id: 'iron_longbow', name: '鉄張りの長弓', kind: 'bow', icon: 'bow',
+      atk: 18, matk: 0, maxDur: 18, price: 620, shatterMult: 1.8,
+      breakBonus: { atk: 3, spd: 2 },
+      learnSkill: 'piercing_arrow', learnTrait: null,
+      desc: '鉄の板で背を固めた長弓。坑道の鍛冶屋が、岩を射抜くために打った。'
+    },
+    glass_sword: {
+      id: 'glass_sword', name: '硝子の剣', kind: 'sword', icon: 'sword',
+      atk: 16, matk: 2, maxDur: 5, price: 480, shatterMult: 2.4,
+      breakBonus: { atk: 3, maxHp: 4, spd: 1 },
+      learnSkill: 'shard_rain', learnTrait: null,
+      desc: '坑道の奥の砂から吹いた透明な剣。五度振れば砕けるが、その欠片が敵に降りそそぐ。'
+    },
+    rune_staff: {
+      id: 'rune_staff', name: '刻印の杖', kind: 'staff', icon: 'staff',
+      atk: 5, matk: 15, maxDur: 14, price: 600, shatterMult: 1.8,
+      breakBonus: { matk: 3, maxMp: 3 },
+      learnSkill: 'spark_storm', learnTrait: null,
+      desc: '古い文字がびっしりと刻まれた杖。文字が一つずつ光り、最後には全部が弾ける。'
+    },
     forge_hammer: {
       id: 'forge_hammer', name: '古鍛冶の槌', kind: 'axe', icon: 'anvil',
       atk: 16, matk: 0, maxDur: 24, price: 0, shatterMult: 2.1,
@@ -584,6 +619,61 @@
       hits: 2, power: 1.35, critBonus: 0.1, usesDurability: true,
       desc: '剣と矛で十字に斬り裂く2回攻撃。会心も少し出やすい（耐久-1）。'
     },
+    quick_shot: {
+      id: 'quick_shot', name: '早撃ち', mp: 2, target: 'enemy', type: 'phys_crit',
+      power: 1.3, critBonus: 0.15, usesDurability: true,
+      desc: '構える前に矢を放つ。武器威力1.3倍で、会心が出やすい（耐久-1）。'
+    },
+    spark_stab: {
+      id: 'spark_stab', name: '火花突き', mp: 3, target: 'enemy', type: 'hybrid',
+      power: 1.2, usesDurability: true,
+      desc: '火花をまとった突き。力と魔力の両方が威力になる（耐久-1）。'
+    },
+    piercing_arrow: {
+      id: 'piercing_arrow', name: '岩通し', mp: 6, target: 'enemy', type: 'phys_pierce',
+      power: 1.85, usesDurability: true,
+      desc: '岩も通す重い矢。敵の守りを貫く（耐久-1）。'
+    },
+    shard_rain: {
+      id: 'shard_rain', name: '玻璃の雨', mp: 5, target: 'all_enemies', type: 'phys',
+      power: 1.1, critBonus: 0.1, usesDurability: true,
+      desc: '刃の欠片を散らし、敵全体を斬る。会心も少し出やすい（耐久-1）。'
+    },
+    spark_storm: {
+      id: 'spark_storm', name: '刻印の嵐', mp: 9, target: 'all_enemies', type: 'magic',
+      power: 1.5, flat: 10, usesDurability: false,
+      desc: '刻印を弾けさせ、敵全体に魔法ダメージを与える。'
+    },
+    hawk_rain: {
+      id: 'hawk_rain', name: '鷹の驟雨', mp: 10, target: 'all_enemies', type: 'phys_pierce',
+      power: 1.15, usesDurability: true,
+      desc: '空から射下ろす矢の雨。敵全体の守りを貫く（耐久-1）。'
+    },
+    blaze_fang: {
+      id: 'blaze_fang', name: '焔牙', mp: 8, target: 'enemy', type: 'hybrid',
+      power: 1.65, critBonus: 0.1, usesDurability: true,
+      desc: '短剣の火花と杖の炎を重ねた一撃。力と魔力の両方が大きな威力になる（耐久-1）。'
+    },
+    frost_flare: {
+      id: 'frost_flare', name: '氷炎', mp: 13, target: 'enemy', type: 'magic',
+      power: 2.6, flat: 20, usesDurability: false,
+      desc: '炎と氷を一度にぶつける。一体に大きな魔法ダメージを与える。'
+    },
+    timber_quake: {
+      id: 'timber_quake', name: '大樹倒し', mp: 12, target: 'all_enemies', type: 'phys_pierce',
+      power: 1.25, usesDurability: true,
+      desc: '大木を倒すように斧を振り下ろし、敵全体の守りを貫く（耐久-1）。'
+    },
+    riptide_lance: {
+      id: 'riptide_lance', name: '引き潮の二段突き', mp: 9, target: 'enemy', type: 'phys_multi',
+      hits: 2, power: 1.15, usesDurability: true,
+      desc: '突いて引き、もう一度突く2回攻撃（耐久-1）。'
+    },
+    arcane_tide: {
+      id: 'arcane_tide', name: '刻印の大潮', mp: 16, target: 'all_enemies', type: 'magic',
+      power: 2.1, flat: 20, usesDurability: false,
+      desc: '刻印の光を大潮に乗せ、敵全体に大きな魔法ダメージを与える。'
+    },
     twilight_lance: {
       id: 'twilight_lance', name: '黄昏の槍撃', mp: 16, target: 'enemy', type: 'hybrid',
       power: 1.8, usesDurability: true,
@@ -625,7 +715,21 @@
     {
       id: 'c_starfall', weapons: ['star_staff', 'shadow_bow'],
       trait: { id: 'trait_starfall', name: '星の加護', desc: '魔法の技で与えるダメージが15%上がる' }
-    }
+    },
+    { id: 'c_hawk', weapons: ['yew_bow', 'iron_longbow'], skill: 'hawk_rain' },
+    {
+      id: 'c_keen', weapons: ['hunting_bow', 'snowowl_bow'],
+      trait: { id: 'trait_keen', name: '鷹の目', desc: '会心の確率が10%上がる' }
+    },
+    {
+      id: 'c_echo', weapons: ['glass_sword', 'crystal_dagger'],
+      trait: { id: 'trait_echo', name: '残響', desc: '武器が砕けたとき、最大MPの20%を回復する' }
+    },
+    { id: 'c_blaze', weapons: ['flint_dagger', 'ember_rod'], skill: 'blaze_fang' },
+    { id: 'c_frost_flare', weapons: ['oak_staff', 'aurora_staff'], skill: 'frost_flare' },
+    { id: 'c_timber', weapons: ['woodcut_axe', 'glacier_axe'], skill: 'timber_quake' },
+    { id: 'c_riptide', weapons: ['hunter_spear', 'coral_spear'], skill: 'riptide_lance' },
+    { id: 'c_arcane', weapons: ['rune_staff', 'pearl_staff'], skill: 'arcane_tide' }
   ];
 
   // 主人公の候補の4人。最初に選んだ1人が主人公になり、ほかの3人はそれぞれの故郷で仲間になる
@@ -1298,7 +1402,9 @@
             "knight_lance",
             "sunlight_staff",
             "ember_rod",
-            "yew_bow"
+            "yew_bow",
+            "hunting_bow",
+            "flint_dagger"
           ],
           "stockItems": [
             "potion",
@@ -2053,7 +2159,10 @@
             "lantern_staff",
             "berserk_axe",
             "knight_lance",
-            "ember_rod"
+            "ember_rod",
+            "iron_longbow",
+            "glass_sword",
+            "rune_staff"
           ],
           "stockItems": [
             "potion",
@@ -2390,7 +2499,9 @@
             "pearl_staff",
             "harpoon_bow",
             "black_iron_sword",
-            "lantern_staff"
+            "lantern_staff",
+            "iron_longbow",
+            "rune_staff"
           ],
           "stockItems": [
             "potion",
@@ -2743,7 +2854,9 @@
             "aurora_staff",
             "snowowl_bow",
             "coral_spear",
-            "pearl_staff"
+            "pearl_staff",
+            "hunting_bow",
+            "glass_sword"
           ],
           "stockItems": [
             "potion",
@@ -3329,7 +3442,9 @@
             "yew_bow",
             "knight_lance",
             "ember_rod",
-            "crystal_dagger"
+            "crystal_dagger",
+            "hunting_bow",
+            "flint_dagger"
           ],
           "stockItems": [
             "potion",

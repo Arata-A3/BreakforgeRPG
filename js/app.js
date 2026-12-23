@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '0.43';
+  const APP_VERSION = '0.44';
   const SAVE_VERSION = 4;
 
   const {
@@ -422,6 +422,13 @@
       const heal = Math.max(1, Math.round(maxHp * 0.2));
       member.hp = Math.min(maxHp, member.hp + heal);
       logs.push({ text: `残光が ${cdef.name} を包み、HPが ${heal} 回復した。`, cls: 'heal' });
+    }
+    // 残響: 武器が砕けたとき、MP が戻る
+    if (hasTrait(member, 'trait_echo') && member.hp > 0) {
+      const maxMp = getMemberStats(member).maxMp;
+      const gain = Math.max(1, Math.round(maxMp * 0.2));
+      member.mp = Math.min(maxMp, member.mp + gain);
+      logs.push({ text: `砕けた音の残響で、${cdef.name} のMPが ${gain} 回復した。`, cls: 'heal' });
     }
 
     // 壊れたら次の武器を持つ（設定）: 同じ武器 → 同じ種類 → 得意な種類 の順に、誰も持っていないものを選ぶ
@@ -1690,7 +1697,7 @@
     const power = opts.hybrid ? st.atk + st.matk : st.atk;
     let raw = power * mult - foe.def * defFactor + Math.floor(Math.random() * 3);
 
-    const critChance = RULES.critRate + (opts.critBonus || 0) + (hasTrait(attacker, 'trait_fang') ? 0.15 : 0);
+    const critChance = RULES.critRate + (opts.critBonus || 0) + (hasTrait(attacker, 'trait_fang') ? 0.15 : 0) + (hasTrait(attacker, 'trait_keen') ? 0.1 : 0);
     const isCrit = Math.random() < critChance;
     if (isCrit) raw *= RULES.critMult;
 
