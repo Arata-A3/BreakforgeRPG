@@ -39,8 +39,8 @@
   const visited = (mapId) => (game.revealed[mapId] || []).length > 0;
   const recruited = (charId) => !!game.flags.recruited[charId];
 
-  const weaponName = (id) => (seenWeapon(id) ? WEAPONS[id].name : `???（${KIND_LABELS[WEAPONS[id].kind]}）`);
-  const itemName = (id) => (seenItem(id) ? ITEMS[id].name : '???（道具）');
+  const weaponName = (id) => (seenWeapon(id) ? WEAPONS[id].name : `未知の${KIND_LABELS[WEAPONS[id].kind]}`);
+  const itemName = (id) => (seenItem(id) ? ITEMS[id].name : '未知の道具');
   const skillName = (id) => (knownSkill(id) ? SKILLS[id].name : '???');
   const mapName = (id) => MAPS[id].name;
   // 図鑑に出す場所（隠し蔵のように、その場で作る場所は除く）
@@ -74,7 +74,7 @@
   function enemyName(id) {
     if (seenEnemy(id)) return ENEMIES[id].name;
     const places = enemyPlaces(id);
-    return places.length ? `???（${places[0].place}の魔物）` : '???';
+    return places.length ? `${places[0].place}の未知の魔物` : '???';
   }
 
   // 道具を落とす確率（武器を落としたときは道具を落とさない）
@@ -91,26 +91,26 @@
         const stock = kind === 'weapon' ? shop.stockWeapons : shop.stockItems;
         if (stock.includes(id)) {
           const price = kind === 'weapon' ? WEAPONS[id].price : ITEMS[id].price;
-          out.push(`${placeName(map, shop.x, shop.y)}「${shop.name}」で買う（${price} G）`);
+          out.push(`${placeName(map, shop.x, shop.y)}「${shop.name}」で買う・${price} G`);
         }
       });
       map.chests.forEach((c) => {
         if (c.rewardType === kind && c.rewardId === id) {
           const opened = !!game.flags.chests[c.id];
-          out.push(`${placeName(map, c.x, c.y)}の宝箱${c.qty ? `（${c.qty}個）` : ''}${opened ? '［開けた］' : ''}`);
+          out.push(`${placeName(map, c.x, c.y)}の宝箱${c.qty ? ` ${c.qty}個` : ''}${opened ? ' <span class="pill">開けた</span>' : ''}`);
         }
       });
     });
     Object.values(ENEMIES).forEach((e) => {
       if (kind === 'weapon' && e.dropWeapon === id && e.dropRate > 0) {
-        out.push(`${enemyName(e.id)}が落とす（${pct(e.dropRate)}）`);
+        out.push(`${enemyName(e.id)}が ${pct(e.dropRate)} で落とす`);
       }
       if (kind === 'item' && e.dropItem === id) {
         const r = itemDropChance(e);
-        if (r > 0) out.push(`${enemyName(e.id)}が落とす（${pct(r)}）`);
+        if (r > 0) out.push(`${enemyName(e.id)}が ${pct(r)} で落とす`);
       }
     });
-    if (kind === 'weapon' && WEAPONS[id].vault) out.push(`隠し蔵（Lv.${WEAPONS[id].vaultLv} 以上）: 番人が必ずその段のどれか1本を落とす。宝箱からも出る`);
+    if (kind === 'weapon' && WEAPONS[id].vault) out.push(`Lv.${WEAPONS[id].vaultLv} 以上の隠し蔵: 番人が必ずその段のどれか1本を落とす。宝箱からも出る`);
     Object.values(CHARACTER_DEFS).forEach((c) => {
       if (kind === 'weapon' && c.startWeapon === id) {
         out.push(`${recruited(c.id) ? c.name : '仲間'}が初めから持っている`);
@@ -153,7 +153,7 @@
       const bonus = Object.entries(w.breakBonus).map(([k, v]) => `${STAT_NAMES[k]}+${v}`).join(' / ');
       const learn = [
         w.learnSkill ? `技「${esc(SKILLS[w.learnSkill].name)}」` : '',
-        w.learnTrait ? `特性「${esc(w.learnTrait.name)}」（${esc(w.learnTrait.desc)}）` : ''
+        w.learnTrait ? `特性「${esc(w.learnTrait.name)}」: ${esc(w.learnTrait.desc)}` : ''
       ].filter(Boolean).join('、') || 'なし';
       const counts = game.party.map((m) => `${esc(CHARACTER_DEFS[m.id].name)} ${m.brokenCounts[w.id] || 0}回`).join(' / ');
       const fans = Object.values(CHARACTER_DEFS).filter((c) => c.favKinds.includes(w.kind)).map((c) => (recruited(c.id) ? c.name : '???'));
@@ -165,7 +165,7 @@
           </div>
           <div class="list-btn-sub">${esc(w.desc)}</div>
           ${line('性能', `攻+${w.atk}${w.matk ? ` 魔+${w.matk}` : ''} / 耐久 ${w.maxDur} / 砕撃 ${mult(w.shatterMult)}`)}
-          ${line('壊すたび', `${esc(bonus)}（得意武器なら${mult(RULES.favMult)}、端数切り上げ）`)}
+          ${line('壊すたび', `${esc(bonus)}。得意武器なら${mult(RULES.favMult)}で、端数は切り上げ`)}
           ${helpers.memberGainRows ? line('仲間ごと', helpers.memberGainRows(w)) : ''}
           ${line('初めて壊す', learn)}
           ${line('得意な仲間', fans.length ? esc(fans.join('・')) : 'なし')}
@@ -201,9 +201,9 @@
       const placeHtml = list(places.map((p) => `${esc(p.place)}「${esc(p.label)}」${p.boss ? ' <span class="pill accent">ボス</span>' : p.strong ? ' <span class="pill">強敵</span>' : ''}`));
       if (!seenEnemy(e.id)) return hiddenCard('???', e.isBoss ? 'ボス' : '魔物', line('出る場所', placeHtml));
       const drops = [];
-      if (e.dropWeapon && e.dropRate > 0) drops.push(`${esc(weaponName(e.dropWeapon))}（${pct(e.dropRate)}）`);
+      if (e.dropWeapon && e.dropRate > 0) drops.push(`${esc(weaponName(e.dropWeapon))} ${pct(e.dropRate)}`);
       const ir = itemDropChance(e);
-      if (ir > 0) drops.push(`${esc(itemName(e.dropItem))}（${pct(ir)}）`);
+      if (ir > 0) drops.push(`${esc(itemName(e.dropItem))} ${pct(ir)}`);
       const tags = [e.isBoss ? 'ボス' : '', (e.actions || 1) > 1 ? `1ラウンドに${e.actions}回動く` : ''].filter(Boolean);
       return `
         <div class="card">
@@ -252,7 +252,7 @@
       if (sk.guardMult) detail.push(`受けるダメージ ${pct(sk.guardMult)}`);
       if (sk.type === 'heal' || sk.type === 'heal_all') detail.push(`回復量 魔力×${sk.power}+${sk.flat}`);
       if (sk.ratio) detail.push(`最大HPの${pct(sk.ratio)}で起き上がる`);
-      detail.push(sk.usesDurability ? '武器の耐久を1使う（残り1なら砕撃）' : '武器の耐久は使わない');
+      detail.push(sk.usesDurability ? '武器の耐久を1使う。残り1なら砕撃になる' : '武器の耐久は使わない');
       return `
         <div class="card">
           <div class="card-row"><strong>${esc(sk.name)} <span class="pill">MP ${sk.mp}</span> ${tag}</strong><span class="list-btn-sub">${esc(SKILL_TYPE_LABEL[sk.type] || '')} / ${esc(TARGET_LABEL[sk.target] || '')}</span></div>
@@ -316,10 +316,10 @@
     realMaps().forEach((m) => m.portals.forEach((p) => {
       if (p.toMap !== place.id) return;
       if (place.zone && !inZone(MAPS[place.id], place.zone, p.toX, p.toY)) return;
-      const locked = p.requiresBosses ? `（${p.requiresBosses.map((id) => esc(enemyName(bossEnemyOf(id)))).join('・')}をすべて倒すと開く）` : '';
+      const locked = p.requiresBosses ? `。${p.requiresBosses.map((id) => esc(enemyName(bossEnemyOf(id)))).join('・')}をすべて倒すと開く` : '';
       out.push(`${esc(placeName(m, p.x, p.y))}から${locked}`);
     }));
-    (place.gates || []).forEach((gt) => out.push(`「${esc(gt.label)}」を通って（${esc(enemyName(bossEnemyOf(gt.requiresBoss)))}を倒すと開く）`));
+    (place.gates || []).forEach((gt) => out.push(`「${esc(gt.label)}」を通る。${esc(enemyName(bossEnemyOf(gt.requiresBoss)))}を倒すと開く`));
     if (place.zone && out.length === 0) out.push('地上でつながっている');
     return out;
   }
@@ -335,22 +335,22 @@
       }
       const fac = [];
       map.npcs.forEach((n) => {
-        if (n.kind === 'inn') fac.push(`${esc(n.name)}: 泊まると全回復し、全滅したときの戻り先になる（${n.cost} G）`);
+        if (n.kind === 'inn') fac.push(`${esc(n.name)}: 泊まると全回復し、全滅したときの戻り先になる。1泊 ${n.cost} G`);
         if (n.kind === 'shop') {
           const w = n.stockWeapons.map((id) => `${esc(WEAPONS[id].name)} ${WEAPONS[id].price} G`).join('、');
           const it = n.stockItems.map((id) => `${esc(ITEMS[id].name)} ${ITEMS[id].price} G`).join('、');
           fac.push(`${esc(n.name)}<div class="list-btn-sub">武器: ${w}</div><div class="list-btn-sub">道具: ${it}</div>`);
         }
-        if (n.kind === 'recruit') fac.push(`${esc(n.name)}（仲間になる${recruited(n.charId) ? '・加入済み' : ''}）`);
-        if (n.kind === 'talk') fac.push(`${esc(n.name)}（話を聞ける）`);
-        if (n.kind === 'deep' && (!n.requiresEnding || game.flags.ending)) fac.push(`${esc(n.name)}（目録を選んで隠し蔵に入れる）`);
+        if (n.kind === 'recruit') fac.push(`${esc(n.name)}: 仲間になる${recruited(n.charId) ? ' <span class="pill">加入済み</span>' : ''}`);
+        if (n.kind === 'talk') fac.push(`${esc(n.name)}: 話を聞ける`);
+        if (n.kind === 'deep' && (!n.requiresEnding || game.flags.ending)) fac.push(`${esc(n.name)}: 目録を選んで隠し蔵に入れる`);
       });
-      map.camps.forEach((c) => fac.push(`${esc(c.name)}: 触れると全回復し、全滅したときの戻り先になる（無料）`));
+      map.camps.forEach((c) => fac.push(`${esc(c.name)}: 触れると全回復し、全滅したときの戻り先になる。無料`));
       const foes = map.enemies.map((sym) => {
         const names = (ENCOUNTER_GROUPS[sym.group] || []).map((id) => esc(enemyName(id))).join('・');
         const tag = sym.isBoss ? ' <span class="pill accent">ボス</span>' : sym.strong ? ' <span class="pill">強敵</span>' : '';
-        const beaten = sym.isBoss && game.flags.bosses[sym.id] ? '［倒した］' : '';
-        return `「${esc(symbolLabel(sym))}」${tag} ${names}${beaten}${sym.roam ? '<span class="list-btn-sub">（うろつく）</span>' : ''}`;
+        const beaten = sym.isBoss && game.flags.bosses[sym.id] ? ' <span class="pill">倒した</span>' : '';
+        return `「${esc(symbolLabel(sym))}」${tag} ${names}${beaten}${sym.roam ? ' <span class="pill">うろつく</span>' : ''}`;
       });
       const chests = map.chests.map((c) => {
         const what = c.rewardType === 'weapon' ? weaponName(c.rewardId)
@@ -358,8 +358,8 @@
             : `${c.amount} G`;
         return `${esc(what)} ${game.flags.chests[c.id] ? '<span class="pill">開けた</span>' : '<span class="pill accent">まだ</span>'}`;
       });
-      const exits = [...map.portals.map((p) => `${esc(p.label)}${(p.requiresBoss && !game.flags.bosses[p.requiresBoss]) || (p.requiresBosses && p.requiresBosses.some((id) => !game.flags.bosses[id])) ? '（まだ開かない）' : ''}`),
-        ...(map.gates || []).map((gt) => `${esc(gt.label)}${game.flags.bosses[gt.requiresBoss] ? '（開いた）' : '（まだ開かない）'}`)];
+      const exits = [...map.portals.map((p) => `${esc(p.label)}${(p.requiresBoss && !game.flags.bosses[p.requiresBoss]) || (p.requiresBosses && p.requiresBosses.some((id) => !game.flags.bosses[id])) ? ' <span class="pill">まだ開かない</span>' : ''}`),
+        ...(map.gates || []).map((gt) => `${esc(gt.label)}${game.flags.bosses[gt.requiresBoss] ? ' <span class="pill">開いた</span>' : ' <span class="pill">まだ開かない</span>'}`)];
       const notes = [];
       if (map.safe) notes.push('魔物は出ない');
       if (map.dark) notes.push('灯りが届かず、見える範囲が狭い');
@@ -421,45 +421,45 @@
     return [
       sec('武器の耐久と砕撃', [
         'こうげきと、武器を使う技は、耐久を1使う。素手は耐久を使わない。',
-        `耐久が残り1のときの一撃は「砕撃」になり、武器ごとの倍率（${mult(shatterMin)}〜${mult(shatterMax)}）で威力が上がる。そのあと武器は砕ける。`,
+        `耐久が残り1のときの一撃は「砕撃」になり、武器ごとに${mult(shatterMin)}〜${mult(shatterMax)}の倍率で威力が上がる。そのあと武器は砕ける。`,
         '連続攻撃の技では、砕撃になるのは最後の一撃だけ。敵全体を攻撃する技は一振りなので、全員に砕撃が乗る。',
         '特性「砕撃の極み」があると、砕撃の倍率がさらに1.25倍になる。'
       ]),
       sec('武器を壊したときの成長', [
         '壊した本人に、武器ごとの能力が永久に加わる。同じ武器を何度壊しても、そのたびに加わる。',
-        `得意武器を壊すと、加わる量が${mult(RULES.favMult)}（端数切り上げ）。特性「鍛冶の魂」があると、さらに+1。`,
+        `得意武器を壊すと、加わる量が${mult(RULES.favMult)}で、端数は切り上げ。特性「鍛冶の魂」があると、さらに+1。`,
         '技や特性を持つ武器は、その仲間が初めて壊したときに覚える。',
-        '2本の武器の記憶を同じ仲間が重ねると、上位の技や特性を閃く（「上位の記憶」のタブ）。'
+        '2本の武器の記憶を同じ仲間が重ねると、上位の技や特性を閃く。組み合わせは「上位の記憶」のタブで見られる。'
       ]),
       sec('隠し蔵', [
         '地上の各地方にある古い洞穴から、目録を選んで隠し蔵に入れる。初めて調べた洞穴では、その地方に合った目録が1枚手に入る。',
         '目録ごとに形の決まった蔵に入れる。階を下りるほど魔物が強くなり、いちばん下の階に番人がいる。',
         '番人を倒すと、レベルの高い目録が手に入る。目録は魔物がときどき落とし、蔵の宝箱にも入っている。レベルに上限は無い。',
         '蔵の武器は蔵のレベルに合わせて強くなり、ここでしか手に入らない。',
-        '目録は何度でも使える。蔵の外に出たり全滅したりすると、その回の探索は終わる（目録は残る）。魔王を倒したあとは、玉座の間のカホウからも入れる。'
+        '目録は何度でも使える。蔵の外に出たり全滅したりすると、その回の探索は終わる。目録は残る。魔王を倒したあとは、玉座の間のカホウからも入れる。'
       ]),
       sec('ダメージの目安', [
-        `物理: 攻撃力×技の倍率 − 敵の守り×${RULES.defFactor}（守りを貫く技は×${RULES.pierceDefFactor}）`,
-        `力と魔力の技: （攻撃力＋魔力）×倍率 − 敵の守り×${RULES.hybridDefFactor}`,
+        `物理: 攻撃力×技の倍率 − 敵の守り×${RULES.defFactor}。守りを貫く技は×${RULES.pierceDefFactor}`,
+        `力と魔力の技: 攻撃力と魔力の和×倍率 − 敵の守り×${RULES.hybridDefFactor}`,
         `魔法: 魔力×倍率＋固定値 − 敵の守り×${RULES.magicDefFactor}`,
         `受けるダメージ: 敵の攻撃 − 自分の守り×${RULES.takenDefFactor}`,
         `会心: ${pct(RULES.critRate)}の確率で${mult(RULES.critMult)}。`,
         `得意武器を持つと、武器の攻撃力・魔力が${mult(RULES.favMult)}になる。素手の攻撃力は、力の${pct(RULES.unarmedRate)}。`
       ]),
       sec('行動の順番とコマンド', [
-        '毎ラウンド、素早さの高い順に1人ずつ動く（少しだけ揺らぎがある）。',
+        '毎ラウンド、素早さの高い順に1人ずつ動く。順番には少しだけ揺らぎがある。',
         'バッグからの武器の持ち替えは、手番を使わない。道具を使うと手番を使う。',
         '「身構える」などの守りは、次の自分の手番まで続く。'
       ]),
       sec('逃げる・強敵・ボス', [
         `ふつうの魔物からは${pct(RULES.fleeRate)}の確率で逃げられる。失敗すると手番を使う。`,
-        'マップで角のある印は強敵。強敵とボスからは逃げられない（試しても手番は使わない）。',
+        'マップで角のある印は強敵。強敵とボスからは逃げられない。逃げようとしても手番は使わない。',
         'ボスは一度倒すと、二度と出ない。ボスの中には1ラウンドに2回動くものもいる。'
       ]),
       sec('休む・全滅・セーブ', [
         '宿屋や焚き火で休むと、全員のHPとMPが全回復し、そこが全滅したときの戻り先になる。',
         `宿屋に泊まると、次の${RULES.innBattles}回の戦いで攻撃・魔力・守りが1割上がり、もらえる経験値とお金が${RULES.innRewardMult}倍になる。`,
-        '休むと、ボス以外の魔物がすべての場所でよみがえる（武器を壊すための戦いを続けられる）。',
+        '休むと、ボス以外の魔物がすべての場所でよみがえる。武器を壊すための戦いを続けられる。',
         '全滅すると、最後に休んだ場所に戻され、所持金が半分になる。レベル・武器の記憶・技・バッグの中身・地図はそのまま残る。',
         '冒険は自動で記録される。戦闘中にページを読み込み直しても、戦闘の続きから始まる。'
       ]),

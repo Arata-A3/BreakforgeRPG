@@ -450,7 +450,7 @@
     slash_gale: {
       id: 'slash_gale', name: '疾風斬り', mp: 3, target: 'enemy', type: 'phys',
       power: 1.45, usesDurability: true,
-      desc: '素早く踏み込み、武器威力1.45倍の一撃を放つ（耐久-1）。'
+      desc: '素早く踏み込み、武器威力1.45倍の一撃を放つ。耐久を1使う。'
     },
     guard_stance: {
       id: 'guard_stance', name: '身構える', mp: 0, target: 'self', type: 'guard',
@@ -460,17 +460,17 @@
     helm_splitter: {
       id: 'helm_splitter', name: '兜割り', mp: 4, target: 'enemy', type: 'phys_pierce',
       power: 1.65, usesDurability: true,
-      desc: '敵の防御を貫く重撃を叩き込む（耐久-1）。'
+      desc: '敵の防御を貫く重撃を叩き込む。耐久を1使う。'
     },
     whirlwind: {
       id: 'whirlwind', name: '旋風斬り', mp: 6, target: 'all_enemies', type: 'phys',
       power: 1.15, usesDurability: true,
-      desc: '武器を大きく振り回し、敵全体を攻撃する（耐久-1）。'
+      desc: '武器を大きく振り回し、敵全体を攻撃する。耐久を1使う。'
     },
     pierce_thrust: {
       id: 'pierce_thrust', name: '貫き突き', mp: 4, target: 'enemy', type: 'phys_crit',
       power: 1.5, critBonus: 0.45, usesDurability: true,
-      desc: '急所を突く一撃。高い確率で会心の一撃になる（耐久-1）。'
+      desc: '急所を突く一撃。高い確率で会心の一撃になる。耐久を1使う。'
     },
     iron_bulwark: {
       id: 'iron_bulwark', name: '鉄壁の構え', mp: 5, target: 'all_allies', type: 'party_guard',
@@ -500,27 +500,27 @@
     twin_fang: {
       id: 'twin_fang', name: '二連撃', mp: 4, target: 'enemy', type: 'phys_multi',
       hits: 2, power: 0.85, usesDurability: true,
-      desc: '目にも留まらぬ速さで2回連続攻撃を行う（耐久-1）。'
+      desc: '目にも留まらぬ速さで2回連続攻撃を行う。耐久を1使う。'
     },
     aimed_shot: {
       id: 'aimed_shot', name: '精密射撃', mp: 4, target: 'enemy', type: 'phys_pierce',
       power: 1.75, usesDurability: true,
-      desc: '狙いを澄ませて防御ごと貫く鋭い一撃を放つ（耐久-1）。'
+      desc: '狙いを澄ませて防御ごと貫く鋭い一撃を放つ。耐久を1使う。'
     },
     earth_breaker: {
       id: 'earth_breaker', name: '大地砕き', mp: 8, target: 'all_enemies', type: 'phys_pierce',
       power: 1.55, usesDurability: true,
-      desc: '大地ごと敵全体を砕く古鍛冶の奥義（耐久-1）。'
+      desc: '大地ごと敵全体を砕く古鍛冶の奥義。耐久を1使う。'
     },
     rock_crush: {
       id: 'rock_crush', name: '岩砕き', mp: 5, target: 'enemy', type: 'phys_pierce',
       power: 1.8, usesDurability: true,
-      desc: '岩盤を割る要領で、硬い守りごと叩き砕く（耐久-1）。'
+      desc: '岩盤を割る要領で、硬い守りごと叩き砕く。耐久を1使う。'
     },
     cross_slash: {
       id: 'cross_slash', name: '十字斬り', mp: 7, target: 'enemy', type: 'phys_multi',
       hits: 2, power: 1.0, usesDurability: true,
-      desc: '縦と横に続けて斬りつける2回攻撃（耐久-1）。'
+      desc: '縦と横に続けて斬りつける2回攻撃。耐久を1使う。'
     },
     thunder_chain: {
       id: 'thunder_chain', name: '連鎖雷', mp: 10, target: 'all_enemies', type: 'magic',
@@ -535,23 +535,23 @@
     arrow_rain: {
       id: 'arrow_rain', name: '矢の雨', mp: 7, target: 'all_enemies', type: 'phys',
       power: 1.2, usesDurability: true,
-      desc: '空へ放った矢が降り注ぎ、敵全体を攻撃する（耐久-1）。'
+      desc: '空へ放った矢が降り注ぎ、敵全体を攻撃する。耐久を1使う。'
     },
     // ---- 上位スキル（2つの武器の記憶を重ねて閃く） ----
     aegis_slash: {
       id: 'aegis_slash', name: '護剣一閃', mp: 6, target: 'enemy', type: 'phys_guard',
       power: 1.5, guardMult: 0.5, usesDurability: true,
-      desc: '斬りつけながら身を固め、次の手番まで受けるダメージを半減する（耐久-1）。'
+      desc: '斬りつけながら身を固め、次の手番まで受けるダメージを半減する。耐久を1使う。'
     },
     rending_quake: {
       id: 'rending_quake', name: '断崖割り', mp: 9, target: 'enemy', type: 'phys_pierce',
       power: 2.6, usesDurability: true,
-      desc: '崖ごと割るほどの渾身の一撃。守りを貫く（耐久-1）。'
+      desc: '崖ごと割るほどの渾身の一撃。守りを貫く。耐久を1使う。'
     },
     flame_lance: {
       id: 'flame_lance', name: '炎槍', mp: 8, target: 'enemy', type: 'hybrid',
       power: 1.3, usesDurability: true,
-      desc: '炎をまとった突き。力と魔力の両方が威力になる（耐久-1）。'
+      desc: '炎をまとった突き。力と魔力の両方が威力になる。耐久を1使う。'
     },
     mercy_rain: {
       id: 'mercy_rain', name: '慈雨', mp: 9, target: 'all_allies', type: 'heal_all',
@@ -561,27 +561,27 @@
     shadow_volley: {
       id: 'shadow_volley', name: '影縫いの雨', mp: 7, target: 'enemy', type: 'phys_multi',
       hits: 3, power: 0.75, usesDurability: true,
-      desc: '短剣と矢を織り交ぜた3回攻撃（耐久-1）。'
+      desc: '短剣と矢を織り交ぜた3回攻撃。耐久を1使う。'
     },
     core_breaker: {
       id: 'core_breaker', name: '芯砕き', mp: 10, target: 'enemy', type: 'phys_pierce',
       power: 2.3, critBonus: 0.15, usesDurability: true,
-      desc: '鉱脈の芯を見抜くように急所を打ち砕く。守りを貫き、会心も出やすい（耐久-1）。'
+      desc: '鉱脈の芯を見抜くように急所を打ち砕く。守りを貫き、会心も出やすい。耐久を1使う。'
     },
     wave_slash: {
       id: 'wave_slash', name: '波返し', mp: 8, target: 'all_enemies', type: 'phys',
       power: 1.25, usesDurability: true,
-      desc: '寄せて返す波のように、敵全体を斬り払う（耐久-1）。'
+      desc: '寄せて返す波のように、敵全体を斬り払う。耐久を1使う。'
     },
     tide_thrust: {
       id: 'tide_thrust', name: '潮突き', mp: 7, target: 'enemy', type: 'phys_pierce',
       power: 2.0, usesDurability: true,
-      desc: '引き潮の勢いで、守りを貫く鋭い突きを放つ（耐久-1）。'
+      desc: '引き潮の勢いで、守りを貫く鋭い突きを放つ。耐久を1使う。'
     },
     anchor_drop: {
       id: 'anchor_drop', name: '錨落とし', mp: 10, target: 'enemy', type: 'phys_pierce',
       power: 2.4, usesDurability: true,
-      desc: '錨を落とすように振り下ろす、守りを貫く重い一撃（耐久-1）。'
+      desc: '錨を落とすように振り下ろす、守りを貫く重い一撃。耐久を1使う。'
     },
     tidal_wave: {
       id: 'tidal_wave', name: '大波', mp: 12, target: 'all_enemies', type: 'magic',
@@ -591,33 +591,33 @@
     harpoon_volley: {
       id: 'harpoon_volley', name: '銛の連射', mp: 9, target: 'enemy', type: 'phys_multi',
       hits: 3, power: 0.85, usesDurability: true,
-      desc: '小さな銛を続けざまに3回放つ（耐久-1）。'
+      desc: '小さな銛を続けざまに3回放つ。耐久を1使う。'
     },
     crushing_claw: {
       id: 'crushing_claw', name: '挟み砕き', mp: 12, target: 'enemy', type: 'phys_pierce',
       power: 2.8, critBonus: 0.2, usesDurability: true,
-      desc: '大鋏で挟んで砕く。守りを貫き、会心も出やすい（耐久-1）。'
+      desc: '大鋏で挟んで砕く。守りを貫き、会心も出やすい。耐久を1使う。'
     },
     maelstrom: {
       id: 'maelstrom', name: '渦潮', mp: 14, target: 'all_enemies', type: 'phys_pierce',
       power: 1.5, usesDurability: true,
-      desc: '刀と銛を渦のように振るい、守りを貫いて敵全体を巻き込む（耐久-1）。'
+      desc: '刀と銛を渦のように振るい、守りを貫いて敵全体を巻き込む。耐久を1使う。'
     },
     // ---- 雪原・魔王城の技 ----
     frost_edge: {
       id: 'frost_edge', name: '霜月斬り', mp: 9, target: 'enemy', type: 'phys_crit',
       power: 1.9, critBonus: 0.3, usesDurability: true,
-      desc: '冴えた月のような一太刀。会心の一撃になりやすい（耐久-1）。'
+      desc: '冴えた月のような一太刀。会心の一撃になりやすい。耐久を1使う。'
     },
     icicle_lance: {
       id: 'icicle_lance', name: '氷柱突き', mp: 9, target: 'enemy', type: 'phys_pierce',
       power: 2.2, usesDurability: true,
-      desc: '氷柱のように鋭く、守りを貫く突きを放つ（耐久-1）。'
+      desc: '氷柱のように鋭く、守りを貫く突きを放つ。耐久を1使う。'
     },
     avalanche: {
       id: 'avalanche', name: '雪崩落とし', mp: 13, target: 'all_enemies', type: 'phys_pierce',
       power: 1.4, usesDurability: true,
-      desc: '雪崩のように振り下ろし、守りを貫いて敵全体を叩く（耐久-1）。'
+      desc: '雪崩のように振り下ろし、守りを貫いて敵全体を叩く。耐久を1使う。'
     },
     blizzard: {
       id: 'blizzard', name: '吹雪', mp: 14, target: 'all_enemies', type: 'magic',
@@ -627,7 +627,7 @@
     owl_volley: {
       id: 'owl_volley', name: '梟の三射', mp: 11, target: 'enemy', type: 'phys_multi',
       hits: 3, power: 0.95, usesDurability: true,
-      desc: '音もなく三本の矢を続けて放つ（耐久-1）。'
+      desc: '音もなく三本の矢を続けて放つ。耐久を1使う。'
     },
     warm_hearth: {
       id: 'warm_hearth', name: '炉端の灯', mp: 15, target: 'all_allies', type: 'heal_all',
@@ -637,22 +637,22 @@
     glacial_breath: {
       id: 'glacial_breath', name: '氷竜の息', mp: 16, target: 'all_enemies', type: 'hybrid',
       power: 1.05, usesDurability: true,
-      desc: '竜の凍える息を吐く。力と魔力の両方が威力になり、敵全体に届く（耐久-1）。'
+      desc: '竜の凍える息を吐く。力と魔力の両方が威力になり、敵全体に届く。耐久を1使う。'
     },
     eclipse_slash: {
       id: 'eclipse_slash', name: '月蝕斬り', mp: 15, target: 'all_enemies', type: 'hybrid',
       power: 1.0, usesDurability: true,
-      desc: '光と影を一度に振るう。力と魔力の両方が威力になり、敵全体を斬る（耐久-1）。'
+      desc: '光と影を一度に振るう。力と魔力の両方が威力になり、敵全体を斬る。耐久を1使う。'
     },
     abyss_thrust: {
       id: 'abyss_thrust', name: '深淵突き', mp: 13, target: 'enemy', type: 'phys_pierce',
       power: 2.6, critBonus: 0.15, usesDurability: true,
-      desc: '底なしの闇のように深く突く。守りを貫き、会心も出やすい（耐久-1）。'
+      desc: '底なしの闇のように深く突く。守りを貫き、会心も出やすい。耐久を1使う。'
     },
     ruin_crash: {
       id: 'ruin_crash', name: '滅砕', mp: 16, target: 'enemy', type: 'phys_pierce',
       power: 3.2, usesDurability: true,
-      desc: '城門すら崩す、守りを貫く渾身の一撃（耐久-1）。'
+      desc: '城門すら崩す、守りを貫く渾身の一撃。耐久を1使う。'
     },
     meteor: {
       id: 'meteor', name: '流星', mp: 19, target: 'all_enemies', type: 'magic',
@@ -662,37 +662,37 @@
     shadow_storm: {
       id: 'shadow_storm', name: '影の驟雨', mp: 14, target: 'all_enemies', type: 'phys_multi',
       hits: 2, power: 0.8, usesDurability: true,
-      desc: '影の矢を降らせ、敵全体に2回ずつ攻撃する（耐久-1）。'
+      desc: '影の矢を降らせ、敵全体に2回ずつ攻撃する。耐久を1使う。'
     },
     oblivion: {
       id: 'oblivion', name: '終焉の一閃', mp: 22, target: 'all_enemies', type: 'phys_pierce',
       power: 2.0, usesDurability: true,
-      desc: 'すべてを終わらせる一閃。守りを貫いて敵全体を斬る（耐久-1）。'
+      desc: 'すべてを終わらせる一閃。守りを貫いて敵全体を斬る。耐久を1使う。'
     },
     frozen_cross: {
       id: 'frozen_cross', name: '凍十字', mp: 14, target: 'enemy', type: 'phys_multi',
       hits: 2, power: 1.35, critBonus: 0.1, usesDurability: true,
-      desc: '剣と矛で十字に斬り裂く2回攻撃。会心も少し出やすい（耐久-1）。'
+      desc: '剣と矛で十字に斬り裂く2回攻撃。会心も少し出やすい。耐久を1使う。'
     },
     quick_shot: {
       id: 'quick_shot', name: '早撃ち', mp: 2, target: 'enemy', type: 'phys_crit',
       power: 1.3, critBonus: 0.15, usesDurability: true,
-      desc: '構える前に矢を放つ。武器威力1.3倍で、会心が出やすい（耐久-1）。'
+      desc: '構える前に矢を放つ。武器威力1.3倍で、会心が出やすい。耐久を1使う。'
     },
     spark_stab: {
       id: 'spark_stab', name: '火花突き', mp: 3, target: 'enemy', type: 'hybrid',
       power: 1.2, usesDurability: true,
-      desc: '火花をまとった突き。力と魔力の両方が威力になる（耐久-1）。'
+      desc: '火花をまとった突き。力と魔力の両方が威力になる。耐久を1使う。'
     },
     piercing_arrow: {
       id: 'piercing_arrow', name: '岩通し', mp: 6, target: 'enemy', type: 'phys_pierce',
       power: 1.85, usesDurability: true,
-      desc: '岩も通す重い矢。敵の守りを貫く（耐久-1）。'
+      desc: '岩も通す重い矢。敵の守りを貫く。耐久を1使う。'
     },
     shard_rain: {
       id: 'shard_rain', name: '玻璃の雨', mp: 5, target: 'all_enemies', type: 'phys',
       power: 1.1, critBonus: 0.1, usesDurability: true,
-      desc: '刃の欠片を散らし、敵全体を斬る。会心も少し出やすい（耐久-1）。'
+      desc: '刃の欠片を散らし、敵全体を斬る。会心も少し出やすい。耐久を1使う。'
     },
     spark_storm: {
       id: 'spark_storm', name: '刻印の嵐', mp: 9, target: 'all_enemies', type: 'magic',
@@ -702,12 +702,12 @@
     hawk_rain: {
       id: 'hawk_rain', name: '鷹の驟雨', mp: 10, target: 'all_enemies', type: 'phys_pierce',
       power: 1.15, usesDurability: true,
-      desc: '空から射下ろす矢の雨。敵全体の守りを貫く（耐久-1）。'
+      desc: '空から射下ろす矢の雨。敵全体の守りを貫く。耐久を1使う。'
     },
     blaze_fang: {
       id: 'blaze_fang', name: '焔牙', mp: 8, target: 'enemy', type: 'hybrid',
       power: 1.65, critBonus: 0.1, usesDurability: true,
-      desc: '短剣の火花と杖の炎を重ねた一撃。力と魔力の両方が大きな威力になる（耐久-1）。'
+      desc: '短剣の火花と杖の炎を重ねた一撃。力と魔力の両方が大きな威力になる。耐久を1使う。'
     },
     frost_flare: {
       id: 'frost_flare', name: '氷炎', mp: 13, target: 'enemy', type: 'magic',
@@ -717,12 +717,12 @@
     timber_quake: {
       id: 'timber_quake', name: '大樹倒し', mp: 12, target: 'all_enemies', type: 'phys_pierce',
       power: 1.25, usesDurability: true,
-      desc: '大木を倒すように斧を振り下ろし、敵全体の守りを貫く（耐久-1）。'
+      desc: '大木を倒すように斧を振り下ろし、敵全体の守りを貫く。耐久を1使う。'
     },
     riptide_lance: {
       id: 'riptide_lance', name: '引き潮の二段突き', mp: 9, target: 'enemy', type: 'phys_multi',
       hits: 2, power: 1.15, usesDurability: true,
-      desc: '突いて引き、もう一度突く2回攻撃（耐久-1）。'
+      desc: '突いて引き、もう一度突く2回攻撃。耐久を1使う。'
     },
     arcane_tide: {
       id: 'arcane_tide', name: '刻印の大潮', mp: 16, target: 'all_enemies', type: 'magic',
@@ -732,7 +732,7 @@
     twilight_lance: {
       id: 'twilight_lance', name: '黄昏の槍撃', mp: 16, target: 'enemy', type: 'hybrid',
       power: 1.8, usesDurability: true,
-      desc: '剣の光と槍の闇を重ねた突き。力と魔力の両方が大きな威力になる（耐久-1）。'
+      desc: '剣の光と槍の闇を重ねた突き。力と魔力の両方が大きな威力になる。耐久を1使う。'
     }
   };
 
@@ -793,7 +793,7 @@
     hero: {
       id: 'hero', name: 'メグ', role: '村の少女', type: 'バランス',
       favKinds: ['sword', 'bow'],
-      favDesc: '剣・弓（威力・破壊ボーナス2倍）',
+      favDesc: '剣・弓。威力と破壊ボーナスが2倍',
       base: { maxHp: 36, maxMp: 14, atk: 8, matk: 6, def: 5, spd: 8 },
       growth: { maxHp: 6, maxMp: 2, atk: 2, matk: 2, def: 1, spd: 1 },
       startWeapon: 'rusty_sword',
@@ -816,7 +816,7 @@
     luciel: {
       id: 'luciel', name: 'コナ', role: '魔族の姫', type: '攻撃',
       favKinds: ['spear', 'staff'],
-      favDesc: '槍・杖（威力・破壊ボーナス2倍）',
+      favDesc: '槍・杖。威力と破壊ボーナスが2倍',
       base: { maxHp: 34, maxMp: 18, atk: 11, matk: 11, def: 3, spd: 9 },
       growth: { maxHp: 6, maxMp: 3, atk: 3, matk: 3, def: 1, spd: 1 },
       startWeapon: 'hunter_spear',
@@ -839,7 +839,7 @@
     rosetta: {
       id: 'rosetta', name: 'サイハ', role: '女海賊のボス', type: '体力・力・速さ',
       favKinds: ['axe', 'dagger'],
-      favDesc: '斧・短剣（威力・破壊ボーナス2倍）',
+      favDesc: '斧・短剣。威力と破壊ボーナスが2倍',
       base: { maxHp: 46, maxMp: 8, atk: 11, matk: 2, def: 5, spd: 11 },
       growth: { maxHp: 8, maxMp: 1, atk: 3, matk: 0, def: 1, spd: 2 },
       startWeapon: 'woodcut_axe',
@@ -862,7 +862,7 @@
     serena: {
       id: 'serena', name: 'コパミ', role: '聖女', type: '回復・補助',
       favKinds: ['staff'],
-      favDesc: '杖（魔法威力・破壊ボーナス2倍）',
+      favDesc: '杖。魔法威力と破壊ボーナスが2倍',
       base: { maxHp: 30, maxMp: 24, atk: 4, matk: 10, def: 4, spd: 7 },
       growth: { maxHp: 5, maxMp: 4, atk: 1, matk: 3, def: 1, spd: 1 },
       startWeapon: 'oak_staff',
@@ -3719,8 +3719,8 @@
   // 次の目的: 上から順に見て、まだ満たしていない最初のものを出す（{n} は残りの数）
   // recruit: 仲間が全員そろったか / bosses: その印のボスをすべて倒したか / visit: その場所に入ったことがあるか / boss: その印のボスを倒したか
   const OBJECTIVES = [
-    { recruit: true, text: 'ほかの隅の町を訪ねて、旅の仲間を探そう（あと{n}人）' },
-    { bosses: ['s_boss', 'b2_boss', 'sc2_boss', 'ic2_boss'], text: '四方の地に巣くう主を倒そう。順番は自由（あと{n}体）' },
+    { recruit: true, text: 'ほかの隅の町を訪ねて、旅の仲間を探そう。あと{n}人' },
+    { bosses: ['s_boss', 'b2_boss', 'sc2_boss', 'ic2_boss'], text: '四方の地に巣くう主を倒そう。順番は自由。あと{n}体' },
     { visit: 'castle_1', text: '真ん中の黄昏の荒野にそびえる魔王城へ' },
     { visit: 'castle_2', text: '魔王城の奥、玉座の間へ' },
     { boss: 'cs2_boss', text: '玉座の間にいる魔王カホウを倒そう' },

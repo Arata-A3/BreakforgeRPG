@@ -73,6 +73,13 @@ function runStaticChecks() {
     const matches = content.match(/\p{Extended_Pictographic}/gu);
     assert.equal(matches, null, `Emoji found in ${f}: ${matches}`);
   }
+  // 画面に出る文に、説明のための括弧を使わない（コメントは除く）
+  for (const f of ['index.html', 'js/data.js', 'js/deep.js', 'js/codex.js', 'js/app.js']) {
+    fs.readFileSync(path.join(ROOT, f), 'utf8').split(/\r?\n/).forEach((ln, i) => {
+      const code = ln.replace(/^\s*\/\/.*$/, '').replace(/\s\/\/\s.*$/, '');
+      assert.ok(!/[（［]/.test(code), `Bracket in screen text ${f}:${i + 1}: ${ln.trim()}`);
+    });
+  }
   const vj = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8'));
   const appJs = fs.readFileSync(path.join(ROOT, 'js/app.js'), 'utf8');
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
@@ -295,7 +302,7 @@ async function runE2E() {
     assert.equal(pickRes.leader, 'serena');
     assert.deepEqual(pickRes.skills, ['healing_light', 'blessing']);
     assert.equal(pickRes.weapon, 'oak_staff');
-    assert.equal(pickRes.objective, 'ほかの隅の町を訪ねて、旅の仲間を探そう（あと3人）');
+    assert.equal(pickRes.objective, 'ほかの隅の町を訪ねて、旅の仲間を探そう。あと3人');
     console.log('[PASS] New game: pick a protagonist, start in their home town');
 
     if (SHOT_DIR) {
@@ -566,12 +573,12 @@ async function runE2E() {
     `);
     assert.ok(codexTest.title.startsWith('図鑑'), 'Codex title: ' + codexTest.title);
     assert.deepEqual(codexTest.tabs, ['武器', '道具', '魔物', '技', '上位の記憶', '場所', '仲間', '仕組み']);
-    assert.ok(codexTest.weapons.includes('錆びた旅剣') && codexTest.weapons.includes('青スライムが落とす（28%）'), 'Weapon sources missing');
+    assert.ok(codexTest.weapons.includes('錆びた旅剣') && codexTest.weapons.includes('青スライムが 28% で落とす'), 'Weapon sources missing');
     assert.ok(!codexTest.weapons.includes('玻璃の短剣'), 'Unseen weapon name should be hidden');
     assert.ok(codexTest.weapons.includes('霧の深森の宝箱'), 'Unseen weapon should still show where to get it');
     assert.ok(codexTest.monsters.includes('青スライム') && codexTest.monsters.includes('HP 53'), 'Seen monster details missing');
     // 青スライム: 錆びた旅剣 28%、薬草の水薬 (1-0.28)*0.28 = 20.2%
-    assert.ok(codexTest.monsters.includes('（20.2%）'), 'Item drop rate missing');
+    assert.ok(codexTest.monsters.includes(' 20.2%'), 'Item drop rate missing');
     assert.ok(!codexTest.monsters.includes('黒鉄の大蛇'), 'Unseen boss name should be hidden');
     assert.ok(codexTest.monsters.includes('古坑道 最深部「???」'), 'Unseen boss should show only its place');
     assert.ok(codexTest.items.includes('薬草の水薬') && codexTest.items.includes('40 G'), 'Item shop price missing');
@@ -641,7 +648,7 @@ async function runE2E() {
       await wait(50);
       return { objective1, mapTitle, mapTiles, xAfterHold, xAfterTap, xHoldOff, xClickOff: save().pos.x, holdSetting: save().settings.holdWalk };
     `);
-    assert.equal(uxTest.objective1, 'ほかの隅の町を訪ねて、旅の仲間を探そう（あと3人）');
+    assert.equal(uxTest.objective1, 'ほかの隅の町を訪ねて、旅の仲間を探そう。あと3人');
     assert.ok(uxTest.mapTitle.includes('地図'), 'Map modal title: ' + uxTest.mapTitle);
     assert.equal(uxTest.mapTiles, 12 * 9, 'Full map should draw every tile');
     assert.equal(uxTest.xAfterHold, 3, 'Hold should walk west until the pond');
@@ -655,7 +662,7 @@ async function runE2E() {
       flags: { chests: {}, recruited: { hero: true, rosetta: true, serena: true, luciel: true }, bosses: { b2_boss: true } }
     });
     const objective2 = await cdp.eval(`return document.getElementById('ui-objective').textContent;`);
-    assert.equal(objective2, '四方の地に巣くう主を倒そう。順番は自由（あと3体）');
+    assert.equal(objective2, '四方の地に巣くう主を倒そう。順番は自由。あと3体');
     console.log('[PASS] Objective, full map, hold-to-walk on/off');
 
     // 12. PC: 2列（左にマップと移動ボタン、右に仲間・ログ・メニュー）で、移動ボタンが画面内・文字が大きい
@@ -1060,7 +1067,7 @@ async function runE2E() {
     assert.equal(afterTest.title, '戦いのあとで');
     assert.ok(afterTest.text.includes('共用の錨') && afterTest.text.includes('海に沈めるもの'), 'Both party members should react: ' + afterTest.text);
     assert.ok(!afterTest.text.includes('砂糖漬け'), 'Absent members should not speak');
-    assert.ok(afterTest.text.includes('残りの主 2 体'), 'Thorn line should count the remaining bosses');
+    assert.ok(afterTest.text.includes('残りの主は 2 体'), 'Thorn line should count the remaining bosses');
 
     await loadSave(cdp, { pos: { mapId: 'village', x: 9, y: 3 }, flags: { chests: {}, recruited: { hero: true }, bosses: { s_boss: true } } });
     const npcStage = await cdp.eval(`
@@ -1189,7 +1196,7 @@ async function runE2E() {
     assert.equal(deepTalk.maps.length, 1);
     assert.equal(deepTalk.maps[0].lv, 25);
     assert.equal(deepTalk.pos.mapId, 'deep');
-    assert.deepEqual(deepTalk.run, { uid: deepTalk.maps[0].uid, floor: 1, bossDown: false, exit: { mapId: 'castle_2', x: 8, y: 2, label: '蔵を出る（魔王城 玉座の間へ）' } });
+    assert.deepEqual(deepTalk.run, { uid: deepTalk.maps[0].uid, floor: 1, bossDown: false, exit: { mapId: 'castle_2', x: 8, y: 2, label: '蔵を出て魔王城 玉座の間へ' } });
     assert.ok(deepTalk.area.endsWith('1階'), 'Area name should show the floor: ' + deepTalk.area);
     assert.ok(deepTalk.stair, 'Floor 1 should have stairs down');
 

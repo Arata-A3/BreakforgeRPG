@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '0.47';
+  const APP_VERSION = '0.48';
   const SAVE_VERSION = 4;
 
   const {
@@ -410,7 +410,7 @@
     game.codex.brokenTotal += 1;
 
     logs.push({ text: `${wDef.name} が砕け散った！`, cls: 'danger' });
-    logs.push({ text: `${cdef.name} に記憶が宿る（${gainedParts.join(' / ')}）`, cls: 'accent' });
+    logs.push({ text: `${cdef.name} に記憶が宿る。${gainedParts.join(' / ')}`, cls: 'accent' });
 
     if (wDef.learnSkill && !member.skills.includes(wDef.learnSkill)) {
       member.skills.push(wDef.learnSkill);
@@ -826,7 +826,7 @@
     if (Math.random() >= DEEP_DROP_RATE) return;
     const nm = addDeepMap(placeLevel(mapId, sym.x, sym.y) + 2 + Math.floor(Math.random() * 3));
     if (!nm) return;
-    logs.push(`目録「${nm.name}」（Lv.${nm.lv}）を拾った！ 地上の古い洞穴から入れる。`);
+    logs.push(`Lv.${nm.lv} の目録「${nm.name}」を拾った！ 地上の古い洞穴から入れる。`);
     drops.push(`目録「${nm.name}」`);
   }
 
@@ -879,9 +879,9 @@
   // 戻る場所が分からないときは帰還拠点へ
   function fallbackExit() {
     const r = game.respawn;
-    if (r && validExit(r)) return { mapId: r.mapId, x: r.x, y: r.y, label: `蔵を出る（${MAPS[r.mapId].name}へ）` };
+    if (r && validExit(r)) return { mapId: r.mapId, x: r.x, y: r.y, label: `蔵を出て${MAPS[r.mapId].name}へ` };
     const map = MAPS.village;
-    return { mapId: 'village', x: map.entry.x, y: map.entry.y, label: `蔵を出る（${map.name}へ）` };
+    return { mapId: 'village', x: map.entry.x, y: map.entry.y, label: `蔵を出て${map.name}へ` };
   }
 
   // 今の階を作って MAPS.deep に入れる（種から作るので、読み込み直しても同じ形）
@@ -915,7 +915,7 @@
     map.enemies.forEach((e) => { delete e._pos; });
     game.pos = { mapId: 'deep', x: map.entry.x, y: map.entry.y };
     revealAround('deep', map.entry.x, map.entry.y);
-    addExploreLog(`${map.name} に入った。（推奨 Lv.${map.recLevel}）`, 'accent');
+    addExploreLog(`${map.name} に入った。推奨は Lv.${map.recLevel}。`, 'accent');
     saveGame();
     renderExplore();
   }
@@ -923,7 +923,7 @@
   function enterDeep(uid) {
     if (!deepMapOf(uid) || battle || game.pos.mapId === 'deep') return;
     const here = MAPS[game.pos.mapId];
-    const exit = { mapId: game.pos.mapId, x: game.pos.x, y: game.pos.y, label: `蔵を出る（${here.name}へ）` };
+    const exit = { mapId: game.pos.mapId, x: game.pos.x, y: game.pos.y, label: `蔵を出て${here.name}へ` };
     game.deep.run = { uid, floor: 1, bossDown: false, exit };
     arriveDeepFloor();
   }
@@ -946,7 +946,7 @@
     game.deep.best = Math.max(game.deep.best, m.lv);
     if (MAPS.deep) addGuardianExit(MAPS.deep);
     const nm = addDeepMap(m.lv + 2 + Math.floor(Math.random() * 3));
-    logs.push(nm ? `新しい目録「${nm.name}」（Lv.${nm.lv}）を見つけた！` : `目録が${DEEP_MAX_MAPS}枚あって、新しい目録を持ち帰れなかった。（洞穴で捨てられる）`);
+    logs.push(nm ? `Lv.${nm.lv} の新しい目録「${nm.name}」を見つけた！` : `目録が${DEEP_MAX_MAPS}枚あって、新しい目録を持ち帰れなかった。いらない目録は洞穴で捨てられる。`);
     logs.push('番人のいた所に、蔵の出口が現れた。');
   }
 
@@ -977,7 +977,7 @@
       : npc.text;
     openModal(npc.name, `
       <p>${esc(lead)}</p>
-      ${gave ? `<p class="list-btn-sub">目録「${esc(gave.name)}」（Lv.${gave.lv}）を手に入れた。</p>` : ''}
+      ${gave ? `<p class="list-btn-sub">Lv.${gave.lv} の目録「${esc(gave.name)}」を手に入れた。</p>` : ''}
       <div class="list-btn-sub">目録を選んで隠し蔵に入る。いちばん下の階の番人を倒すと、レベルの高い目録が手に入る。目録は何度でも使え、どの洞穴からでも入れる。${d.best ? `踏破したいちばん深い蔵: Lv.${d.best}` : ''}</div>
       ${rows || '<p class="list-btn-sub">目録を持っていない。魔物がときどき落とす。</p>'}
     `, { fixedSize: true });
@@ -1091,9 +1091,9 @@
 
   function questLine(q) {
     const st = questState(q);
-    if (st === 'ready') return `${findNpc(q.giver).name}に報告しよう（${q.title}）`;
+    if (st === 'ready') return `${q.title}: ${findNpc(q.giver).name}に報告しよう`;
     const pr = questProgress(q);
-    return `${q.title}（${pr.done}/${pr.total}）`;
+    return `${q.title} ${pr.done}/${pr.total}`;
   }
 
   // 画面上の目的の行: 目印を付けたクエスト（メインなら次の目的）
@@ -1127,7 +1127,7 @@
   // 倒した・開けたで進んだクエストを知らせる（達成したら報告先も）
   function noteQuestStep(q, label, logs) {
     const pr = questProgress(q);
-    logs.push(`依頼「${q.title}」: ${label}（${pr.done}/${pr.total}）`);
+    logs.push(`依頼「${q.title}」: ${label} ${pr.done}/${pr.total}`);
     if (pr.done >= pr.total) {
       logs.push(`依頼「${q.title}」を達成した。${findNpc(q.giver).name}に報告しよう。`);
       showToast(`依頼「${q.title}」達成！`);
@@ -1232,7 +1232,7 @@
     return `<div class="card quest-card q-${st}">
       <div class="card-row"><strong>${esc(q.title)}</strong><span class="pill">${stLabel}</span></div>
       <div class="list-btn-sub">${esc(q.text)}</div>
-      <div class="list-btn-sub">依頼人: ${esc(giver.name)}（${esc(giver.place)}） ／ ごほうび: ${esc(questRewardText(q))}</div>
+      <div class="list-btn-sub">依頼人: ${esc(giver.place)}の${esc(giver.name)} ／ ごほうび: ${esc(questRewardText(q))}</div>
       ${btns ? `<div class="card-row quest-btns">${btns}</div>` : ''}
     </div>`;
   }
@@ -1277,9 +1277,9 @@
         <div class="card-row"><strong>メイン</strong>${game.quests.tracked === 'main' ? '<span class="pill accent">目印を付けている</span>' : '<button type="button" class="btn-sm" data-q-track="main">目印を付ける</button>'}</div>
         <div>${esc(main)}</div>
       </div>
-      <div class="list-btn-sub">受けているサブクエスト（${mine.length}）</div>
+      <div class="list-btn-sub">受けているサブクエスト ${mine.length} 件</div>
       ${mine.map((q) => questCardHtml(q, false)).join('') || '<div class="list-btn-sub">町の人と話すと、依頼を受けられる。</div>'}
-      ${offers.length ? `<div class="list-btn-sub">まだ受けていない依頼（${offers.length}）</div>${offers.map((q) => questCardHtml(q, false)).join('')}` : ''}
+      ${offers.length ? `<div class="list-btn-sub">まだ受けていない依頼 ${offers.length} 件</div>${offers.map((q) => questCardHtml(q, false)).join('')}` : ''}
       <div class="list-btn-sub">果たした依頼 ${doneN} / ${QUESTS.length}</div>
     `;
     openModal('クエスト', html, { fixedSize: true });
@@ -1338,7 +1338,7 @@
     const ids = ENCOUNTER_GROUPS[sym.group] || [];
     const names = ids.map((id) => (game.codex.seenEnemies.includes(id) ? ENEMIES[id].name : '???')).join('・');
     const rec = placeAt(map, x, y).recLevel;
-    const kind = sym.isBoss ? 'ボス（逃げられない）' : sym.strong ? '強敵（逃げられない）' : 'ふつうの魔物';
+    const kind = sym.isBoss ? 'ボス。逃げられない' : sym.strong ? '強敵。逃げられない' : 'ふつうの魔物';
     const adj = Math.abs(x - game.pos.x) + Math.abs(y - game.pos.y) === 1;
     openModal(symbolLabelOf(sym), `
       <div class="card">
@@ -1978,8 +1978,8 @@
 
     const res = calcPhysicalDamage(actor, foe, 1.0, { usesDurability: true });
     const prefix = res.isShatter
-      ? `${CHARACTER_DEFS[actor.id].name} の砕撃（${wLabel}）！ `
-      : `${CHARACTER_DEFS[actor.id].name} の攻撃（${wLabel}）！ ` + (res.isCrit ? '会心！ ' : '');
+      ? `${CHARACTER_DEFS[actor.id].name} は${wLabel}で砕撃！ `
+      : `${CHARACTER_DEFS[actor.id].name} は${wLabel}で攻撃！ ` + (res.isCrit ? '会心！ ' : '');
 
     applyDamageToFoe(foe, res.dmg, prefix);
     if (st.wInst) consumeWeaponDurability(actor);
@@ -2261,7 +2261,7 @@
   function thornText() {
     const left = REGION_BOSSES.length - regionBossCount();
     return left > 0
-      ? `遠く真ん中の荒野で、魔王城を囲む黒い茨がひと筋ほどけた気がする。（残りの主 ${left} 体）`
+      ? `遠く真ん中の荒野で、魔王城を囲む黒い茨がひと筋ほどけた気がする。残りの主は ${left} 体。`
       : '遠く真ん中の荒野で、魔王城を囲む黒い茨が、すべてほどけ落ちた。魔王城への道が開いている。';
   }
 
@@ -2363,7 +2363,7 @@
     Object.values(MAPS).forEach((m) => m.enemies.forEach((e) => { delete e._pos; }));
     revealAround(game.pos.mapId, game.pos.x, game.pos.y);
 
-    addExploreLog(`全滅してしまった…。${game.respawn.label} に運ばれた（${lost} G 失った）。`, 'danger');
+    addExploreLog(`全滅してしまった…。${game.respawn.label} に運ばれた。${lost} G 失った。`, 'danger');
     addExploreLog('武器を壊して刻んだ記憶とレベル、バッグの中身はすべて残っている。', 'accent');
     endBattle({ kind: 'lose', lost, place: game.respawn.label });
   }
@@ -2899,7 +2899,7 @@
     if (battle.activeActor) {
       const m = battle.activeActor;
       const st = getMemberStats(m);
-      const wTxt = st.wDef ? `${st.wDef.name} (耐${st.wInst.dur})` : '素手';
+      const wTxt = st.wDef ? `${st.wDef.name} 耐久${st.wInst.dur}` : '素手';
       $('battle-turn-banner').textContent = `${CHARACTER_DEFS[m.id].name} の行動 ｜ ${wTxt}`;
     } else {
       $('battle-turn-banner').textContent = '魔物が動いている…';
@@ -2971,7 +2971,7 @@
       }).join('') || '<p class="muted">まだ習得した技がない。武器を壊して記憶を刻もう。</p>';
 
       sub.innerHTML = `
-        <div class="sub-head"><span>わざ を選択（MP ${actor.mp}）</span><button type="button" class="btn-sm" id="sub-back">戻る</button></div>
+        <div class="sub-head"><span>わざ を選択・残り MP ${actor.mp}</span><button type="button" class="btn-sm" id="sub-back">戻る</button></div>
         <div class="sub-list">${list}</div>
       `;
     } else if (battle.subMode === 'skill_ally' || battle.subMode === 'item_ally') {
@@ -3014,7 +3014,7 @@
         `;
       }).join('');
       const unequipBtn = actor.weaponUid
-        ? `<button type="button" class="list-btn" data-equip-uid="none"><span>素手にする（ターン消費なし）</span></button>`
+        ? `<button type="button" class="list-btn" data-equip-uid="none"><span>素手にする</span></button>`
         : '';
 
       const items = Object.entries(game.bag.items).filter(([, q]) => q > 0).map(([id, q]) => {
@@ -3023,14 +3023,14 @@
           <button type="button" class="list-btn" data-use-item="${id}">
             <div>
               <div><strong>${itemIcon(id)} ${esc(it.name)}</strong> <span class="pill">x${q}</span></div>
-              <div class="list-btn-sub">${esc(it.desc)}（1ターン消費）</div>
+              <div class="list-btn-sub">${esc(it.desc)} 使うと1ターン消費。</div>
             </div>
           </button>
         `;
       }).join('');
 
       sub.innerHTML = `
-        <div class="sub-head"><span>バッグ（武器持ち替えはターン消費なし）</span><button type="button" class="btn-sm" id="sub-back">戻る</button></div>
+        <div class="sub-head"><span>バッグ・武器の持ち替えはターンを使わない</span><button type="button" class="btn-sm" id="sub-back">戻る</button></div>
         <div class="sub-list">${unequipBtn}${weps}${items}</div>
       `;
     }
@@ -3074,7 +3074,7 @@
     const html = `
       <div class="card">
         <p>${esc(text)}</p>
-        <p class="list-btn-sub">${esc(cdef.name)}（${esc(cdef.role)}）｜ 得意: ${esc(cdef.favDesc)}</p>
+        <p class="list-btn-sub">${esc(cdef.role)}の${esc(cdef.name)} ｜ 得意: ${esc(cdef.favDesc)}</p>
       </div>
       <div class="card-row">
         <button type="button" class="btn-sm primary" id="m-recruit-yes">仲間に迎える</button>
@@ -3107,7 +3107,7 @@
       <div class="card"><p>${esc(npcText(npc))}</p></div>
       <div class="card"><p>ぐっすり眠って、宿のごちそうも食べられる。HPとMPが全回復するうえ、次の${RULES.innBattles}回の戦いでは攻撃と守りが少し上がり、もらえる経験値とお金が${RULES.innRewardMult}倍になる。</p></div>
       <div class="card-row">
-        <button type="button" class="btn-sm primary" id="m-inn-stay" ${game.gold < npc.cost ? 'disabled' : ''}>泊まる（${npc.cost} G）</button>
+        <button type="button" class="btn-sm primary" id="m-inn-stay" ${game.gold < npc.cost ? 'disabled' : ''}>${npc.cost} G で泊まる</button>
         <button type="button" class="btn-sm" id="m-inn-no">やめる</button>
       </div>
     `;
@@ -3145,7 +3145,7 @@
         return `
           <div class="card">
             <div class="card-row">
-              <strong>${itemIcon(id)} ${esc(it.name)}（所持 ${game.bag.items[id] || 0}）</strong>
+              <strong>${itemIcon(id)} ${esc(it.name)}</strong> <span class="pill">所持 ${game.bag.items[id] || 0} 個</span>
               <button type="button" class="btn-sm primary" data-buy-item="${id}" ${game.gold < it.price ? 'disabled' : ''}>${it.price} G</button>
             </div>
             <div class="list-btn-sub">${esc(it.desc)}</div>
@@ -3153,7 +3153,7 @@
         `;
       }).join('');
 
-      openModal(`${npc.name}（所持 ${game.gold} G）`, `
+      openModal(`${npc.name} ／ 所持金 ${game.gold} G`, `
         <div class="card"><p>${esc(npcText(npc))}</p></div>
         <strong>武器</strong>${wepHtml}
         <strong>道具</strong>${itemHtml}
@@ -3270,7 +3270,7 @@
       ? `<div class="card-row"><strong>${weaponIcon(st.wDef)} ${esc(st.wDef.name)}${isFavWeapon(m, st.wDef) ? '<span class="fav-tag">得意</span>' : ''}</strong><span class="dur-num">耐久 ${st.wInst.dur}<small>/${st.wDef.maxDur}</small></span></div>
          ${durGaugeHtml(st.wInst.dur, st.wDef.maxDur)}
          <div class="gain-row"><span class="gain-label">壊すと</span>${gainChips(m, st.wDef)}${learnNotes(m, st.wDef)}</div>`
-      : `<div class="list-btn-sub">素手（攻撃は力の${Math.round(RULES.unarmedRate * 100)}%。耐久を使わない）。バッグから武器を持たせられる。</div>`;
+      : `<div class="list-btn-sub">素手。攻撃は力の${Math.round(RULES.unarmedRate * 100)}%で、耐久を使わない。バッグから武器を持たせられる。</div>`;
 
     const skillsHtml = m.skills.length
       ? m.skills.map((sid) => `<div class="card"><strong>${esc(SKILLS[sid].name)} <span class="pill">MP ${SKILLS[sid].mp}</span>${comboTag(sid)}</strong><div class="list-btn-sub">${esc(SKILLS[sid].desc)}</div></div>`).join('')
@@ -3329,7 +3329,7 @@
       let content = '';
       if (tab === 'weapons') {
         if (game.bag.weapons.length === 0) {
-          content = '<div class="card list-btn-sub">バッグに武器はありません（素手でも戦えます）。</div>';
+          content = '<div class="card list-btn-sub">バッグに武器はありません。素手でも戦えます。</div>';
         } else {
           content = game.bag.weapons.map((w) => {
             const wDef = WEAPONS[w.defId];
@@ -3381,7 +3381,7 @@
 
       openModal('共有バッグ', `
         <div class="tab-row sticky-tabs">
-          <button type="button" class="tab-btn ${tab === 'weapons' ? 'active' : ''}" id="btab-w">武器 (${game.bag.weapons.length})</button>
+          <button type="button" class="tab-btn ${tab === 'weapons' ? 'active' : ''}" id="btab-w">武器 ${game.bag.weapons.length} 本</button>
           <button type="button" class="tab-btn ${tab === 'items' ? 'active' : ''}" id="btab-i">道具</button>
         </div>
         ${content}
@@ -3420,7 +3420,7 @@
 
   // 図鑑（中身は js/codex.js）。タブを切り替えても、同じダイアログの中で描き直す
   function openCodexModal(tab = 'weapons') {
-    openModal(`図鑑（壊した武器 ${game.codex.brokenTotal} 本）`, window.Codex.render(tab, game, { memberGainRows }), { fixedSize: true });
+    openModal(`図鑑 ／ 壊した武器 ${game.codex.brokenTotal} 本`, window.Codex.render(tab, game, { memberGainRows }), { fixedSize: true });
     $('modal-body').scrollTop = 0;
     $('modal-body').querySelectorAll('[data-cx-tab]').forEach((btn) => {
       btn.onclick = () => openCodexModal(btn.dataset.cxTab);
@@ -3502,7 +3502,7 @@
     $('m-export-copy').onclick = copySaveCode;
     $('m-import').onclick = openImportModal;
     $('m-reset-all').onclick = async () => {
-      if (!confirm('冒険の記録をすべて削除して最初から始めますか？（書き出したファイルは消えません）')) return;
+      if (!confirm('冒険の記録をすべて削除して最初から始めますか？ 書き出したファイルは消えません。')) return;
       resetting = true;
       await window.SaveStore.clearAll();
       location.reload();
