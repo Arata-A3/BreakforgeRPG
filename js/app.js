@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '0.42';
+  const APP_VERSION = '0.43';
   const SAVE_VERSION = 4;
 
   const {
@@ -66,7 +66,7 @@
     const g = {
       saveVersion: SAVE_VERSION,
       leaderId,
-      settings: { holdWalk: true, questMarker: true, autoEquip: true, battleSpeed: 'normal' },
+      settings: { holdWalk: true, questMarker: true, autoEquip: true, battleSpeed: 'normal', bgmVol: 0.3, seVol: 0.6 },
       pos: { mapId: home.id, x: home.entry.x, y: home.entry.y },
       respawn: { mapId: home.id, x: home.entry.x, y: home.entry.y, label: cdef.home.label },
       gold: 50,
@@ -156,6 +156,8 @@
     if (typeof game.settings.questMarker !== 'boolean') game.settings.questMarker = true;
     if (typeof game.settings.autoEquip !== 'boolean') game.settings.autoEquip = true;
     if (!['normal', 'fast'].includes(game.settings.battleSpeed)) game.settings.battleSpeed = 'normal';
+    if (![0, 0.3, 0.6, 1].includes(game.settings.bgmVol)) game.settings.bgmVol = 0.3;
+    if (![0, 0.3, 0.6, 1].includes(game.settings.seVol)) game.settings.seVol = 0.6;
     game.pos = migratePos(game.pos, def.pos);
     game.respawn = { ...migratePos(game.respawn, def.respawn), label: (game.respawn && game.respawn.label) || def.respawn.label };
     if (!Number.isFinite(game.gold) || game.gold < 0) game.gold = 0;
@@ -386,6 +388,7 @@
     const wDef = WEAPONS[wInst.defId];
     const cdef = CHARACTER_DEFS[member.id];
 
+    sfx('break');
     // Remove from bag & unequip
     game.bag.weapons = game.bag.weapons.filter((w) => w.uid !== wInst.uid);
     member.weaponUid = null;
@@ -714,6 +717,7 @@
       } else if (c.rewardType === 'gold') {
         game.gold += c.amount;
       }
+      sfx('chest');
       addExploreLog(`宝箱を開けた！ ${c.label} を手に入れた！`, 'accent');
       questsOnChest(game.pos.mapId, c);
       showToast(`${c.label} を入手！`);
@@ -760,6 +764,7 @@
     // Respawn non-boss enemies so players can always farm weapon breaks
     game.defeatedEnemies = {};
     Object.values(MAPS).forEach((m) => m.enemies.forEach((e) => { delete e._pos; }));
+    sfx('rest');
     addExploreLog(`${placeName} で体を休めた。HPとMPが全回復した！`, 'heal');
     if (!free) showToast('全回復し、帰還拠点を記録しました');
     else showToast('焚き火で体力を回復しました');
@@ -1445,6 +1450,7 @@
         ? { text: `手強い気配…！ ${enemySym.label} が現れた！`, cls: 'danger' }
         : { text: `${enemySym.label} が現れた！`, cls: 'danger' };
 
+    sfx('encounter');
     battle = makeBattleState({
       sourceMapId: game.pos.mapId,
       sourceSymbol: enemySym,
@@ -1480,6 +1486,7 @@
   function showBattleView() {
     $('explore-view').hidden = true;
     $('battle-view').hidden = false;
+    updateBgm();
   }
 
   // 保存してあった戦闘を続きから再開する。データが合わなければ捨てる
@@ -1527,6 +1534,7 @@
   function addBattleLog(text, cls = '') {
     if (!battle) return;
     battle.logs.push({ text, cls });
+    if (cls === 'heal' && text.includes('回復')) sfx('heal');
     if (battle.logs.length > 40) battle.logs.shift();
   }
 
@@ -1657,6 +1665,7 @@
     dmg = Math.max(1, Math.round(dmg * gMult * battle.partyGuardMult));
 
     target.hp = Math.max(0, target.hp - dmg);
+    sfx(target.hp === 0 ? 'down' : 'hurt');
     const cname = CHARACTER_DEFS[target.id].name;
     addBattleLog(`${foe.name} の攻撃！ ${cname} に ${dmg} のダメージ！`);
     if (target.hp === 0 && hasTrait(target, 'trait_iron_will') && !battle.endured.includes(target.id)) {
@@ -1727,6 +1736,7 @@
 
   function applyDamageToFoe(foe, dmg, label) {
     foe.hp = Math.max(0, foe.hp - dmg);
+    sfx(label.includes('砕撃') ? 'shatter' : label.includes('会心') ? 'crit' : 'hit');
     addBattleLog(`${label}${foe.name} に ${dmg} のダメージ！`, label.includes('砕撃') ? 'accent' : '');
     if (foe.hp === 0) {
       addBattleLog(`${foe.name} を倒した！`, 'heal');
@@ -2161,6 +2171,8 @@
       $('battle-view').appendChild(el);
     }
     let body;
+    sfx(r.kind === 'win' ? 'win' : 'lose');
+    if (r.kind === 'win' && r.members.some((m) => m.up)) setTimeout(() => sfx('levelup'), 900);
     if (r.kind === 'win') {
       const rows = r.members.map((m) => {
         const c = CHARACTER_DEFS[m.id];
@@ -2542,6 +2554,7 @@
 
   function renderExplore() {
     renderHeader();
+    updateBgm();
     const map = MAPS[game.pos.mapId];
     const place = placeAt(map, game.pos.x, game.pos.y);
     $('ui-area-type').textContent = place.typeLabel;
@@ -3185,6 +3198,34 @@
     });
   }
 
+  const VOL_OPTS = [[0, '消す'], [0.3, '小'], [0.6, '中'], [1, '大']];
+
+  // ---------- 音 ----------
+  function sfx(name) {
+    if (window.Sound) window.Sound.play(name);
+  }
+
+  function applySoundSettings() {
+    if (window.Sound) window.Sound.setVolume(game.settings.bgmVol, game.settings.seVol);
+  }
+
+  // 今の場面に合う音楽（戦闘・ボス・場所の種類・地上の地方）
+  function bgmForScene() {
+    if (battle) return battle.sourceSymbol && battle.sourceSymbol.isBoss ? 'boss' : 'battle';
+    const map = MAPS[game.pos.mapId];
+    if (!map) return 'field';
+    const z = zoneAt(map, game.pos.x, game.pos.y);
+    if (z) return ['snow', 'icefield'].includes(z.id) ? 'snow' : z.id === 'dusk' ? 'dusk' : 'field';
+    if (map.typeLabel === '城') return 'castle';
+    if (map.dark) return 'dark';
+    if (['村', '町', '里'].includes(map.typeLabel)) return 'town';
+    return 'dungeon';
+  }
+
+  function updateBgm() {
+    if (window.Sound) window.Sound.bgm(bgmForScene());
+  }
+
   function openSettingsModal() {
     const toggle = (key, title, desc, opts = [[true, 'オン'], [false, 'オフ']]) => `
       <div class="card">
@@ -3197,6 +3238,8 @@
       ${toggle('questMarker', '目的地の目印', '目印を付けたクエストの行き先に、地図で旗と矢印を出す。', [[true, '出す'], [false, '出さない']])}
       ${toggle('autoEquip', '武器が壊れたら次の武器を持つ', '同じ武器 → 同じ種類 → 得意な種類の順に、誰も持っていない武器をバッグから持つ。')}
       ${toggle('battleSpeed', '戦闘の速さ', '魔物が動く間の待ち時間。', [['normal', 'ふつう'], ['fast', '速い']])}
+      ${toggle('bgmVol', '音楽の大きさ', '場所や戦闘に合わせた音楽。', VOL_OPTS)}
+      ${toggle('seVol', '効果音の大きさ', '攻撃・砕撃・武器が壊れたとき・レベルが上がったときなどの音。', VOL_OPTS)}
       <div class="card">
         <strong>冒険の記録</strong>
         <div class="list-btn-sub">記録は自動で保存し、予備も残しています。ブラウザのデータを消すときや、別の端末で続けるときは、先に書き出しておいてください。</div>
@@ -3218,6 +3261,8 @@
     $('modal-body').querySelectorAll('[data-set-key]').forEach((btn) => {
       btn.onclick = () => {
         game.settings[btn.dataset.setKey] = JSON.parse(btn.dataset.setVal);
+        applySoundSettings();
+        if (btn.dataset.setKey === 'seVol') sfx('chest');
         saveGame();
         openSettingsModal();
         renderExplore();
@@ -3487,6 +3532,7 @@
   async function init() {
     hydrateIcons(document);
     await loadGame();
+    applySoundSettings();
     window.SaveStore.requestPersist();
     const verBtn = $('btn-version');
     verBtn.textContent = 'v' + APP_VERSION;

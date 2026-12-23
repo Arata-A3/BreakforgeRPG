@@ -1019,6 +1019,7 @@ async function runE2E() {
     assert.equal(introTest.battleBefore, false, 'Battle should wait for the intro');
     assert.equal(introTest.battleAfter, true, 'Battle should start after the intro');
     assert.equal(introTest.seen, true);
+    assert.equal(await cdp.eval('return window.Sound.scene()'), 'boss', 'Boss battle should pick the boss music');
 
     await loadSave(cdp, {
       pos: { mapId: 'sea_cave_2', x: 1, y: 1 },
