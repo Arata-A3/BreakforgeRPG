@@ -43,6 +43,8 @@
   const itemName = (id) => (seenItem(id) ? ITEMS[id].name : '???（道具）');
   const skillName = (id) => (knownSkill(id) ? SKILLS[id].name : '???');
   const mapName = (id) => MAPS[id].name;
+  // 図鑑に出す場所（隠し蔵のように、その場で作る場所は除く）
+  const realMaps = () => Object.values(MAPS).filter((m) => !m.generated);
   const inZone = (map, z, x, y) => { const at = window.GameData.zoneAt(map, x, y); return !!at && at.id === z.id; };
   // その位置の地名（地上の地図なら地方の名前）
   const placeName = (map, x, y) => {
@@ -54,7 +56,7 @@
   // 魔物の出る場所: [{ mapId, label, strong, boss }]
   function enemyPlaces(enemyId) {
     const out = [];
-    Object.values(MAPS).forEach((map) => {
+    realMaps().forEach((map) => {
       map.enemies.forEach((sym) => {
         if ((ENCOUNTER_GROUPS[sym.group] || []).includes(enemyId)) {
           out.push({ mapId: map.id, place: placeName(map, sym.x, sym.y), label: symbolLabel(sym), strong: !!sym.strong, boss: !!sym.isBoss });
@@ -84,7 +86,7 @@
   // 武器・道具の手に入れ方
   function sources(kind, id) {
     const out = [];
-    Object.values(MAPS).forEach((map) => {
+    realMaps().forEach((map) => {
       map.npcs.filter((n) => n.kind === 'shop').forEach((shop) => {
         const stock = kind === 'weapon' ? shop.stockWeapons : shop.stockItems;
         if (stock.includes(id)) {
@@ -108,6 +110,7 @@
         if (r > 0) out.push(`${enemyName(e.id)}が落とす（${pct(r)}）`);
       }
     });
+    if (kind === 'weapon' && WEAPONS[id].vault) out.push('クリア後の隠し蔵: 番人が必ずどれか1本を落とす。宝箱からも出る');
     Object.values(CHARACTER_DEFS).forEach((c) => {
       if (kind === 'weapon' && c.startWeapon === id) {
         out.push(`${recruited(c.id) ? c.name : '仲間'}が初めから持っている`);
@@ -310,7 +313,7 @@
   // ほかの場所からこの場所へ入る出入口と、この場所にある門
   function waysInto(place, all) {
     const out = [];
-    Object.values(MAPS).forEach((m) => m.portals.forEach((p) => {
+    realMaps().forEach((m) => m.portals.forEach((p) => {
       if (p.toMap !== place.id) return;
       if (place.zone && !inZone(MAPS[place.id], place.zone, p.toX, p.toY)) return;
       const locked = p.requiresBosses ? `（${p.requiresBosses.map((id) => esc(enemyName(bossEnemyOf(id)))).join('・')}をすべて倒すと開く）` : '';
@@ -322,7 +325,7 @@
   }
 
   function renderPlaces() {
-    const maps = Object.values(MAPS).flatMap((m) => (m.zones ? m.zones.map((z) => zonePlace(m, z)) : [m]))
+    const maps = realMaps().flatMap((m) => (m.zones ? m.zones.map((z) => zonePlace(m, z)) : [m]))
       .sort((a, b) => ((a.zone ? a.zone.recLevel : a.recLevel) || 1) - ((b.zone ? b.zone.recLevel : b.recLevel) || 1));
     const cards = maps.map((map) => {
       const wayText = waysInto(map, maps);
@@ -340,6 +343,7 @@
         }
         if (n.kind === 'recruit') fac.push(`${esc(n.name)}（仲間になる${recruited(n.charId) ? '・加入済み' : ''}）`);
         if (n.kind === 'talk') fac.push(`${esc(n.name)}（話を聞ける）`);
+        if (n.kind === 'deep' && game.flags.ending) fac.push(`${esc(n.name)}（隠し蔵の目録を渡してくれる）`);
       });
       map.camps.forEach((c) => fac.push(`${esc(c.name)}: 触れると全回復し、全滅したときの戻り先になる（無料）`));
       const foes = map.enemies.map((sym) => {
@@ -376,7 +380,7 @@
   }
 
   function bossEnemyOf(symbolId) {
-    for (const map of Object.values(MAPS)) {
+    for (const map of realMaps()) {
       const sym = map.enemies.find((e) => e.id === symbolId);
       if (sym) return (ENCOUNTER_GROUPS[sym.group] || []).find((id) => ENEMIES[id].isBoss) || ENCOUNTER_GROUPS[sym.group][0];
     }
@@ -388,7 +392,7 @@
     const chars = Object.values(CHARACTER_DEFS);
     const cards = chars.map((c) => {
       let joinAt = '初めから一緒';
-      Object.values(MAPS).forEach((map) => map.npcs.forEach((n) => {
+      realMaps().forEach((map) => map.npcs.forEach((n) => {
         if (n.kind === 'recruit' && n.charId === c.id) joinAt = `${placeName(map, n.x, n.y)}で仲間になる`;
       }));
       if (!recruited(c.id)) return hiddenCard('???', '仲間', line('出会える所', esc(joinAt)));
@@ -426,6 +430,12 @@
         `得意武器を壊すと、加わる量が${mult(RULES.favMult)}（端数切り上げ）。特性「鍛冶の魂」があると、さらに+1。`,
         '技や特性を持つ武器は、その仲間が初めて壊したときに覚える。',
         '2本の武器の記憶を同じ仲間が重ねると、上位の技や特性を閃く（「上位の記憶」のタブ）。'
+      ]),
+      sec('隠し蔵（クリア後）', [
+        '魔王カホウを倒したあと、玉座の間のカホウから隠し蔵の目録を受け取れる。',
+        '目録ごとに形の決まった蔵に入れる。階を下りるほど魔物が強くなり、いちばん下の階に番人がいる。',
+        '番人を倒すと、レベルの高い目録が手に入る。レベルに上限は無く、魔物も報酬もレベルに合わせてどこまでも強くなる。',
+        '目録は何度でも使える。蔵の外に出たり全滅したりすると、その回の探索は終わる（目録は残る）。'
       ]),
       sec('ダメージの目安', [
         `物理: 攻撃力×技の倍率 − 敵の守り×${RULES.defFactor}（守りを貫く技は×${RULES.pierceDefFactor}）`,

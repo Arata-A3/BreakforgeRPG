@@ -67,7 +67,7 @@ function startServer() {
 }
 
 function runStaticChecks() {
-  const files = ['index.html', 'version.json', 'css/style.css', 'js/version-history.js', 'js/sprites.js', 'js/icons.js', 'js/data.js', 'js/save-store.js', 'js/codex.js', 'js/app.js'];
+  const files = ['index.html', 'version.json', 'css/style.css', 'js/version-history.js', 'js/sprites.js', 'js/icons.js', 'js/data.js', 'js/deep.js', 'js/save-store.js', 'js/codex.js', 'js/app.js'];
   for (const f of files) {
     const content = fs.readFileSync(path.join(ROOT, f), 'utf8');
     const matches = content.match(/\p{Extended_Pictographic}/gu);
@@ -1161,6 +1161,99 @@ async function runE2E() {
     assert.equal(endingTest.boss, true);
     assert.equal(endingTest.closed, true, 'Ending dialog should close');
     console.log('[PASS] Defeating the demon lord shows the ending and the journey continues');
+
+    // 19f. クリア後: カホウから目録をもらって隠し蔵に入り、階を下り、番人を倒すと新しい目録が手に入る
+    const deepBase = {
+      party: [{ id: 'hero', lv: 30, exp: 0, hp: 500, mp: 60, weaponUid: null }],
+      bag: { nextUid: 5, weapons: [], items: {} },
+      flags: { chests: {}, recruited: { hero: true }, bosses: { cs2_boss: true }, clearedArea1: true, camps: {}, scenes: {}, ending: true }
+    };
+    await loadSave(cdp, { ...deepBase, pos: { mapId: 'castle_2', x: 8, y: 2 } });
+    const deepTalk = await cdp.eval(`
+      const q = (s) => document.querySelector(s);
+      const label = q('#btn-inspect').textContent;
+      q('#btn-inspect').click();
+      await new Promise(r => setTimeout(r, 50));
+      const title = q('#modal-title').textContent;
+      const s0 = JSON.parse(localStorage.getItem('breakforge_rpg_save'));
+      q('[data-deep-go]').click();
+      await new Promise(r => setTimeout(r, 50));
+      const s1 = JSON.parse(localStorage.getItem('breakforge_rpg_save'));
+      const map = window.GameData.MAPS.deep;
+      return { label, title, maps: s0.deep.maps, given: s0.deep.given, pos: s1.pos, run: s1.deep.run, area: q('#ui-area-name').textContent,
+        stair: map.portals.find(p => p.deepDown), floors: s1.deep.maps[0].floors, save: s1 };
+    `);
+    assert.equal(deepTalk.label, '話す');
+    assert.equal(deepTalk.title, '宝物庫番 カホウ');
+    assert.equal(deepTalk.given, true);
+    assert.equal(deepTalk.maps.length, 1);
+    assert.equal(deepTalk.maps[0].lv, 25);
+    assert.equal(deepTalk.pos.mapId, 'deep');
+    assert.deepEqual(deepTalk.run, { uid: deepTalk.maps[0].uid, floor: 1, bossDown: false });
+    assert.ok(deepTalk.area.endsWith('1階'), 'Area name should show the floor: ' + deepTalk.area);
+    assert.ok(deepTalk.stair, 'Floor 1 should have stairs down');
+
+    // 階段の上で調べると、次の階へ下りる（読み込み直しても同じ階が作られる）
+    await loadSave(cdp, { ...deepTalk.save, pos: { mapId: 'deep', x: deepTalk.stair.x, y: deepTalk.stair.y } });
+    const deepDown = await cdp.eval(`
+      const q = (s) => document.querySelector(s);
+      const label = q('#btn-inspect').textContent;
+      q('#btn-inspect').click();
+      await new Promise(r => setTimeout(r, 50));
+      const s1 = JSON.parse(localStorage.getItem('breakforge_rpg_save'));
+      return { label, run: s1.deep.run, pos: s1.pos, area: q('#ui-area-name').textContent };
+    `);
+    assert.equal(deepDown.label, '下りる');
+    assert.equal(deepDown.run.floor, 2);
+    assert.equal(deepDown.pos.mapId, 'deep');
+    assert.ok(deepDown.area.endsWith('2階'), deepDown.area);
+
+    // いちばん下の階の番人に勝つ
+    const lastSave = { ...deepTalk.save, deep: { ...deepTalk.save.deep, run: { ...deepTalk.save.deep.run, floor: deepTalk.floors } } };
+    await loadSave(cdp, lastSave);
+    const bossInfo = await cdp.eval(`
+      const map = window.GameData.MAPS.deep;
+      const b = map.enemies.find(e => e.guardian);
+      return { x: b.x, y: b.y, boss: window.GameData.ENCOUNTER_GROUPS[b.group][0], hasStair: map.portals.some(p => p.deepDown) };
+    `);
+    assert.equal(bossInfo.hasStair, false, 'Last floor should have no stairs down');
+    await loadSave(cdp, {
+      ...lastSave,
+      pos: { mapId: 'deep', x: bossInfo.x, y: bossInfo.y },
+      battle: {
+        sourceMapId: 'deep', symbolId: 'dp_boss', selectedFoeIdx: 0,
+        foes: [{ uid: 0, defId: bossInfo.boss, name: '番人', art: 'golem', isBoss: true, hp: 1, maxHp: 9000, atk: 1, def: 0, spd: 1, exp: 10, gold: 10, dropWeapon: 'vault_blade', dropRate: 1, actions: 2 }],
+        turnQueue: [{ side: 'ally', id: 'hero', spd: 99 }],
+        guardState: {}, partyGuardMult: 1, endured: [], logs: []
+      }
+    });
+    const deepWin = await cdp.eval(`
+      const q = (s) => document.querySelector(s);
+      q('#cmd-attack').click();
+      for (let i = 0; i < 40 && !q('#btn-result-ok'); i++) await new Promise(r => setTimeout(r, 50));
+      const resultText = q('#battle-result').textContent;
+      q('#btn-result-ok').click();
+      await new Promise(r => setTimeout(r, 50));
+      const s1 = JSON.parse(localStorage.getItem('breakforge_rpg_save'));
+      const label = q('#btn-inspect').textContent;
+      q('#btn-inspect').click();
+      await new Promise(r => setTimeout(r, 50));
+      const s2 = JSON.parse(localStorage.getItem('breakforge_rpg_save'));
+      return { resultText, maps: s1.deep.maps, run: s1.deep.run, best: s1.deep.best, bossFlag: !!s1.flags.bosses.dp_boss,
+        weapons: s1.bag.weapons.map(w => w.defId), label, outPos: s2.pos, outRun: s2.deep.run };
+    `);
+    assert.ok(deepWin.resultText.includes('新しい目録'), 'Result should tell about the new map: ' + deepWin.resultText);
+    assert.equal(deepWin.maps.length, 2);
+    assert.ok(deepWin.maps[1].lv >= 27 && deepWin.maps[1].lv <= 29, 'New map level: ' + deepWin.maps[1].lv);
+    assert.equal(deepWin.maps[0].cleared, 1);
+    assert.equal(deepWin.best, 25);
+    assert.equal(deepWin.run.bossDown, true);
+    assert.equal(deepWin.bossFlag, false, 'Guardian should not be stored as a story boss');
+    assert.ok(deepWin.weapons.includes('vault_blade'));
+    assert.equal(deepWin.label, '出る', 'An exit should appear where the guardian stood');
+    assert.equal(deepWin.outPos.mapId, 'castle_2');
+    assert.equal(deepWin.outRun, null, 'Leaving the vault should end the run');
+    console.log('[PASS] Post-game vaults: maps from Kahou, stairs down, and the guardian gives a deeper map');
 
     // 20. Responsive viewports check (360x640, 844x390, 1366x768)
     for (const [w, h, mobile, name] of [

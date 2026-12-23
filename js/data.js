@@ -355,6 +355,35 @@
       breakBonus: { atk: 6, matk: 4, def: 4, maxHp: 20 },
       learnSkill: 'oblivion', learnTrait: null,
       desc: '魔王カホウが宝物庫の奥で磨き続けた家宝の剣。一度も振るわれたことがない。六度振るえば砕け、すべてを終わらせる一閃を残す。'
+    },
+    // 隠し蔵（クリア後）の番人と宝箱から出る武器。何度でも手に入る
+    vault_blade: {
+      id: 'vault_blade', name: '蔵守の大剣', kind: 'sword', icon: 'sword', vault: true,
+      atk: 72, matk: 10, maxDur: 14, price: 0, shatterMult: 2.8,
+      breakBonus: { atk: 8, def: 5, maxHp: 30 },
+      learnSkill: null, learnTrait: null,
+      desc: '隠し蔵の番人が背負っていた、身の丈ほどの大剣。砕けるたびに、蔵を守り続けた体の頑丈さが移ってくる。'
+    },
+    vault_spear: {
+      id: 'vault_spear', name: '千年蔵の槍', kind: 'spear', icon: 'spear', vault: true,
+      atk: 70, matk: 0, maxDur: 12, price: 0, shatterMult: 2.8,
+      breakBonus: { atk: 7, spd: 4, maxHp: 24 },
+      learnSkill: null, learnTrait: null,
+      desc: '千年閉ざされていた蔵の奥に立てかけてあった槍。折れるたびに、鋭さと身の軽さが残る。'
+    },
+    vault_staff: {
+      id: 'vault_staff', name: '目録の杖', kind: 'staff', icon: 'staff', vault: true,
+      atk: 20, matk: 66, maxDur: 14, price: 0, shatterMult: 2.8,
+      breakBonus: { matk: 8, maxMp: 12, maxHp: 20 },
+      learnSkill: null, learnTrait: null,
+      desc: '蔵の品をすべて書き留めたという杖。割れると、書かれていた魔力の覚え書きが体に染みる。'
+    },
+    vault_bow: {
+      id: 'vault_bow', name: '封蔵の長弓', kind: 'bow', icon: 'bow', vault: true,
+      atk: 68, matk: 0, maxDur: 14, price: 0, shatterMult: 2.8,
+      breakBonus: { atk: 6, spd: 5, maxHp: 20 },
+      learnSkill: null, learnTrait: null,
+      desc: '蔵の封を守るために置かれた長弓。砕けると、遠くを射抜く目と足の速さが残る。'
     }
   };
 
@@ -1376,7 +1405,12 @@
           "toX": 8,
           "toY": 12,
           "label": "魔王城へ",
-          "requiresBosses": ["s_boss", "b2_boss", "sc2_boss", "ic2_boss"],
+          "requiresBosses": [
+            "s_boss",
+            "b2_boss",
+            "sc2_boss",
+            "ic2_boss"
+          ],
           "lockedText": "黒い茨が城門を固く閉ざしている。四方の地に巣くう主をすべて倒せば、茨もほどけるだろうか。"
         },
         {
@@ -3305,7 +3339,18 @@
           "label": "魔王城 城門へ戻る"
         }
       ],
-      "npcs": [],
+      "npcs": [
+        {
+          "id": "cs2_kahou",
+          "x": 8,
+          "y": 1,
+          "name": "宝物庫番 カホウ",
+          "icon": "npc",
+          "kind": "deep",
+          "requiresEnding": true,
+          "text": "「宝物庫の奥には、わしにも数え切れぬほどの隠し蔵がある。目録を持っていくがよい」"
+        }
+      ],
       "chests": [
         {
           "id": "cs2_chest_1",
@@ -3563,7 +3608,8 @@
     { visit: 'castle_1', text: '真ん中の黄昏の荒野にそびえる魔王城へ' },
     { visit: 'castle_2', text: '魔王城の奥、玉座の間へ' },
     { boss: 'cs2_boss', text: '玉座の間にいる魔王カホウを倒そう' },
-    { text: '武器を壊して、上位の記憶を集めよう' }
+    { deepNpc: 'cs2_kahou', text: '玉座の間のカホウから、隠し蔵の目録を受け取ろう' },
+    { text: '隠し蔵の番人を倒して、より深い目録を集めよう' }
   ];
 
   // ---------- 物語の場面（v0.38） ----------
