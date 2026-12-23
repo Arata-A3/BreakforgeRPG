@@ -1180,16 +1180,16 @@ async function runE2E() {
       await new Promise(r => setTimeout(r, 50));
       const s1 = JSON.parse(localStorage.getItem('breakforge_rpg_save'));
       const map = window.GameData.MAPS.deep;
-      return { label, title, maps: s0.deep.maps, given: s0.deep.given, pos: s1.pos, run: s1.deep.run, area: q('#ui-area-name').textContent,
+      return { label, title, maps: s0.deep.maps, found: s0.deep.found, pos: s1.pos, run: s1.deep.run, area: q('#ui-area-name').textContent,
         stair: map.portals.find(p => p.deepDown), floors: s1.deep.maps[0].floors, save: s1 };
     `);
     assert.equal(deepTalk.label, '話す');
     assert.equal(deepTalk.title, '宝物庫番 カホウ');
-    assert.equal(deepTalk.given, true);
+    assert.deepEqual(deepTalk.found, ['cs2_kahou']);
     assert.equal(deepTalk.maps.length, 1);
     assert.equal(deepTalk.maps[0].lv, 25);
     assert.equal(deepTalk.pos.mapId, 'deep');
-    assert.deepEqual(deepTalk.run, { uid: deepTalk.maps[0].uid, floor: 1, bossDown: false });
+    assert.deepEqual(deepTalk.run, { uid: deepTalk.maps[0].uid, floor: 1, bossDown: false, exit: { mapId: 'castle_2', x: 8, y: 2, label: '蔵を出る（魔王城 玉座の間へ）' } });
     assert.ok(deepTalk.area.endsWith('1階'), 'Area name should show the floor: ' + deepTalk.area);
     assert.ok(deepTalk.stair, 'Floor 1 should have stairs down');
 
@@ -1254,6 +1254,52 @@ async function runE2E() {
     assert.equal(deepWin.outPos.mapId, 'castle_2');
     assert.equal(deepWin.outRun, null, 'Leaving the vault should end the run');
     console.log('[PASS] Post-game vaults: maps from Kahou, stairs down, and the guardian gives a deeper map');
+
+    // 19g. 序盤: 地上の洞穴を調べると、その地方に合った目録が手に入り、出ると洞穴の前に戻る
+    await loadSave(cdp, {
+      party: [{ id: 'hero', lv: 3, exp: 0, hp: 80, mp: 10, weaponUid: null }],
+      bag: { nextUid: 5, weapons: [], items: {} },
+      flags: { chests: {}, recruited: { hero: true }, bosses: {}, clearedArea1: false, camps: {}, scenes: {} },
+      pos: { mapId: 'world', x: 12, y: 34 }
+    });
+    const caveTest = await cdp.eval(`
+      const q = (s) => document.querySelector(s);
+      const label = q('#btn-inspect').textContent;
+      q('#btn-inspect').click();
+      await new Promise(r => setTimeout(r, 50));
+      const title = q('#modal-title').textContent;
+      const s0 = JSON.parse(localStorage.getItem('breakforge_rpg_save'));
+      q('[data-deep-go]').click();
+      await new Promise(r => setTimeout(r, 50));
+      const s1 = JSON.parse(localStorage.getItem('breakforge_rpg_save'));
+      const map = window.GameData.MAPS.deep;
+      const exit = map.portals.find(p => p.deepExit);
+      return { label, title, maps: s0.deep.maps, found: s0.deep.found, pos: s1.pos, exit, rec: map.recLevel, save: s1 };
+    `);
+    assert.equal(caveTest.label, '調べる');
+    assert.equal(caveTest.title, '古い洞穴');
+    assert.deepEqual(caveTest.found, ['deep_cave_meadow']);
+    assert.equal(caveTest.maps.length, 1);
+    assert.equal(caveTest.maps[0].lv, 3, 'Meadow cave should give a low-level map');
+    assert.equal(caveTest.pos.mapId, 'deep');
+    assert.equal(caveTest.rec, 3);
+    assert.equal(caveTest.exit.toMap, 'world');
+    await loadSave(cdp, { ...caveTest.save, pos: { mapId: 'deep', x: caveTest.exit.x, y: caveTest.exit.y } });
+    const caveOut = await cdp.eval(`
+      const q = (s) => document.querySelector(s);
+      const label = q('#btn-inspect').textContent;
+      q('#btn-inspect').click();
+      await new Promise(r => setTimeout(r, 50));
+      const s1 = JSON.parse(localStorage.getItem('breakforge_rpg_save'));
+      const st = window.Deep.foeStats('kobold', 3, 'cave', false);
+      return { label, pos: s1.pos, run: s1.deep.run, hp: st.maxHp, tier: window.Deep.vaultWeaponsFor(3) };
+    `);
+    assert.equal(caveOut.label, '出る');
+    assert.deepEqual(caveOut.pos, { mapId: 'world', x: 12, y: 34 }, 'Leaving should return to the cave');
+    assert.equal(caveOut.run, null);
+    assert.ok(caveOut.hp < 150, 'Low-level vault foes should be weak: ' + caveOut.hp);
+    assert.ok(caveOut.tier.includes('vault_sword_1'), JSON.stringify(caveOut.tier));
+    console.log('[PASS] Early vaults: overworld caves give a map and lead back outside');
 
     // 20. Responsive viewports check (360x640, 844x390, 1366x768)
     for (const [w, h, mobile, name] of [

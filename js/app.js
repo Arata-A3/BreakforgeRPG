@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '0.45';
+  const APP_VERSION = '0.46';
   const SAVE_VERSION = 4;
 
   const {
@@ -90,7 +90,7 @@
         { text: `大陸の四隅の町に、同じ印を持つ${others}がいる。行き先は自由だ。`, cls: 'muted' }
       ],
       // 隠し蔵（クリア後）: 持っている目録・今入っている蔵（run）・踏破したいちばん深いレベル・初めの目録をもらったか
-      deep: { maps: [], nextUid: 1, run: null, best: 0, given: false },
+      deep: { maps: [], nextUid: 1, run: null, best: 0, found: [] },
       // 戦闘の途中の状態（再読み込みしたら続きから再開する）
       battle: null,
       // 最後に保存した版と時刻（版が上がったときに、上がる前のセーブを残すため）
@@ -730,6 +730,9 @@
         addItemToBag(c.rewardId, c.qty || 1);
       } else if (c.rewardType === 'gold') {
         game.gold += c.amount;
+      } else if (c.rewardType === 'deepMap') {
+        const nm = addDeepMap(c.lv);
+        if (!nm) addExploreLog(`目録が${DEEP_MAX_MAPS}枚あって、持ち帰れなかった。`, 'muted');
       }
       sfx('chest');
       addExploreLog(`宝箱を開けた！ ${c.label} を手に入れた！`, 'accent');
@@ -791,11 +794,11 @@
     if (talk) openSceneModal(free ? '焚き火を囲んで' : '宿の夜', talk.lines, '休む');
   }
 
-  // ---------- 隠し蔵（クリア後） ----------
-  // 玉座の間のカホウから目録を受け取り、目録ごとに決まった形の蔵へ入る。いちばん下の番人を倒すと、より深い目録が手に入る
+  // ---------- 隠し蔵 ----------
+  // 地上の洞穴（と玉座の間のカホウ）で目録を選び、目録ごとに決まった形の蔵へ入る。いちばん下の番人を倒すと、より深い目録が手に入る
   const DEEP_MAX_MAPS = 30;
-  const DEEP_FIRST_LV = 25;
-  const DEEP_EXIT = { mapId: 'castle_2', x: 8, y: 2, label: '蔵を出る（玉座の間へ）' };
+  const DEEP_KAHOU_LV = 25;
+  const DEEP_DROP_RATE = 0.04;
   const DEEP_THEME_LABEL = { cave: '坑道', seacave: '海の洞窟', ice: '氷の洞窟', castle: '城', shrine: '古い祠' };
 
   function deepMapOf(uid) {
@@ -804,13 +807,36 @@
 
   function addDeepMap(lv) {
     if (game.deep.maps.length >= DEEP_MAX_MAPS) return null;
-    const m = window.Deep.makeMap(game.deep.nextUid, lv);
+    const m = window.Deep.makeMap(game.deep.nextUid, Math.max(1, Math.round(lv)));
     game.deep.nextUid += 1;
     game.deep.maps.push(m);
     return m;
   }
 
-  // セーブの隠し蔵を確かめる。蔵の中で終えていたら、その階を作り直す（作れなければ玉座の間へ）
+  // その場所の推奨レベル（地上は地方ごと）
+  function placeLevel(mapId, x, y) {
+    const map = MAPS[mapId];
+    if (!map) return 1;
+    const z = zoneAt(map, x, y);
+    return (z && z.recLevel) || map.recLevel || 1;
+  }
+
+  // ふつうの戦いで、ときどき目録を落とす
+  function maybeDropDeepMap(mapId, sym, drops, logs) {
+    if (Math.random() >= DEEP_DROP_RATE) return;
+    const nm = addDeepMap(placeLevel(mapId, sym.x, sym.y) + 2 + Math.floor(Math.random() * 3));
+    if (!nm) return;
+    logs.push(`目録「${nm.name}」（Lv.${nm.lv}）を拾った！ 地上の古い洞穴から入れる。`);
+    drops.push(`目録「${nm.name}」`);
+  }
+
+  // 蔵から出たときに戻る場所が使えるか
+  function validExit(e) {
+    const map = e && MAPS[e.mapId];
+    return !!(map && !map.generated && Number.isInteger(e.x) && Number.isInteger(e.y) && map.rows[e.y] && '.=:'.includes(map.rows[e.y][e.x] || '#'));
+  }
+
+  // セーブの隠し蔵を確かめる。蔵の中で終えていたら、その階を作り直す（作れなければ入った所か帰還拠点へ）
   function sanitizeDeep() {
     const d = game.deep && typeof game.deep === 'object' ? game.deep : {};
     const maps = (Array.isArray(d.maps) ? d.maps : []).filter((m) => m && Number.isFinite(m.lv) && Number.isFinite(m.seed)
@@ -821,27 +847,41 @@
       m.cleared = Math.max(0, Math.round(Number(m.cleared) || 0));
       if (typeof m.name !== 'string') m.name = '名もなき蔵';
     });
+    const found = Array.isArray(d.found) ? d.found.filter((id) => typeof id === 'string') : [];
+    if (d.given && !found.includes('cs2_kahou')) found.push('cs2_kahou');
     game.deep = {
       maps,
       nextUid: Math.max(Number(d.nextUid) || 1, ...maps.map((m) => m.uid + 1)),
       run: d.run && typeof d.run === 'object' ? d.run : null,
       best: Math.max(0, Number(d.best) || 0),
-      given: !!d.given
+      found
     };
     const run = game.deep.run;
     const m = run && deepMapOf(run.uid);
     if (run && m) {
       run.floor = Math.max(1, Math.min(m.floors, Math.round(Number(run.floor) || 1)));
       run.bossDown = !!run.bossDown;
+      if (!validExit(run.exit)) run.exit = fallbackExit();
     } else {
       game.deep.run = null;
     }
     if (game.pos && game.pos.mapId === 'deep') {
       if (game.deep.run) buildDeepFloor();
-      else game.pos = { mapId: DEEP_EXIT.mapId, x: DEEP_EXIT.x, y: DEEP_EXIT.y };
+      else {
+        const e = fallbackExit();
+        game.pos = { mapId: e.mapId, x: e.x, y: e.y };
+      }
     } else {
       game.deep.run = null;
     }
+  }
+
+  // 戻る場所が分からないときは帰還拠点へ
+  function fallbackExit() {
+    const r = game.respawn;
+    if (r && validExit(r)) return { mapId: r.mapId, x: r.x, y: r.y, label: `蔵を出る（${MAPS[r.mapId].name}へ）` };
+    const map = MAPS.village;
+    return { mapId: 'village', x: map.entry.x, y: map.entry.y, label: `蔵を出る（${map.name}へ）` };
   }
 
   // 今の階を作って MAPS.deep に入れる（種から作るので、読み込み直しても同じ形）
@@ -849,7 +889,7 @@
     const run = game.deep.run;
     const m = run && deepMapOf(run.uid);
     if (!m) return false;
-    const { map, groups } = window.Deep.buildFloor(m, run.floor, DEEP_EXIT);
+    const { map, groups } = window.Deep.buildFloor(m, run.floor, run.exit);
     Object.assign(ENCOUNTER_GROUPS, groups);
     MAPS.deep = map;
     MAP_TILESET.deep = map.tileset;
@@ -860,8 +900,9 @@
   // 番人を倒したあと、番人のいたマスに出口を出す
   function addGuardianExit(map) {
     const b = map.enemies.find((e) => e.guardian);
-    if (!b || map.portals.some((p) => p.x === b.x && p.y === b.y)) return;
-    map.portals.push({ x: b.x, y: b.y, toMap: DEEP_EXIT.mapId, toX: DEEP_EXIT.x, toY: DEEP_EXIT.y, label: DEEP_EXIT.label, chip: 'stairs_up', deepExit: true });
+    const e = game.deep.run && game.deep.run.exit;
+    if (!b || !e || map.portals.some((p) => p.x === b.x && p.y === b.y)) return;
+    map.portals.push({ x: b.x, y: b.y, toMap: e.mapId, toX: e.x, toY: e.y, label: e.label, chip: 'stairs_up', deepExit: true });
   }
 
   // 新しい階に入る: 見た所・倒した魔物・開けた宝箱を、その階の分だけ消す
@@ -880,8 +921,10 @@
   }
 
   function enterDeep(uid) {
-    if (!deepMapOf(uid) || battle) return;
-    game.deep.run = { uid, floor: 1, bossDown: false };
+    if (!deepMapOf(uid) || battle || game.pos.mapId === 'deep') return;
+    const here = MAPS[game.pos.mapId];
+    const exit = { mapId: game.pos.mapId, x: game.pos.x, y: game.pos.y, label: `蔵を出る（${here.name}へ）` };
+    game.deep.run = { uid, floor: 1, bossDown: false, exit };
     arriveDeepFloor();
   }
 
@@ -903,17 +946,18 @@
     game.deep.best = Math.max(game.deep.best, m.lv);
     if (MAPS.deep) addGuardianExit(MAPS.deep);
     const nm = addDeepMap(m.lv + 2 + Math.floor(Math.random() * 3));
-    logs.push(nm ? `新しい目録「${nm.name}」（Lv.${nm.lv}）を見つけた！` : `目録が${DEEP_MAX_MAPS}枚あって、新しい目録を持ち帰れなかった。（カホウの所で捨てられる）`);
+    logs.push(nm ? `新しい目録「${nm.name}」（Lv.${nm.lv}）を見つけた！` : `目録が${DEEP_MAX_MAPS}枚あって、新しい目録を持ち帰れなかった。（洞穴で捨てられる）`);
     logs.push('番人のいた所に、蔵の出口が現れた。');
   }
 
-  // カホウ: 目録を選んで隠し蔵に入る・いらない目録を捨てる
+  // 洞穴・カホウ: 目録を選んで隠し蔵に入る・いらない目録を捨てる。初めて来た所では目録を1枚くれる
   function openDeepModal(npc) {
     const d = game.deep;
+    const kahou = npc.id === 'cs2_kahou';
     let gave = null;
-    if (!d.given || d.maps.length === 0) {
-      gave = addDeepMap(DEEP_FIRST_LV);
-      d.given = true;
+    if (!d.found.includes(npc.id) || d.maps.length === 0) {
+      gave = addDeepMap(kahou ? DEEP_KAHOU_LV : placeLevel(game.pos.mapId, npc.x, npc.y) + 2);
+      if (!d.found.includes(npc.id)) d.found.push(npc.id);
       saveGame();
     }
     const maps = d.maps.slice().sort((a, b) => a.lv - b.lv || a.uid - b.uid);
@@ -927,13 +971,15 @@
         </div>
       </div>`).join('');
     const lead = gave
-      ? `「約束どおり、宝物庫の奥の隠し蔵を見せてやろう。まずはこの目録からだ。奥の番人を倒せば、もっと深い蔵の目録が見つかるはずじゃ」`
+      ? (kahou
+        ? '「約束どおり、宝物庫の奥の隠し蔵を見せてやろう。まずはこの目録からだ。奥の番人を倒せば、もっと深い蔵の目録が見つかるはずじゃ」'
+        : '洞穴の奥に、古い目録が落ちていた。書かれた道をたどれば、隠し蔵に入れそうだ。')
       : npc.text;
     openModal(npc.name, `
       <p>${esc(lead)}</p>
-      ${gave ? `<p class="list-btn-sub">目録「${esc(gave.name)}」（Lv.${gave.lv}）を受け取った。</p>` : ''}
-      <div class="list-btn-sub">目録を選んで隠し蔵に入る。いちばん下の階の番人を倒すと、レベルの高い目録が手に入る。目録は何度でも使える。${d.best ? `踏破したいちばん深い蔵: Lv.${d.best}` : ''}</div>
-      ${rows}
+      ${gave ? `<p class="list-btn-sub">目録「${esc(gave.name)}」（Lv.${gave.lv}）を手に入れた。</p>` : ''}
+      <div class="list-btn-sub">目録を選んで隠し蔵に入る。いちばん下の階の番人を倒すと、レベルの高い目録が手に入る。目録は何度でも使え、どの洞穴からでも入れる。${d.best ? `踏破したいちばん深い蔵: Lv.${d.best}` : ''}</div>
+      ${rows || '<p class="list-btn-sub">目録を持っていない。魔物がときどき落とす。</p>'}
     `, { fixedSize: true });
     $('modal-body').querySelectorAll('[data-deep-go]').forEach((b) => {
       b.onclick = () => { closeModal(); enterDeep(Number(b.dataset.deepGo)); };
@@ -991,7 +1037,7 @@
       if (o.visit) return !visited(o.visit);
       if (o.zone) return !zoneVisited('world', o.zone);
       if (o.boss) return !game.flags.bosses[o.boss];
-      if (o.deepNpc) return !game.deep.given;
+      if (o.deepNpc) return !game.deep.found.includes(o.deepNpc);
       return true;
     }) || null;
   }
@@ -1325,7 +1371,7 @@
     for (const [dx, dy] of [[0, 0], [0, -1], [1, 0], [0, 1], [-1, 0]]) {
       const ent = findEntityAt(map, game.pos.x + dx, game.pos.y + dy);
       if (!ent) continue;
-      if (ent.kind === 'npc') return ent.data.kind === 'shop' ? '買う' : ent.data.kind === 'inn' ? '泊まる' : '話す';
+      if (ent.kind === 'npc') return ent.data.kind === 'shop' ? '買う' : ent.data.kind === 'inn' ? '泊まる' : ent.data.chip ? '調べる' : '話す';
       if (ent.kind === 'chest') return '開ける';
       if (ent.kind === 'camp') return '休む';
       if (ent.kind === 'portal') return isPortalOpen(ent.data) ? (ent.data.toMap === 'world' || ent.data.deepExit ? '出る' : ent.data.deepDown ? '下りる' : '入る') : '調べる';
@@ -1612,7 +1658,7 @@
         spd: st.spd,
         exp: st.exp,
         gold: st.gold,
-        dropWeapon: guardian ? window.Deep.VAULT_WEAPONS[Math.floor(Math.random() * window.Deep.VAULT_WEAPONS.length)] : edef.dropWeapon,
+        dropWeapon: guardian ? window.Deep.guardianDrop(enemySym.level) : edef.dropWeapon,
         dropRate: guardian ? 1 : edef.dropRate,
         dropItem: edef.dropItem,
         actions: st.actions
@@ -2124,6 +2170,7 @@
     const questLogs = [];
     questsOnDefeat(mapId, sym, questLogs);
     if (sym.guardian) onGuardianDown(questLogs);
+    else if (mapId !== 'deep' && !sym.isBoss) maybeDropDeepMap(mapId, sym, drops, rewardLogs);
     rewardLogs.push(...questLogs);
 
     const firstEnding = !!(sym.isBoss && sym.ending && !game.flags.ending);
@@ -2605,7 +2652,8 @@
       else if (ent.kind === 'camp') { eCls = 'ent-camp'; eIcon = 'flame'; eChip = 'campfire'; }
       else if (ent.kind === 'npc') {
         eIcon = ent.data.icon || 'npc';
-        eChip = ent.data.kind === 'recruit' ? ent.data.charId : NPC_CHIPS[eIcon];
+        eChip = ent.data.chip || (ent.data.kind === 'recruit' ? ent.data.charId : NPC_CHIPS[eIcon]);
+        if (ent.data.chip) { eCls = 'ent-portal'; eIcon = 'door'; }
       }
       else if (ent.kind === 'enemy') {
         eCls = ent.data.isBoss ? 'ent-boss' : ent.data.strong ? 'ent-strong' : 'ent-enemy';

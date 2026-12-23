@@ -358,34 +358,60 @@
     },
     // 隠し蔵（クリア後）の番人と宝箱から出る武器。何度でも手に入る
     vault_blade: {
-      id: 'vault_blade', name: '蔵守の大剣', kind: 'sword', icon: 'sword', vault: true,
+      id: 'vault_blade', name: '蔵守の大剣', kind: 'sword', icon: 'sword', vault: true, vaultLv: 30,
       atk: 72, matk: 10, maxDur: 14, price: 0, shatterMult: 2.8,
       breakBonus: { atk: 8, def: 5, maxHp: 30 },
       learnSkill: null, learnTrait: null,
       desc: '隠し蔵の番人が背負っていた、身の丈ほどの大剣。砕けるたびに、蔵を守り続けた体の頑丈さが移ってくる。'
     },
     vault_spear: {
-      id: 'vault_spear', name: '千年蔵の槍', kind: 'spear', icon: 'spear', vault: true,
+      id: 'vault_spear', name: '千年蔵の槍', kind: 'spear', icon: 'spear', vault: true, vaultLv: 30,
       atk: 70, matk: 0, maxDur: 12, price: 0, shatterMult: 2.8,
       breakBonus: { atk: 7, spd: 4, maxHp: 24 },
       learnSkill: null, learnTrait: null,
       desc: '千年閉ざされていた蔵の奥に立てかけてあった槍。折れるたびに、鋭さと身の軽さが残る。'
     },
     vault_staff: {
-      id: 'vault_staff', name: '目録の杖', kind: 'staff', icon: 'staff', vault: true,
+      id: 'vault_staff', name: '目録の杖', kind: 'staff', icon: 'staff', vault: true, vaultLv: 30,
       atk: 20, matk: 66, maxDur: 14, price: 0, shatterMult: 2.8,
       breakBonus: { matk: 8, maxMp: 12, maxHp: 20 },
       learnSkill: null, learnTrait: null,
       desc: '蔵の品をすべて書き留めたという杖。割れると、書かれていた魔力の覚え書きが体に染みる。'
     },
     vault_bow: {
-      id: 'vault_bow', name: '封蔵の長弓', kind: 'bow', icon: 'bow', vault: true,
+      id: 'vault_bow', name: '封蔵の長弓', kind: 'bow', icon: 'bow', vault: true, vaultLv: 30,
       atk: 68, matk: 0, maxDur: 14, price: 0, shatterMult: 2.8,
       breakBonus: { atk: 6, spd: 5, maxHp: 20 },
       learnSkill: null, learnTrait: null,
       desc: '蔵の封を守るために置かれた長弓。砕けると、遠くを射抜く目と足の速さが残る。'
     }
   };
+
+  // 隠し蔵の武器のほかの段。蔵のレベルが vaultLv 以上で出る（Lv.30 の段は上の4本）
+  [
+    { tier: 1, lv: 1, pre: '古蔵の', where: '浅い所', shatter: 2.0, names: { sword: '小剣', spear: '短槍', staff: '木杖', bow: '短弓' },
+      st: { sword: [14, 2, { atk: 2, maxHp: 6 }], spear: [13, 0, { atk: 2, spd: 1, maxHp: 4 }], staff: [5, 12, { matk: 2, maxMp: 4, maxHp: 4 }], bow: [13, 0, { atk: 1, spd: 2, maxHp: 4 }] } },
+    { tier: 2, lv: 6, pre: '銀蔵の', where: '中ほど', shatter: 2.2, names: { sword: '剣', spear: '槍', staff: '杖', bow: '弓' },
+      st: { sword: [24, 4, { atk: 3, def: 2, maxHp: 10 }], spear: [23, 0, { atk: 3, spd: 2, maxHp: 8 }], staff: [8, 21, { matk: 3, maxMp: 6, maxHp: 6 }], bow: [22, 0, { atk: 2, spd: 3, maxHp: 6 }] } },
+    { tier: 3, lv: 12, pre: '金蔵の', where: '奥', shatter: 2.4, names: { sword: '剣', spear: '槍', staff: '杖', bow: '弓' },
+      st: { sword: [38, 6, { atk: 5, def: 3, maxHp: 16 }], spear: [36, 0, { atk: 4, spd: 3, maxHp: 14 }], staff: [12, 34, { matk: 5, maxMp: 8, maxHp: 12 }], bow: [35, 0, { atk: 4, spd: 4, maxHp: 12 }] } },
+    { tier: 4, lv: 19, pre: '秘蔵の', where: 'さらに奥', shatter: 2.6, names: { sword: '剣', spear: '槍', staff: '杖', bow: '弓' },
+      st: { sword: [52, 8, { atk: 6, def: 4, maxHp: 22 }], spear: [50, 0, { atk: 6, spd: 3, maxHp: 18 }], staff: [16, 48, { matk: 6, maxMp: 10, maxHp: 16 }], bow: [49, 0, { atk: 5, spd: 4, maxHp: 16 }] } },
+    { tier: 6, lv: 50, pre: '奥蔵の', where: 'いちばん深い所', shatter: 3.0, names: { sword: '神剣', spear: '神槍', staff: '神杖', bow: '神弓' },
+      st: { sword: [96, 14, { atk: 10, def: 6, maxHp: 40 }], spear: [94, 0, { atk: 9, spd: 5, maxHp: 32 }], staff: [26, 90, { matk: 10, maxMp: 16, maxHp: 28 }], bow: [92, 0, { atk: 8, spd: 6, maxHp: 28 }] } }
+  ].forEach((t) => {
+    Object.keys(t.names).forEach((kind) => {
+      const [atk, matk, breakBonus] = t.st[kind];
+      const id = `vault_${kind}_${t.tier}`;
+      const name = t.pre + t.names[kind];
+      WEAPONS[id] = {
+        id, name, kind, icon: kind, vault: true, vaultLv: t.lv,
+        atk, matk, maxDur: 14, price: 0, shatterMult: t.shatter, breakBonus,
+        learnSkill: null, learnTrait: null,
+        desc: `隠し蔵の${t.where}に眠っていた${name}。砕けるたびに、蔵が蓄えてきた力が体に移ってくる。`
+      };
+    });
+  });
 
   const ITEMS = {
     potion: {
@@ -1480,6 +1506,96 @@
           "icon": "npc",
           "kind": "talk",
           "text": "「魔王の城を見に来たのか。ここでは誰もが、何かを失って立っている。わしは家宝の壺を、魔王に『預かる』と持っていかれた。……頼みを聞いてくれるなら、礼はしよう。」"
+        },
+        {
+          "id": "deep_cave_meadow",
+          "x": 12,
+          "y": 33,
+          "name": "古い洞穴",
+          "icon": "npc",
+          "chip": "cave_entrance",
+          "kind": "deep",
+          "text": "洞穴の奥から、隠し蔵へ続く細い道が延びている。目録があれば入れそうだ。"
+        },
+        {
+          "id": "deep_cave_forest",
+          "x": 27,
+          "y": 31,
+          "name": "古い洞穴",
+          "icon": "npc",
+          "chip": "cave_entrance",
+          "kind": "deep",
+          "text": "洞穴の奥から、隠し蔵へ続く細い道が延びている。目録があれば入れそうだ。"
+        },
+        {
+          "id": "deep_cave_hills",
+          "x": 53,
+          "y": 30,
+          "name": "古い洞穴",
+          "icon": "npc",
+          "chip": "cave_entrance",
+          "kind": "deep",
+          "text": "洞穴の奥から、隠し蔵へ続く細い道が延びている。目録があれば入れそうだ。"
+        },
+        {
+          "id": "deep_cave_coast",
+          "x": 12,
+          "y": 6,
+          "name": "古い洞穴",
+          "icon": "npc",
+          "chip": "cave_entrance",
+          "kind": "deep",
+          "text": "洞穴の奥から、隠し蔵へ続く細い道が延びている。目録があれば入れそうだ。"
+        },
+        {
+          "id": "deep_cave_mountain",
+          "x": 31,
+          "y": 4,
+          "name": "古い洞穴",
+          "icon": "npc",
+          "chip": "cave_entrance",
+          "kind": "deep",
+          "text": "洞穴の奥から、隠し蔵へ続く細い道が延びている。目録があれば入れそうだ。"
+        },
+        {
+          "id": "deep_cave_snow",
+          "x": 50,
+          "y": 3,
+          "name": "古い洞穴",
+          "icon": "npc",
+          "chip": "cave_entrance",
+          "kind": "deep",
+          "text": "洞穴の奥から、隠し蔵へ続く細い道が延びている。目録があれば入れそうだ。"
+        },
+        {
+          "id": "deep_cave_shore",
+          "x": 10,
+          "y": 20,
+          "name": "古い洞穴",
+          "icon": "npc",
+          "chip": "cave_entrance",
+          "kind": "deep",
+          "text": "洞穴の奥から、隠し蔵へ続く細い道が延びている。目録があれば入れそうだ。"
+        },
+        {
+          "id": "deep_cave_icefield",
+          "x": 51,
+          "y": 21,
+          "name": "古い洞穴",
+          "icon": "npc",
+          "chip": "cave_entrance",
+          "kind": "deep",
+          "text": "洞穴の奥から、隠し蔵へ続く細い道が延びている。目録があれば入れそうだ。"
+        },
+        {
+          "id": "deep_cave_dusk",
+          "x": 29,
+          "y": 20,
+          "name": "古い洞穴",
+          "icon": "npc",
+          "chip": "cave_entrance",
+          "kind": "deep",
+          "text": "洞穴の奥から、隠し蔵へ続く細い道が延びている。目録があれば入れそうだ。"
         }
       ],
       "chests": [

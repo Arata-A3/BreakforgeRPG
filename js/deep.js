@@ -1,4 +1,4 @@
-// 隠し蔵（クリア後の自動で作られるダンジョン）
+// 隠し蔵（地上の洞穴から入る、自動で作られるダンジョン）
 // 目録（レベル・種・見た目・階の数）から、毎回同じ形の階を作る。魔物と宝箱の強さはレベルに合わせてどこまでも上がる。
 (function () {
   'use strict';
@@ -27,8 +27,13 @@
   };
   const THEME_IDS = Object.keys(THEMES);
   const ADJ = ['錆びた', '凍てつく', '沈んだ', '忘れられた', '埃まみれの', '黄昏の', '封じられた', '七重の', '眠れる', '名もなき', '崩れかけの', '灯りのない'];
-  const VAULT_WEAPONS = ['vault_blade', 'vault_spear', 'vault_staff', 'vault_bow'];
-  const BASE_LV = 23;
+  const VAULT_WEAPONS = Object.values(WEAPONS).filter((w) => w.vault).map((w) => w.id);
+
+  // レベル lv の蔵で出る、いちばん強い段の蔵の武器
+  function vaultWeaponsFor(lv) {
+    const top = VAULT_WEAPONS.reduce((m, id) => (WEAPONS[id].vaultLv <= lv ? Math.max(m, WEAPONS[id].vaultLv) : m), 1);
+    return VAULT_WEAPONS.filter((id) => WEAPONS[id].vaultLv === top);
+  }
 
   // 新しい目録を作る（seed を渡さなければ、ばらばらに決める）
   function makeMap(uid, lv, seed) {
@@ -44,22 +49,37 @@
   const mean = (ids, k) => ids.reduce((s, id) => s + ENEMIES[id][k], 0) / ids.length;
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
-  // レベル lv の基準の強さ（Lv23 の魔王城の魔物くらいから、レベルに合わせて上がる）
+  // ふつうの魔物の、推奨レベルごとの平均の強さ（この間は線でつなぐ）
+  const ANCHORS = [
+    [1, 65, 15, 1.5, 6.5, 19, 27], [4, 118, 26, 5, 10, 47, 62], [7, 191, 43, 8, 11, 78, 87],
+    [11, 337, 62, 14.5, 11, 157, 128], [16, 522, 79, 17, 13, 255, 194], [22, 727, 98.5, 24.5, 13, 385, 285]
+  ];
+  // レベル lv の基準の強さ。Lv22 より上は、レベルに合わせてどこまでも上がる
   function baseStats(lv) {
-    const r = Math.max(0.5, lv / BASE_LV);
-    return {
-      maxHp: 750 * Math.pow(r, 1.5), atk: 100 * r, def: 25 * r, spd: 12 * Math.sqrt(r),
-      exp: 380 * Math.pow(r, 1.8), gold: 270 * Math.pow(r, 1.4)
-    };
+    const L = Math.max(1, lv);
+    const top = ANCHORS[ANCHORS.length - 1];
+    let v;
+    if (L >= top[0]) {
+      const r = L / top[0];
+      v = [L, top[1] * Math.pow(r, 1.5), top[2] * r, top[3] * r, top[4] * Math.sqrt(r), top[5] * Math.pow(r, 1.8), top[6] * Math.pow(r, 1.4)];
+    } else {
+      const i = ANCHORS.findIndex((a, k) => L >= a[0] && L < ANCHORS[k + 1][0]);
+      const a = ANCHORS[i];
+      const b = ANCHORS[i + 1];
+      const t = (L - a[0]) / (b[0] - a[0]);
+      v = a.map((x, k) => x + (b[k] - x) * t);
+    }
+    return { maxHp: v[1], atk: v[2], def: v[3], spd: v[4], exp: v[5], gold: v[6] };
   }
 
-  // 魔物 id をレベル lv の強さにする。番人は1体で戦うので、HPと報酬を大きくし、2回動く
+  // 魔物 id をレベル lv の強さにする。番人は1体で戦うので、HPと報酬を大きくする（Lv12 から2回動く）
   function foeStats(id, lv, themeId, guardian) {
     const b = baseStats(lv);
     if (guardian) {
+      const twice = lv >= 12;
       return {
-        maxHp: Math.round(b.maxHp * 6), atk: Math.round(b.atk * 0.85), def: Math.round(b.def * 1.2),
-        spd: Math.round(b.spd * 1.1), exp: Math.round(b.exp * 8), gold: Math.round(b.gold * 8), actions: 2
+        maxHp: Math.round(b.maxHp * (twice ? 6 : 5)), atk: Math.round(b.atk * (twice ? 0.85 : 1.1)), def: Math.round(b.def * 1.2),
+        spd: Math.round(b.spd * 1.1), exp: Math.round(b.exp * 8), gold: Math.round(b.gold * 8), actions: twice ? 2 : 1
       };
     }
     const pool = (THEMES[themeId] || THEMES.castle).pool;
@@ -77,6 +97,8 @@
   }
 
   // ---------- 宝箱の中身 ----------
+  const ITEM_LOOT_EARLY = [['potion', 3], ['mana_drop', 1], ['revive_leaf', 1]];
+  const ITEM_LOOT_MID = [['hi_potion', 2], ['potion', 4], ['revive_leaf', 1], ['mana_drop', 2]];
   const ITEM_LOOT = [['hi_potion', 3], ['elixir', 1], ['revive_leaf', 2], ['mana_drop', 2], ['moon_drop', 1]];
   function lootFor(r, lv, id) {
     const roll = r();
@@ -85,19 +107,21 @@
       return { id, rewardType: 'gold', amount, label: `${amount} G` };
     }
     if (roll < 0.8) {
-      const [itemId, base] = pick(r, ITEM_LOOT);
+      const [itemId, base] = pick(r, lv < 12 ? ITEM_LOOT_EARLY : lv < 22 ? ITEM_LOOT_MID : ITEM_LOOT);
       const qty = base + Math.floor(lv / 30);
       return { id, rewardType: 'item', rewardId: itemId, qty, label: `${window.GameData.ITEMS[itemId].name} x${qty}` };
     }
-    const vaultRate = Math.min(0.6, 0.15 + (lv - 25) * 0.015);
-    const late = Object.values(WEAPONS).filter((w) => !w.vault && w.price > 0 && w.atk + w.matk >= 40).map((w) => w.id);
-    const wid = r() < vaultRate || !late.length ? pick(r, VAULT_WEAPONS) : pick(r, late);
+    // 蔵の武器か、レベルに見合う店の武器（強さが近いもの）
+    const power = (w) => Math.max(w.atk, w.matk);
+    const want = power(WEAPONS[vaultWeaponsFor(lv)[0]]);
+    const shop = Object.values(WEAPONS).filter((w) => !w.vault && w.price > 0 && power(w) <= want && power(w) >= want * 0.6).map((w) => w.id);
+    const wid = r() < 0.4 || !shop.length ? pick(r, vaultWeaponsFor(lv)) : pick(r, shop);
     return { id, rewardType: 'weapon', rewardId: wid, label: WEAPONS[wid].name };
   }
 
-  // 番人が落とす武器
-  function guardianDrop(seed) {
-    return pick(rng(seed ^ 0x5bd1e995), VAULT_WEAPONS);
+  // 番人が落とす武器（そのレベルの段から1本）
+  function guardianDrop(lv) {
+    return pick(Math.random, vaultWeaponsFor(lv));
   }
 
   // ---------- 階の形 ----------
@@ -225,7 +249,10 @@
     for (let i = 0; i < chestCount; i++) {
       const at = takeFree(true);
       if (!at) break;
-      chests.push({ ...lootFor(r, lv, `dp_${m.uid}_${floor}_c${i}`), x: at[0], y: at[1] });
+      const cid = `dp_${m.uid}_${floor}_c${i}`;
+      // ときどき、少し深い目録が入っている
+      const loot = r() < 0.12 ? { id: cid, rewardType: 'deepMap', lv: lv + 1 + Math.floor(r() * 3), label: '隠し蔵の目録' } : lootFor(r, lv, cid);
+      chests.push({ ...loot, x: at[0], y: at[1] });
     }
 
     const map = {
@@ -238,5 +265,5 @@
     return { map, groups };
   }
 
-  window.Deep = { THEMES, VAULT_WEAPONS, makeMap, buildFloor, foeStats, guardianDrop };
+  window.Deep = { THEMES, VAULT_WEAPONS, vaultWeaponsFor, makeMap, buildFloor, foeStats, guardianDrop };
 })();

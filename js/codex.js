@@ -110,7 +110,7 @@
         if (r > 0) out.push(`${enemyName(e.id)}が落とす（${pct(r)}）`);
       }
     });
-    if (kind === 'weapon' && WEAPONS[id].vault) out.push('クリア後の隠し蔵: 番人が必ずどれか1本を落とす。宝箱からも出る');
+    if (kind === 'weapon' && WEAPONS[id].vault) out.push(`隠し蔵（Lv.${WEAPONS[id].vaultLv} 以上）: 番人が必ずその段のどれか1本を落とす。宝箱からも出る`);
     Object.values(CHARACTER_DEFS).forEach((c) => {
       if (kind === 'weapon' && c.startWeapon === id) {
         out.push(`${recruited(c.id) ? c.name : '仲間'}が初めから持っている`);
@@ -343,7 +343,7 @@
         }
         if (n.kind === 'recruit') fac.push(`${esc(n.name)}（仲間になる${recruited(n.charId) ? '・加入済み' : ''}）`);
         if (n.kind === 'talk') fac.push(`${esc(n.name)}（話を聞ける）`);
-        if (n.kind === 'deep' && game.flags.ending) fac.push(`${esc(n.name)}（隠し蔵の目録を渡してくれる）`);
+        if (n.kind === 'deep' && (!n.requiresEnding || game.flags.ending)) fac.push(`${esc(n.name)}（目録を選んで隠し蔵に入れる）`);
       });
       map.camps.forEach((c) => fac.push(`${esc(c.name)}: 触れると全回復し、全滅したときの戻り先になる（無料）`));
       const foes = map.enemies.map((sym) => {
@@ -431,11 +431,12 @@
         '技や特性を持つ武器は、その仲間が初めて壊したときに覚える。',
         '2本の武器の記憶を同じ仲間が重ねると、上位の技や特性を閃く（「上位の記憶」のタブ）。'
       ]),
-      sec('隠し蔵（クリア後）', [
-        '魔王カホウを倒したあと、玉座の間のカホウから隠し蔵の目録を受け取れる。',
+      sec('隠し蔵', [
+        '地上の各地方にある古い洞穴から、目録を選んで隠し蔵に入れる。初めて調べた洞穴では、その地方に合った目録が1枚手に入る。',
         '目録ごとに形の決まった蔵に入れる。階を下りるほど魔物が強くなり、いちばん下の階に番人がいる。',
-        '番人を倒すと、レベルの高い目録が手に入る。レベルに上限は無く、魔物も報酬もレベルに合わせてどこまでも強くなる。',
-        '目録は何度でも使える。蔵の外に出たり全滅したりすると、その回の探索は終わる（目録は残る）。'
+        '番人を倒すと、レベルの高い目録が手に入る。目録は魔物がときどき落とし、蔵の宝箱にも入っている。レベルに上限は無い。',
+        '蔵の武器は蔵のレベルに合わせて強くなり、ここでしか手に入らない。',
+        '目録は何度でも使える。蔵の外に出たり全滅したりすると、その回の探索は終わる（目録は残る）。魔王を倒したあとは、玉座の間のカホウからも入れる。'
       ]),
       sec('ダメージの目安', [
         `物理: 攻撃力×技の倍率 − 敵の守り×${RULES.defFactor}（守りを貫く技は×${RULES.pierceDefFactor}）`,

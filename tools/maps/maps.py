@@ -257,6 +257,8 @@ WORLD_PLACES = {
     'dk_e1': (24, 16), 'dk_e2': (36, 17), 'dk_e3': (26, 25), 'dk_e4': (35, 26),
     'dk_chest_1': (22, 26), 'dk_chest_2': (38, 15), 'dk_camp_1': (32, 23),
     'dusk_smith': (28, 19), 'dusk_pilgrim': (33, 19),
+    # 隠し蔵の入口の洞穴（地方ごとに1つ）
+    'deep_cave_meadow': (12, 33), 'deep_cave_forest': (27, 31), 'deep_cave_hills': (54, 30), 'deep_cave_coast': (12, 6), 'deep_cave_mountain': (32, 4), 'deep_cave_snow': (50, 3), 'deep_cave_shore': (10, 20), 'deep_cave_icefield': (52, 21), 'deep_cave_dusk': (30, 20),
 }
 
 
