@@ -51,6 +51,9 @@ html, body {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* 日本語を文節の区切りで折り返す */
+body { word-break: auto-phrase; line-break: strict; overflow-wrap: break-word; text-wrap: pretty; }
+
 button {
   font: inherit;
   color: inherit;
