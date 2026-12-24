@@ -1211,7 +1211,9 @@ button:disabled {
 
 /* 仲間: 経験値・能力の棒・壊した武器 */
 .lv-big { font-size: 16px; font-weight: 800; color: var(--gold); }
-.exp-label { width: 1.6em; font-size: 9px; font-weight: 800; color: var(--gold); }
+.power-pill { margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-size: 12px; font-weight: 700; color: var(--accent); border: 1px solid var(--accent); white-space: nowrap; vertical-align: 2px; }
+.tip-card { border-left: 3px solid var(--accent); }
+.exp-label { width: 2.2em; white-space: nowrap; font-size: 9px; font-weight: 800; color: var(--gold); }
 .exp-fill { background: var(--gold); }
 .exp-bar::after { display: none; }
 .exp-num { min-width: 3.6em; text-align: right; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }

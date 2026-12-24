@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '0.51';
+  const APP_VERSION = '0.52';
   const SAVE_VERSION = 4;
 
   const {
@@ -399,6 +399,7 @@
     game.bag.weapons = game.bag.weapons.filter((w) => w.uid !== wInst.uid);
     member.weaponUid = null;
 
+    const powerBefore = memberPower(member);
     const gainedParts = [];
     breakGains(member, wDef).forEach(({ k, inc }) => {
       member.bonus[k] = (member.bonus[k] || 0) + inc;
@@ -412,6 +413,7 @@
 
     logs.push({ text: `${wDef.name} が砕け散った！`, cls: 'danger' });
     logs.push({ text: `${cdef.name} に記憶が宿る。${gainedParts.join(' / ')}`, cls: 'accent' });
+    if (memberPower(member) > powerBefore) logs.push({ text: `${cdef.name} の強さが Lv.${memberPower(member)} に上がった！`, cls: 'accent' });
 
     if (wDef.learnSkill && !member.skills.includes(wDef.learnSkill)) {
       member.skills.push(wDef.learnSkill);
@@ -1345,12 +1347,13 @@
       <div class="card">
         <div class="card-row"><strong>${esc(kind)}</strong><span class="rec-badge ${recClass(rec)}">推奨 Lv.${rec}</span></div>
         <div class="list-btn-sub">${esc(names)}</div>
-        <div class="list-btn-sub">仲間の平均 Lv.${partyAvgLevel()}${sym.roam ? '。うろついているので、近づくと向こうから来ることもある。' : '。その場から動かない。'}</div>
+        <div class="list-btn-sub">仲間の強さ Lv.${partyPower()}${sym.roam ? '。うろついているので、近づくと向こうから来ることもある。' : '。その場から動かない。'}</div>
       </div>
       <div class="card-row">
         <button type="button" class="btn-sm primary" id="m-enemy-go">${adj ? '戦う' : '向かう'}</button>
         <button type="button" class="btn-sm" id="m-enemy-no">やめる</button>
       </div>
+      ${partyPower() < rec && partyPower() < partyAvgLevel() ? '<div class="card list-btn-sub tip-card">武器は砕けるとき、持ち主に記憶を残して強くする。得意な武器ほど多く残る。店の得意武器を使い切ると、強さが上がる。</div>' : ''}
     `);
     $('m-enemy-no').onclick = closeModal;
     $('m-enemy-go').onclick = () => {
@@ -1454,13 +1457,35 @@
     return (game.revealed[mapId] || []).some((k) => { const [x, y] = k.split(',').map(Number); return inZone(map, zoneId, x, y) && !!zoneById(map, zoneId); });
   }
 
+  // 武器の記憶で上がった能力が、レベルいくつ分にあたるか（HP・攻めの力・守りの平均）
+  function memoryLevels(m) {
+    const g = CHARACTER_DEFS[m.id].growth;
+    const b = m.bonus || {};
+    const main = g.matk > g.atk ? 'matk' : 'atk';
+    return ['maxHp', main, 'def'].reduce((t, k) => t + (b[k] || 0) / Math.max(1, g[k]), 0) / 3;
+  }
+
+  // 強さ: レベルに武器の記憶の分を足したもの。推奨レベルは、得意武器を 4 レベルに 1 本ほど
+  // 砕いてきた仲間で合わせてあるので、その分（memoryPace × (Lv-1)）を引いてレベルとそろえる
+  function rawPower(m) {
+    return m.lv + memoryLevels(m) - RULES.memoryPace * (m.lv - 1);
+  }
+
+  function memberPower(m) {
+    return Math.max(1, Math.round(rawPower(m)));
+  }
+
+  function partyPower() {
+    return Math.max(1, Math.round(game.party.reduce((t, m) => t + rawPower(m), 0) / Math.max(1, game.party.length)));
+  }
+
   function partyAvgLevel() {
     return Math.round(game.party.reduce((s, m) => s + m.lv, 0) / Math.max(1, game.party.length));
   }
 
-  // 推奨レベルの札: 仲間の平均レベルが足りなければ黄、2以上足りなければ赤
+  // 推奨レベルの札: 仲間の強さが足りなければ黄、2以上足りなければ赤
   function recClass(recLevel) {
-    const diff = partyAvgLevel() - recLevel;
+    const diff = partyPower() - recLevel;
     return diff >= 0 ? 'rec-ok' : diff >= -1 ? 'rec-near' : 'rec-low';
   }
 
@@ -1468,7 +1493,7 @@
     if (!el) return;
     el.textContent = `推奨 Lv.${recLevel}`;
     el.className = 'rec-badge ' + recClass(recLevel);
-    el.title = `仲間の平均 Lv.${partyAvgLevel()}`;
+    el.title = `仲間の強さ Lv.${partyPower()}`;
   }
 
   // なくなった場所（草原・森）のセーブは地上の地図の同じ地方へ。
@@ -1615,11 +1640,11 @@
       </div>`).join('');
     openModal('地図', `
       ${mapTabs('world')}
-      <div class="list-btn-sub">エルダ地方の地上。行ったことのある所だけが見える。仲間の平均は Lv.${partyAvgLevel()}。</div>
+      <div class="list-btn-sub">エルダ地方の地上。行ったことのある所だけが見える。仲間の強さは Lv.${partyPower()}。</div>
       <div class="world-mini" style="grid-template-columns: repeat(${world.width}, 1fr)">${cells}</div>
       <div class="map-legend full-map-legend"><span><i class="wm-key me"></i><span class="map-legend-label">今いる所</span></span><span><i class="wm-key entrance"></i><span class="map-legend-label">町・ダンジョンの入口</span></span></div>
       <div class="card"><div class="card-row"><strong>地方と場所</strong><span class="list-btn-sub">推奨レベルの低い順</span></div>${list}
-        <div class="list-btn-sub">推奨レベルより仲間の平均が低いと黄、2 以上低いと赤になる。</div></div>
+        <div class="list-btn-sub">推奨レベルより仲間の強さが低いと黄、2 以上低いと赤になる。強さはレベルに武器の記憶の分を足したもの。</div></div>
     `, { fixedSize: true });
     bindMapTabs();
   }
@@ -2711,7 +2736,8 @@
       body = `
         <div class="res-title lose">全滅してしまった…</div>
         <p class="res-text">${esc(r.place)} に運ばれた。お金を ${r.lost} G 失った。</p>
-        <p class="res-text">武器を壊して刻んだ記憶とレベル、バッグの中身はすべて残っている。</p>`;
+        <p class="res-text">武器を壊して刻んだ記憶とレベル、バッグの中身はすべて残っている。</p>
+        <p class="res-text">武器は砕けるとき、持ち主に記憶を残して強くする。得意な武器ほど多く残り、初めて砕くと技も覚える。</p>`;
     }
     el.innerHTML = `<div class="res-panel">${body}<button type="button" class="btn-sm primary res-ok" id="btn-result-ok">つづける</button></div>`;
     el.hidden = false;
@@ -3577,7 +3603,7 @@
           <div class="status-head-text">
             <div class="card-row">
               <strong>${esc(cdef.name)} <span class="pill">${esc(cdef.role)}</span></strong>
-              <span class="lv-big">Lv.${m.lv}</span>
+              <span class="lv-big">Lv.${m.lv}<span class="power-pill">強さ ${memberPower(m)}</span></span>
             </div>
             <div class="list-btn-sub">${esc(cdef.joinText)}</div>
           </div>
@@ -3600,6 +3626,7 @@
       <div class="card">
         <div class="card-row"><strong>武器の記憶</strong><span class="list-btn-sub">壊した数 ${broken.reduce((t, [, c]) => t + c, 0)} 本 / 上位の記憶 ${comboDone}/${COMBOS.length}</span></div>
         ${brokenHtml}
+        <div class="list-btn-sub">記憶が多いほど、強さがレベルより上がる。推奨レベルは仲間の強さと比べる。</div>
       </div>
       <strong>覚えた技</strong>
       ${skillsHtml}

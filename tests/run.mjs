@@ -839,6 +839,28 @@ async function runE2E() {
     }
     console.log('[PASS] Bag shows favorites & break gains, party screen bars, battle bag fits');
 
+    // 強さ: レベルに武器の記憶の分を足す。記憶が多いと推奨レベルの札が良くなる
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+    const powerOf = async (bonus) => {
+      await loadSave(cdp, { pos: VILLAGE_EXIT, party: [{ id: 'hero', lv: 9, exp: 0, hp: 80, mp: 20, weaponUid: null, bonus }], bag: { nextUid: 1, weapons: [], items: {} } });
+      return cdp.eval(`
+        document.getElementById('btn-menu-party').click();
+        await new Promise(r => setTimeout(r, 50));
+        const pill = document.querySelector('#modal-body .power-pill').textContent;
+        return { pill, title: document.getElementById('ui-area-rec').title };
+      `);
+    };
+    const noMem = await powerOf({});
+    const richMem = await powerOf({ maxHp: 12, atk: 6, def: 3 });
+    if (SHOT_DIR) {
+      const shot = await cdp.send('Page.captureScreenshot', { format: 'png' });
+      fs.writeFileSync(path.join(SHOT_DIR, 'shot_power.png'), Buffer.from(shot.data, 'base64'));
+    }
+    assert.equal(noMem.pill, '強さ 8', 'No memory: ' + JSON.stringify(noMem));
+    assert.equal(richMem.pill, '強さ 10', 'Rich memory: ' + JSON.stringify(richMem));
+    assert.ok(richMem.title.includes('強さ Lv.10'), 'Rec badge title: ' + richMem.title);
+    console.log('[PASS] Party strength adds weapon memories to the level');
+
     // 14. タブを切り替えても、ダイアログの位置と大きさが変わらない（図鑑・仲間・バッグ）
     for (const [w, h, mobile] of [[390, 844, true], [360, 640, true], [1366, 650, false]]) {
       await cdp.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile });
