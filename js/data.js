@@ -900,23 +900,23 @@
     },
     goblin: {
       id: 'goblin', name: '野良ゴブリン', art: 'goblin',
-      maxHp: 77, atk: 19, def: 2, spd: 8, exp: 24, gold: 34,
+      maxHp: 68, atk: 17, def: 2, spd: 8, exp: 24, gold: 34,
       dropWeapon: 'thief_dagger', dropRate: 0.25, dropItem: 'potion'
     },
     wolf: {
       id: 'wolf', name: '霧森の狼', art: 'wolf',
-      maxHp: 92, atk: 23, def: 3, spd: 12, exp: 34, gold: 43,
+      maxHp: 110, atk: 26, def: 3, spd: 12, exp: 34, gold: 43,
       dropWeapon: 'hunter_spear', dropRate: 0.22, dropItem: 'mana_drop'
     },
     wisp: {
       id: 'wisp', name: '古祠の鬼火', art: 'wisp',
-      maxHp: 101, atk: 26, def: 5, spd: 10, exp: 43, gold: 59,
+      maxHp: 121, atk: 30, def: 5, spd: 10, exp: 43, gold: 59,
       dropWeapon: 'sunlight_staff', dropRate: 0.25, dropItem: 'mana_drop',
       move: { name: '惑わしの灯', status: 'sleep', rate: 0.25, power: 0 }
     },
     hobgoblin: {
       id: 'hobgoblin', name: '重装ゴブリン', art: 'goblin',
-      maxHp: 160, atk: 30, def: 6, spd: 7, exp: 63, gold: 84,
+      maxHp: 200, atk: 35, def: 6, spd: 7, exp: 63, gold: 84,
       dropWeapon: 'guardian_blade', dropRate: 0.28, dropItem: 'hi_potion',
       move: { name: '盾打ち', status: 'def_down', rate: 0.25, power: 1.0 }
     },
@@ -928,7 +928,7 @@
     },
     beach_crab: {
       id: 'beach_crab', name: 'ハマガニ', art: 'crab',
-      maxHp: 80, atk: 18, def: 3, spd: 6, exp: 24, gold: 34,
+      maxHp: 72, atk: 16, def: 3, spd: 6, exp: 24, gold: 34,
       dropWeapon: 'woodcut_axe', dropRate: 0.25, dropItem: 'potion'
     },
     snow_slime: {
@@ -938,7 +938,7 @@
     },
     frost_goblin: {
       id: 'frost_goblin', name: '霜ゴブリン', art: 'goblin',
-      maxHp: 77, atk: 19, def: 2, spd: 8, exp: 24, gold: 34,
+      maxHp: 68, atk: 17, def: 2, spd: 8, exp: 24, gold: 34,
       dropWeapon: 'yew_bow', dropRate: 0.25, dropItem: 'mana_drop'
     },
     night_bat: {
@@ -949,7 +949,7 @@
     },
     night_goblin: {
       id: 'night_goblin', name: '夜霧ゴブリン', art: 'goblin',
-      maxHp: 77, atk: 19, def: 2, spd: 8, exp: 24, gold: 34,
+      maxHp: 68, atk: 17, def: 2, spd: 8, exp: 24, gold: 34,
       dropWeapon: 'hunter_spear', dropRate: 0.25, dropItem: 'potion'
     },
     boss_grana: {
@@ -964,7 +964,7 @@
     },
     cave_bat: {
       id: 'cave_bat', name: '坑道コウモリ', art: 'bat',
-      maxHp: 125, atk: 37, def: 4, spd: 16, exp: 58, gold: 61,
+      maxHp: 125, atk: 34, def: 4, spd: 16, exp: 58, gold: 61,
       dropWeapon: null, dropRate: 0, dropItem: 'mana_drop',
       move: { name: '超音波', status: 'sleep', rate: 0.25, power: 0 }
     },
@@ -982,13 +982,13 @@
     },
     ore_golem: {
       id: 'ore_golem', name: '鉱石ゴーレム', art: 'golem',
-      maxHp: 561, atk: 64, def: 16, spd: 5, exp: 194, gold: 204,
+      maxHp: 842, atk: 70, def: 16, spd: 5, exp: 194, gold: 204,
       dropWeapon: 'mithril_bow', dropRate: 0.08, dropItem: 'hi_potion',
       move: { name: '岩落とし', status: 'def_down', rate: 0.25, power: 1.15 }
     },
     boss_volg: {
       id: 'boss_volg', name: '黒鉄の大蛇・ヴォルグ', art: 'serpent', isBoss: true, actions: 2,
-      maxHp: 1040, atk: 43, def: 12, spd: 11, exp: 630, gold: 900,
+      maxHp: 1404, atk: 49, def: 12, spd: 11, exp: 630, gold: 900,
       dropWeapon: 'volg_fang', dropRate: 1.0, dropItem: null,
       move: { name: '猛毒の牙', status: 'poison', rate: 0.3, power: 1.0 },
       tactics: {
@@ -998,36 +998,36 @@
     },
     jelly: {
       id: 'jelly', name: '浮かびクラゲ', art: 'jelly',
-      maxHp: 255, atk: 54, def: 10, spd: 12, exp: 125, gold: 95,
+      maxHp: 332, atk: 70, def: 10, spd: 12, exp: 125, gold: 95,
       dropWeapon: null, dropRate: 0, dropItem: 'mana_drop',
       move: { name: 'しびれ触手', status: 'paralysis', rate: 0.3, power: 0.8 }
     },
     fishman: {
       id: 'fishman', name: '磯の半魚人', art: 'fishman',
-      maxHp: 340, atk: 65, def: 14, spd: 11, exp: 150, gold: 122,
+      maxHp: 578, atk: 91, def: 14, spd: 11, exp: 150, gold: 122,
       dropWeapon: 'coral_spear', dropRate: 0.1, dropItem: 'hi_potion'
     },
     ghost_sailor: {
       id: 'ghost_sailor', name: '彷徨う船乗り', art: 'wisp',
-      maxHp: 306, atk: 68, def: 8, spd: 14, exp: 150, gold: 128,
+      maxHp: 520, atk: 95, def: 8, spd: 14, exp: 150, gold: 128,
       dropWeapon: 'cutlass', dropRate: 0.1, dropItem: 'potion',
       move: { name: '船乗りの子守歌', status: 'sleep', rate: 0.25, power: 0 }
     },
     shell_knight: {
       id: 'shell_knight', name: '貝殻の騎士', art: 'crab',
-      maxHp: 448, atk: 62, def: 26, spd: 6, exp: 205, gold: 168,
+      maxHp: 717, atk: 78, def: 26, spd: 6, exp: 205, gold: 168,
       dropWeapon: 'shell_dagger', dropRate: 0.08, dropItem: 'hi_potion',
       move: { name: '泡吹き', status: 'atk_down', rate: 0.25, power: 0.5 }
     },
     deep_eel: {
       id: 'deep_eel', name: '深みの大ウツボ', art: 'serpent',
-      maxHp: 882, atk: 82, def: 16, spd: 15, exp: 345, gold: 264,
+      maxHp: 1411, atk: 107, def: 16, spd: 15, exp: 345, gold: 264,
       dropWeapon: 'harpoon_bow', dropRate: 0.08, dropItem: 'revive_leaf',
       move: { name: '電撃', status: 'paralysis', rate: 0.25, power: 1.0 }
     },
     boss_karkinos: {
       id: 'boss_karkinos', name: '大鋏の主・カルキノス', art: 'crab', isBoss: true, actions: 2,
-      maxHp: 1850, atk: 55, def: 24, spd: 9, exp: 1405, gold: 1440,
+      maxHp: 2405, atk: 66, def: 24, spd: 9, exp: 1405, gold: 1440,
       dropWeapon: 'karkinos_claw', dropRate: 1.0, dropItem: null,
       move: { name: '甲羅砕きの鋏', status: 'def_down', rate: 0.3, power: 1.15 },
       tactics: {
@@ -1038,41 +1038,41 @@
     // ---- 白霜の雪原・氷穴（目安 Lv.15〜19） ----
     snow_wolf: {
       id: 'snow_wolf', name: '雪原の白狼', art: 'wolf',
-      maxHp: 470, atk: 74, def: 14, spd: 17, exp: 230, gold: 170,
+      maxHp: 799, atk: 111, def: 14, spd: 17, exp: 230, gold: 170,
       dropWeapon: 'snowowl_bow', dropRate: 0.08, dropItem: 'hi_potion'
     },
     frost_wisp: {
       id: 'frost_wisp', name: '氷の精', art: 'wisp',
-      maxHp: 420, atk: 70, def: 12, spd: 15, exp: 215, gold: 175,
+      maxHp: 714, atk: 105, def: 12, spd: 15, exp: 215, gold: 175,
       dropWeapon: null, dropRate: 0, dropItem: 'mana_drop',
       move: { name: '凍える吐息', status: 'sleep', rate: 0.25, power: 0.6 }
     },
     yeti: {
       id: 'yeti', name: '雪男', art: 'yeti',
-      maxHp: 640, atk: 84, def: 20, spd: 8, exp: 275, gold: 200,
+      maxHp: 1088, atk: 126, def: 20, spd: 8, exp: 275, gold: 200,
       dropWeapon: 'hearth_staff', dropRate: 0.08, dropItem: 'hi_potion',
       move: { name: '雄叫び', status: 'atk_down', rate: 0.2, power: 0, all: true }
     },
     ice_sentinel: {
       id: 'ice_sentinel', name: '氷像の番兵', art: 'golem',
-      maxHp: 1250, atk: 100, def: 26, spd: 6, exp: 495, gold: 360,
+      maxHp: 2000, atk: 125, def: 26, spd: 6, exp: 495, gold: 360,
       dropWeapon: 'frost_dagger', dropRate: 0.08, dropItem: 'revive_leaf',
       move: { name: '氷の槌', status: 'def_down', rate: 0.25, power: 1.1 }
     },
     frost_drake: {
       id: 'frost_drake', name: '若い氷竜', art: 'dragon',
-      maxHp: 560, atk: 88, def: 22, spd: 13, exp: 300, gold: 230,
+      maxHp: 952, atk: 132, def: 22, spd: 13, exp: 300, gold: 230,
       dropWeapon: 'glacier_axe', dropRate: 0.08, dropItem: 'elixir',
       move: { name: '凍てつく息', status: 'paralysis', rate: 0.2, power: 0.55, all: true }
     },
     frost_giant: {
       id: 'frost_giant', name: '霜の巨人', art: 'yeti',
-      maxHp: 1500, atk: 108, def: 24, spd: 7, exp: 570, gold: 420,
+      maxHp: 2400, atk: 146, def: 24, spd: 7, exp: 570, gold: 420,
       dropWeapon: 'frost_dagger', dropRate: 0.08, dropItem: 'elixir'
     },
     boss_frosbel: {
       id: 'boss_frosbel', name: '氷牙の竜・フロスベル', art: 'dragon', isBoss: true, actions: 2,
-      maxHp: 2900, atk: 67, def: 26, spd: 12, exp: 2600, gold: 2400,
+      maxHp: 2755, atk: 54, def: 26, spd: 12, exp: 2600, gold: 2400,
       dropWeapon: 'frost_fang', dropRate: 1.0, dropItem: null,
       move: { name: '氷牙の息', status: 'paralysis', rate: 0.25, power: 0.7, all: true },
       tactics: {
@@ -1083,43 +1083,43 @@
     // ---- 黄昏の荒野・魔王城（目安 Lv.20〜25） ----
     imp: {
       id: 'imp', name: '黄昏の小鬼', art: 'goblin',
-      maxHp: 600, atk: 92, def: 18, spd: 18, exp: 350, gold: 270,
+      maxHp: 1020, atk: 133, def: 18, spd: 18, exp: 350, gold: 270,
       dropWeapon: null, dropRate: 0, dropItem: 'moon_drop',
       move: { name: '毒針', status: 'poison', rate: 0.3, power: 0.9 }
     },
     wraith: {
       id: 'wraith', name: '荒野の怨霊', art: 'wisp',
-      maxHp: 650, atk: 98, def: 16, spd: 16, exp: 370, gold: 290,
+      maxHp: 1105, atk: 142, def: 16, spd: 16, exp: 370, gold: 290,
       dropWeapon: 'star_staff', dropRate: 0.06, dropItem: 'mana_drop',
       move: { name: '呪いのささやき', status: 'sleep', rate: 0.2, power: 0, all: true }
     },
     shade_knight: {
       id: 'shade_knight', name: '影の騎士', art: 'knight',
-      maxHp: 760, atk: 100, def: 30, spd: 10, exp: 390, gold: 280,
+      maxHp: 1292, atk: 145, def: 30, spd: 10, exp: 390, gold: 280,
       dropWeapon: 'soul_dagger', dropRate: 0.08, dropItem: 'elixir',
       move: { name: '影縛り', status: 'atk_down', rate: 0.25, power: 0.9 }
     },
     gargoyle: {
       id: 'gargoyle', name: '城壁の魔像', art: 'golem',
-      maxHp: 900, atk: 104, def: 34, spd: 8, exp: 430, gold: 300,
+      maxHp: 1530, atk: 151, def: 34, spd: 8, exp: 430, gold: 300,
       dropWeapon: 'ruin_axe', dropRate: 0.06, dropItem: 'hi_potion',
       move: { name: '石の爪', status: 'def_down', rate: 0.25, power: 1.1 }
     },
     abyss_captain: {
       id: 'abyss_captain', name: '深淵の騎士団長', art: 'knight',
-      maxHp: 2200, atk: 124, def: 34, spd: 11, exp: 780, gold: 560,
+      maxHp: 3520, atk: 149, def: 34, spd: 11, exp: 780, gold: 560,
       dropWeapon: 'abyss_lance', dropRate: 0.1, dropItem: 'revive_leaf',
       move: { name: '深淵の一撃', status: 'paralysis', rate: 0.25, power: 1.1 }
     },
     bone_dragon: {
       id: 'bone_dragon', name: '屍竜', art: 'dragon',
-      maxHp: 2600, atk: 128, def: 30, spd: 12, exp: 910, gold: 650,
+      maxHp: 4160, atk: 143, def: 30, spd: 12, exp: 910, gold: 650,
       dropWeapon: 'shadow_bow', dropRate: 0.1, dropItem: 'elixir',
       move: { name: '腐毒の息', status: 'poison', rate: 0.25, power: 0.6, all: true }
     },
     boss_noctis: {
       id: 'boss_noctis', name: '魔王カホウ', art: 'demon', isBoss: true, actions: 2,
-      maxHp: 4800, atk: 88, def: 34, spd: 14, exp: 6500, gold: 6000,
+      maxHp: 4800, atk: 75, def: 34, spd: 14, exp: 6500, gold: 6000,
       dropWeapon: 'demon_blade', dropRate: 1.0, dropItem: null,
       move: { name: '黄昏の重圧', status: 'def_down', rate: 0.25, power: 0.6, all: true },
       tactics: {

@@ -50,6 +50,7 @@ https://arata-a3.github.io/BreakforgeRPG/ （スマホはホーム画面に追�
 - [version.json](version.json) / [js/version-history.js](js/version-history.js) — バージョン管理・更新履歴表示
 - [docs/DESIGN.md](docs/DESIGN.md) — ゲーム設計書
 - [tests/run.mjs](tests/run.mjs) — 静的チェック＋ヘッドレス Chrome E2E テスト
+- [tools/balance/sim.mjs](tools/balance/sim.mjs) — 推奨レベルの仲間で各地方の魔物・ボスと自動で戦わせ、勝った割合と減った HP を数える（`node tools/balance/sim.mjs [回数の倍率] [絞り込み]`）
 
 ## 遊び方・テスト
 
