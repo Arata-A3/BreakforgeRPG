@@ -439,6 +439,11 @@
       kind: 'heal_hp', power: 160,
       desc: '仲間1人のHPを160回復する。'
     },
+    clear_herb: {
+      id: 'clear_herb', name: '気付け草', price: 30,
+      kind: 'cure', power: 0, icon: 'leaf',
+      desc: '仲間1人の毒・眠り・麻痺・守り下げ・攻撃下げをすべて治す。戦いの中で使う。'
+    },
     moon_drop: {
       id: 'moon_drop', name: '月露の大瓶', price: 190,
       kind: 'heal_mp', power: 35,
@@ -459,8 +464,8 @@
     },
     helm_splitter: {
       id: 'helm_splitter', name: '兜割り', mp: 4, target: 'enemy', type: 'phys_pierce',
-      power: 1.65, usesDurability: true,
-      desc: '敵の防御を貫く重撃を叩き込む。耐久を1使う。'
+      power: 1.65, usesDurability: true, inflict: { status: 'def_down', chance: 0.5 },
+      desc: '敵の防御を貫く重撃を叩き込む。ときどき守りを下げる。耐久を1使う。'
     },
     whirlwind: {
       id: 'whirlwind', name: '旋風斬り', mp: 6, target: 'all_enemies', type: 'phys',
@@ -484,8 +489,8 @@
     },
     healing_light: {
       id: 'healing_light', name: '癒しの光', mp: 4, target: 'ally', type: 'heal',
-      power: 1.6, flat: 16, usesDurability: false,
-      desc: '温かな光で味方1人のHPを大きく回復する。'
+      power: 1.6, flat: 16, usesDurability: false, cures: true,
+      desc: '温かな光で味方1人のHPを大きく回復する。状態異常も治す。'
     },
     blessing: {
       id: 'blessing', name: '祝福', mp: 6, target: 'all_allies', type: 'buff',
@@ -499,8 +504,8 @@
     },
     twin_fang: {
       id: 'twin_fang', name: '二連撃', mp: 4, target: 'enemy', type: 'phys_multi',
-      hits: 2, power: 0.85, usesDurability: true,
-      desc: '目にも留まらぬ速さで2回連続攻撃を行う。耐久を1使う。'
+      hits: 2, power: 0.85, usesDurability: true, inflict: { status: 'poison', chance: 0.3 },
+      desc: '目にも留まらぬ速さで2回連続攻撃を行う。ときどき毒を与える。耐久を1使う。'
     },
     aimed_shot: {
       id: 'aimed_shot', name: '精密射撃', mp: 4, target: 'enemy', type: 'phys_pierce',
@@ -514,8 +519,8 @@
     },
     rock_crush: {
       id: 'rock_crush', name: '岩砕き', mp: 5, target: 'enemy', type: 'phys_pierce',
-      power: 1.8, usesDurability: true,
-      desc: '岩盤を割る要領で、硬い守りごと叩き砕く。耐久を1使う。'
+      power: 1.8, usesDurability: true, inflict: { status: 'def_down', chance: 0.4 },
+      desc: '岩盤を割る要領で、硬い守りごと叩き砕く。ときどき守りを下げる。耐久を1使う。'
     },
     cross_slash: {
       id: 'cross_slash', name: '十字斬り', mp: 7, target: 'enemy', type: 'phys_multi',
@@ -524,8 +529,8 @@
     },
     thunder_chain: {
       id: 'thunder_chain', name: '連鎖雷', mp: 10, target: 'all_enemies', type: 'magic',
-      power: 1.6, flat: 10, usesDurability: false,
-      desc: '敵から敵へ走る雷で、敵全体に魔法ダメージを与える。'
+      power: 1.6, flat: 10, usesDurability: false, inflict: { status: 'paralysis', chance: 0.2 },
+      desc: '敵から敵へ走る雷で、敵全体に魔法ダメージを与える。ときどき麻痺させる。'
     },
     revive_prayer: {
       id: 'revive_prayer', name: '蘇りの祈り', mp: 12, target: 'ally_dead', type: 'revive',
@@ -540,8 +545,8 @@
     // ---- 上位スキル（2つの武器の記憶を重ねて閃く） ----
     aegis_slash: {
       id: 'aegis_slash', name: '護剣一閃', mp: 6, target: 'enemy', type: 'phys_guard',
-      power: 1.5, guardMult: 0.5, usesDurability: true,
-      desc: '斬りつけながら身を固め、次の手番まで受けるダメージを半減する。耐久を1使う。'
+      power: 1.5, guardMult: 0.5, usesDurability: true, inflict: { status: 'atk_down', chance: 0.5 },
+      desc: '斬りつけながら身を固め、次の手番まで受けるダメージを半減する。ときどき攻撃を下げる。耐久を1使う。'
     },
     rending_quake: {
       id: 'rending_quake', name: '断崖割り', mp: 9, target: 'enemy', type: 'phys_pierce',
@@ -555,23 +560,23 @@
     },
     mercy_rain: {
       id: 'mercy_rain', name: '慈雨', mp: 9, target: 'all_allies', type: 'heal_all',
-      power: 1.0, flat: 12, usesDurability: false,
-      desc: '柔らかな光の雨で、立っている味方全員のHPを回復する。'
+      power: 1.0, flat: 12, usesDurability: false, cures: true,
+      desc: '柔らかな光の雨で、立っている味方全員のHPを回復する。状態異常も治す。'
     },
     shadow_volley: {
       id: 'shadow_volley', name: '影縫いの雨', mp: 7, target: 'enemy', type: 'phys_multi',
-      hits: 3, power: 0.75, usesDurability: true,
-      desc: '短剣と矢を織り交ぜた3回攻撃。耐久を1使う。'
+      hits: 3, power: 0.75, usesDurability: true, inflict: { status: 'paralysis', chance: 0.35 },
+      desc: '短剣と矢を織り交ぜた3回攻撃。ときどき麻痺させる。耐久を1使う。'
     },
     core_breaker: {
       id: 'core_breaker', name: '芯砕き', mp: 10, target: 'enemy', type: 'phys_pierce',
-      power: 2.3, critBonus: 0.15, usesDurability: true,
-      desc: '鉱脈の芯を見抜くように急所を打ち砕く。守りを貫き、会心も出やすい。耐久を1使う。'
+      power: 2.3, critBonus: 0.15, usesDurability: true, inflict: { status: 'def_down', chance: 0.4 },
+      desc: '鉱脈の芯を見抜くように急所を打ち砕く。守りを貫き、会心も出やすい。ときどき守りを下げる。耐久を1使う。'
     },
     wave_slash: {
       id: 'wave_slash', name: '波返し', mp: 8, target: 'all_enemies', type: 'phys',
-      power: 1.25, usesDurability: true,
-      desc: '寄せて返す波のように、敵全体を斬り払う。耐久を1使う。'
+      power: 1.25, usesDurability: true, inflict: { status: 'atk_down', chance: 0.3 },
+      desc: '寄せて返す波のように、敵全体を斬り払う。ときどき攻撃を下げる。耐久を1使う。'
     },
     tide_thrust: {
       id: 'tide_thrust', name: '潮突き', mp: 7, target: 'enemy', type: 'phys_pierce',
@@ -595,8 +600,8 @@
     },
     crushing_claw: {
       id: 'crushing_claw', name: '挟み砕き', mp: 12, target: 'enemy', type: 'phys_pierce',
-      power: 2.8, critBonus: 0.2, usesDurability: true,
-      desc: '大鋏で挟んで砕く。守りを貫き、会心も出やすい。耐久を1使う。'
+      power: 2.8, critBonus: 0.2, usesDurability: true, inflict: { status: 'def_down', chance: 0.5 },
+      desc: '大鋏で挟んで砕く。守りを貫き、会心も出やすい。ときどき守りを下げる。耐久を1使う。'
     },
     maelstrom: {
       id: 'maelstrom', name: '渦潮', mp: 14, target: 'all_enemies', type: 'phys_pierce',
@@ -621,18 +626,18 @@
     },
     blizzard: {
       id: 'blizzard', name: '吹雪', mp: 14, target: 'all_enemies', type: 'magic',
-      power: 2.0, flat: 18, usesDurability: false,
-      desc: '激しい吹雪を呼び、敵全体に魔法ダメージを与える。'
+      power: 2.0, flat: 18, usesDurability: false, inflict: { status: 'sleep', chance: 0.2 },
+      desc: '激しい吹雪を呼び、敵全体に魔法ダメージを与える。ときどき眠らせる。'
     },
     owl_volley: {
       id: 'owl_volley', name: '梟の三射', mp: 11, target: 'enemy', type: 'phys_multi',
-      hits: 3, power: 0.95, usesDurability: true,
-      desc: '音もなく三本の矢を続けて放つ。耐久を1使う。'
+      hits: 3, power: 0.95, usesDurability: true, inflict: { status: 'sleep', chance: 0.25 },
+      desc: '音もなく三本の矢を続けて放つ。ときどき眠らせる。耐久を1使う。'
     },
     warm_hearth: {
       id: 'warm_hearth', name: '炉端の灯', mp: 15, target: 'all_allies', type: 'heal_all',
-      power: 1.3, flat: 24, usesDurability: false,
-      desc: '炉の火のような温かな光で、立っている味方全員のHPを回復する。'
+      power: 1.3, flat: 24, usesDurability: false, cures: true,
+      desc: '炉の火のような温かな光で、立っている味方全員のHPを回復する。状態異常も治す。'
     },
     glacial_breath: {
       id: 'glacial_breath', name: '氷竜の息', mp: 16, target: 'all_enemies', type: 'hybrid',
@@ -641,8 +646,8 @@
     },
     eclipse_slash: {
       id: 'eclipse_slash', name: '月蝕斬り', mp: 15, target: 'all_enemies', type: 'hybrid',
-      power: 1.0, usesDurability: true,
-      desc: '光と影を一度に振るう。力と魔力の両方が威力になり、敵全体を斬る。耐久を1使う。'
+      power: 1.0, usesDurability: true, inflict: { status: 'sleep', chance: 0.25 },
+      desc: '光と影を一度に振るう。力と魔力の両方が威力になり、敵全体を斬る。ときどき眠らせる。耐久を1使う。'
     },
     abyss_thrust: {
       id: 'abyss_thrust', name: '深淵突き', mp: 13, target: 'enemy', type: 'phys_pierce',
@@ -661,8 +666,8 @@
     },
     shadow_storm: {
       id: 'shadow_storm', name: '影の驟雨', mp: 14, target: 'all_enemies', type: 'phys_multi',
-      hits: 2, power: 0.8, usesDurability: true,
-      desc: '影の矢を降らせ、敵全体に2回ずつ攻撃する。耐久を1使う。'
+      hits: 2, power: 0.8, usesDurability: true, inflict: { status: 'poison', chance: 0.3 },
+      desc: '影の矢を降らせ、敵全体に2回ずつ攻撃する。ときどき毒を与える。耐久を1使う。'
     },
     oblivion: {
       id: 'oblivion', name: '終焉の一閃', mp: 22, target: 'all_enemies', type: 'phys_pierce',
@@ -681,8 +686,8 @@
     },
     spark_stab: {
       id: 'spark_stab', name: '火花突き', mp: 3, target: 'enemy', type: 'hybrid',
-      power: 1.2, usesDurability: true,
-      desc: '火花をまとった突き。力と魔力の両方が威力になる。耐久を1使う。'
+      power: 1.2, usesDurability: true, inflict: { status: 'paralysis', chance: 0.3 },
+      desc: '火花をまとった突き。力と魔力の両方が威力になる。ときどき麻痺させる。耐久を1使う。'
     },
     piercing_arrow: {
       id: 'piercing_arrow', name: '岩通し', mp: 6, target: 'enemy', type: 'phys_pierce',
@@ -906,12 +911,14 @@
     wisp: {
       id: 'wisp', name: '古祠の鬼火', art: 'wisp',
       maxHp: 101, atk: 26, def: 5, spd: 10, exp: 43, gold: 59,
-      dropWeapon: 'sunlight_staff', dropRate: 0.25, dropItem: 'mana_drop'
+      dropWeapon: 'sunlight_staff', dropRate: 0.25, dropItem: 'mana_drop',
+      move: { name: '惑わしの灯', status: 'sleep', rate: 0.25, power: 0 }
     },
     hobgoblin: {
       id: 'hobgoblin', name: '重装ゴブリン', art: 'goblin',
       maxHp: 160, atk: 30, def: 6, spd: 7, exp: 63, gold: 84,
-      dropWeapon: 'guardian_blade', dropRate: 0.28, dropItem: 'hi_potion'
+      dropWeapon: 'guardian_blade', dropRate: 0.28, dropItem: 'hi_potion',
+      move: { name: '盾打ち', status: 'def_down', rate: 0.25, power: 1.0 }
     },
     // 四隅の故郷のまわりの弱い魔物（v0.35）
     tide_slime: {
@@ -937,7 +944,8 @@
     night_bat: {
       id: 'night_bat', name: '夜霧コウモリ', art: 'bat',
       maxHp: 50, atk: 13, def: 1, spd: 10, exp: 14, gold: 20,
-      dropWeapon: null, dropRate: 0, dropItem: 'mana_drop'
+      dropWeapon: null, dropRate: 0, dropItem: 'mana_drop',
+      move: { name: '夜霧の羽音', status: 'sleep', rate: 0.2, power: 0 }
     },
     night_goblin: {
       id: 'night_goblin', name: '夜霧ゴブリン', art: 'goblin',
@@ -947,37 +955,44 @@
     boss_grana: {
       id: 'boss_grana', name: '錆びた巨像・グラナ', art: 'golem', isBoss: true,
       maxHp: 761, atk: 45, def: 8, spd: 6, exp: 294, gold: 613,
-      dropWeapon: 'forge_hammer', dropRate: 1.0, dropItem: 'hi_potion'
+      dropWeapon: 'forge_hammer', dropRate: 1.0, dropItem: 'hi_potion',
+      move: { name: '錆の拳', status: 'def_down', rate: 0.3, power: 1.15 }
     },
     cave_bat: {
       id: 'cave_bat', name: '坑道コウモリ', art: 'bat',
       maxHp: 125, atk: 37, def: 4, spd: 16, exp: 58, gold: 61,
-      dropWeapon: null, dropRate: 0, dropItem: 'mana_drop'
+      dropWeapon: null, dropRate: 0, dropItem: 'mana_drop',
+      move: { name: '超音波', status: 'sleep', rate: 0.25, power: 0 }
     },
     kobold: {
       id: 'kobold', name: '坑掘りコボルド', art: 'kobold',
       maxHp: 168, atk: 43, def: 8, spd: 9, exp: 71, gold: 85,
-      dropWeapon: 'miner_pick', dropRate: 0.12, dropItem: 'potion'
+      dropWeapon: 'miner_pick', dropRate: 0.12, dropItem: 'potion',
+      move: { name: '砂かけ', status: 'atk_down', rate: 0.25, power: 0.5 }
     },
     rock_lizard: {
       id: 'rock_lizard', name: '岩肌トカゲ', art: 'lizard',
       maxHp: 280, atk: 50, def: 12, spd: 7, exp: 106, gold: 114,
-      dropWeapon: 'black_iron_sword', dropRate: 0.08, dropItem: 'hi_potion'
+      dropWeapon: 'black_iron_sword', dropRate: 0.08, dropItem: 'hi_potion',
+      move: { name: '毒の牙', status: 'poison', rate: 0.3, power: 1.0 }
     },
     ore_golem: {
       id: 'ore_golem', name: '鉱石ゴーレム', art: 'golem',
       maxHp: 561, atk: 64, def: 16, spd: 5, exp: 194, gold: 204,
-      dropWeapon: 'mithril_bow', dropRate: 0.08, dropItem: 'hi_potion'
+      dropWeapon: 'mithril_bow', dropRate: 0.08, dropItem: 'hi_potion',
+      move: { name: '岩落とし', status: 'def_down', rate: 0.25, power: 1.15 }
     },
     boss_volg: {
       id: 'boss_volg', name: '黒鉄の大蛇・ヴォルグ', art: 'serpent', isBoss: true, actions: 2,
       maxHp: 1040, atk: 43, def: 12, spd: 11, exp: 630, gold: 900,
-      dropWeapon: 'volg_fang', dropRate: 1.0, dropItem: null
+      dropWeapon: 'volg_fang', dropRate: 1.0, dropItem: null,
+      move: { name: '猛毒の牙', status: 'poison', rate: 0.3, power: 1.0 }
     },
     jelly: {
       id: 'jelly', name: '浮かびクラゲ', art: 'jelly',
       maxHp: 255, atk: 54, def: 10, spd: 12, exp: 125, gold: 95,
-      dropWeapon: null, dropRate: 0, dropItem: 'mana_drop'
+      dropWeapon: null, dropRate: 0, dropItem: 'mana_drop',
+      move: { name: 'しびれ触手', status: 'paralysis', rate: 0.3, power: 0.8 }
     },
     fishman: {
       id: 'fishman', name: '磯の半魚人', art: 'fishman',
@@ -987,22 +1002,26 @@
     ghost_sailor: {
       id: 'ghost_sailor', name: '彷徨う船乗り', art: 'wisp',
       maxHp: 306, atk: 68, def: 8, spd: 14, exp: 150, gold: 128,
-      dropWeapon: 'cutlass', dropRate: 0.1, dropItem: 'potion'
+      dropWeapon: 'cutlass', dropRate: 0.1, dropItem: 'potion',
+      move: { name: '船乗りの子守歌', status: 'sleep', rate: 0.25, power: 0 }
     },
     shell_knight: {
       id: 'shell_knight', name: '貝殻の騎士', art: 'crab',
       maxHp: 448, atk: 62, def: 26, spd: 6, exp: 205, gold: 168,
-      dropWeapon: 'shell_dagger', dropRate: 0.08, dropItem: 'hi_potion'
+      dropWeapon: 'shell_dagger', dropRate: 0.08, dropItem: 'hi_potion',
+      move: { name: '泡吹き', status: 'atk_down', rate: 0.25, power: 0.5 }
     },
     deep_eel: {
       id: 'deep_eel', name: '深みの大ウツボ', art: 'serpent',
       maxHp: 882, atk: 82, def: 16, spd: 15, exp: 345, gold: 264,
-      dropWeapon: 'harpoon_bow', dropRate: 0.08, dropItem: 'revive_leaf'
+      dropWeapon: 'harpoon_bow', dropRate: 0.08, dropItem: 'revive_leaf',
+      move: { name: '電撃', status: 'paralysis', rate: 0.25, power: 1.0 }
     },
     boss_karkinos: {
       id: 'boss_karkinos', name: '大鋏の主・カルキノス', art: 'crab', isBoss: true, actions: 2,
       maxHp: 1850, atk: 55, def: 24, spd: 9, exp: 1405, gold: 1440,
-      dropWeapon: 'karkinos_claw', dropRate: 1.0, dropItem: null
+      dropWeapon: 'karkinos_claw', dropRate: 1.0, dropItem: null,
+      move: { name: '甲羅砕きの鋏', status: 'def_down', rate: 0.3, power: 1.15 }
     },
     // ---- 白霜の雪原・氷穴（目安 Lv.15〜19） ----
     snow_wolf: {
@@ -1013,22 +1032,26 @@
     frost_wisp: {
       id: 'frost_wisp', name: '氷の精', art: 'wisp',
       maxHp: 420, atk: 70, def: 12, spd: 15, exp: 215, gold: 175,
-      dropWeapon: null, dropRate: 0, dropItem: 'mana_drop'
+      dropWeapon: null, dropRate: 0, dropItem: 'mana_drop',
+      move: { name: '凍える吐息', status: 'sleep', rate: 0.25, power: 0.6 }
     },
     yeti: {
       id: 'yeti', name: '雪男', art: 'yeti',
       maxHp: 640, atk: 84, def: 20, spd: 8, exp: 275, gold: 200,
-      dropWeapon: 'hearth_staff', dropRate: 0.08, dropItem: 'hi_potion'
+      dropWeapon: 'hearth_staff', dropRate: 0.08, dropItem: 'hi_potion',
+      move: { name: '雄叫び', status: 'atk_down', rate: 0.2, power: 0, all: true }
     },
     ice_sentinel: {
       id: 'ice_sentinel', name: '氷像の番兵', art: 'golem',
       maxHp: 1250, atk: 100, def: 26, spd: 6, exp: 495, gold: 360,
-      dropWeapon: 'frost_dagger', dropRate: 0.08, dropItem: 'revive_leaf'
+      dropWeapon: 'frost_dagger', dropRate: 0.08, dropItem: 'revive_leaf',
+      move: { name: '氷の槌', status: 'def_down', rate: 0.25, power: 1.1 }
     },
     frost_drake: {
       id: 'frost_drake', name: '若い氷竜', art: 'dragon',
       maxHp: 560, atk: 88, def: 22, spd: 13, exp: 300, gold: 230,
-      dropWeapon: 'glacier_axe', dropRate: 0.08, dropItem: 'elixir'
+      dropWeapon: 'glacier_axe', dropRate: 0.08, dropItem: 'elixir',
+      move: { name: '凍てつく息', status: 'paralysis', rate: 0.2, power: 0.55, all: true }
     },
     frost_giant: {
       id: 'frost_giant', name: '霜の巨人', art: 'yeti',
@@ -1038,43 +1061,51 @@
     boss_frosbel: {
       id: 'boss_frosbel', name: '氷牙の竜・フロスベル', art: 'dragon', isBoss: true, actions: 2,
       maxHp: 2900, atk: 67, def: 26, spd: 12, exp: 2600, gold: 2400,
-      dropWeapon: 'frost_fang', dropRate: 1.0, dropItem: null
+      dropWeapon: 'frost_fang', dropRate: 1.0, dropItem: null,
+      move: { name: '氷牙の息', status: 'paralysis', rate: 0.25, power: 0.7, all: true }
     },
     // ---- 黄昏の荒野・魔王城（目安 Lv.20〜25） ----
     imp: {
       id: 'imp', name: '黄昏の小鬼', art: 'goblin',
       maxHp: 600, atk: 92, def: 18, spd: 18, exp: 350, gold: 270,
-      dropWeapon: null, dropRate: 0, dropItem: 'moon_drop'
+      dropWeapon: null, dropRate: 0, dropItem: 'moon_drop',
+      move: { name: '毒針', status: 'poison', rate: 0.3, power: 0.9 }
     },
     wraith: {
       id: 'wraith', name: '荒野の怨霊', art: 'wisp',
       maxHp: 650, atk: 98, def: 16, spd: 16, exp: 370, gold: 290,
-      dropWeapon: 'star_staff', dropRate: 0.06, dropItem: 'mana_drop'
+      dropWeapon: 'star_staff', dropRate: 0.06, dropItem: 'mana_drop',
+      move: { name: '呪いのささやき', status: 'sleep', rate: 0.2, power: 0, all: true }
     },
     shade_knight: {
       id: 'shade_knight', name: '影の騎士', art: 'knight',
       maxHp: 760, atk: 100, def: 30, spd: 10, exp: 390, gold: 280,
-      dropWeapon: 'soul_dagger', dropRate: 0.08, dropItem: 'elixir'
+      dropWeapon: 'soul_dagger', dropRate: 0.08, dropItem: 'elixir',
+      move: { name: '影縛り', status: 'atk_down', rate: 0.25, power: 0.9 }
     },
     gargoyle: {
       id: 'gargoyle', name: '城壁の魔像', art: 'golem',
       maxHp: 900, atk: 104, def: 34, spd: 8, exp: 430, gold: 300,
-      dropWeapon: 'ruin_axe', dropRate: 0.06, dropItem: 'hi_potion'
+      dropWeapon: 'ruin_axe', dropRate: 0.06, dropItem: 'hi_potion',
+      move: { name: '石の爪', status: 'def_down', rate: 0.25, power: 1.1 }
     },
     abyss_captain: {
       id: 'abyss_captain', name: '深淵の騎士団長', art: 'knight',
       maxHp: 2200, atk: 124, def: 34, spd: 11, exp: 780, gold: 560,
-      dropWeapon: 'abyss_lance', dropRate: 0.1, dropItem: 'revive_leaf'
+      dropWeapon: 'abyss_lance', dropRate: 0.1, dropItem: 'revive_leaf',
+      move: { name: '深淵の一撃', status: 'paralysis', rate: 0.25, power: 1.1 }
     },
     bone_dragon: {
       id: 'bone_dragon', name: '屍竜', art: 'dragon',
       maxHp: 2600, atk: 128, def: 30, spd: 12, exp: 910, gold: 650,
-      dropWeapon: 'shadow_bow', dropRate: 0.1, dropItem: 'elixir'
+      dropWeapon: 'shadow_bow', dropRate: 0.1, dropItem: 'elixir',
+      move: { name: '腐毒の息', status: 'poison', rate: 0.25, power: 0.6, all: true }
     },
     boss_noctis: {
       id: 'boss_noctis', name: '魔王カホウ', art: 'demon', isBoss: true, actions: 2,
       maxHp: 4800, atk: 88, def: 34, spd: 14, exp: 6500, gold: 6000,
-      dropWeapon: 'demon_blade', dropRate: 1.0, dropItem: null
+      dropWeapon: 'demon_blade', dropRate: 1.0, dropItem: null,
+      move: { name: '黄昏の重圧', status: 'def_down', rate: 0.25, power: 0.6, all: true }
     }
   };
 
@@ -1194,6 +1225,7 @@
           ],
           "stockItems": [
             "potion",
+            "clear_herb",
             "mana_drop",
             "revive_leaf"
           ],
@@ -1468,6 +1500,7 @@
           ],
           "stockItems": [
             "potion",
+            "clear_herb",
             "hi_potion",
             "mana_drop",
             "revive_leaf"
@@ -1491,6 +1524,7 @@
           ],
           "stockItems": [
             "hi_potion",
+            "clear_herb",
             "elixir",
             "mana_drop",
             "moon_drop",
@@ -2316,6 +2350,7 @@
           ],
           "stockItems": [
             "potion",
+            "clear_herb",
             "hi_potion",
             "mana_drop",
             "revive_leaf"
@@ -2655,6 +2690,7 @@
           ],
           "stockItems": [
             "potion",
+            "clear_herb",
             "hi_potion",
             "mana_drop",
             "revive_leaf"
@@ -3010,6 +3046,7 @@
           ],
           "stockItems": [
             "potion",
+            "clear_herb",
             "hi_potion",
             "elixir",
             "mana_drop",
@@ -3609,6 +3646,7 @@
           ],
           "stockItems": [
             "potion",
+            "clear_herb",
             "mana_drop",
             "revive_leaf"
           ],
@@ -3679,6 +3717,26 @@
     innBattles: 5,          // 宿屋に泊まったあと、効果が続く戦闘の回数
     innStatMult: 1.1,       // 宿屋の効果: 攻撃・魔力・守りの倍率
     innRewardMult: 1.5      // 宿屋の効果: 経験値とお金の倍率
+  };
+
+  // 状態異常（戦いの中だけ。終わるとすべて治る）
+  // rounds: 続くラウンドの数 / bossRounds: ボスにかかったとき / tag: 画面の短い表示
+  const STATUSES = {
+    poison: { id: 'poison', name: '毒', tag: '毒', rounds: 3, bossRounds: 3, desc: 'ラウンドの初めに HP が減る。味方は最大 HP の8%、魔物は5%。毒では倒れず、HP1 で止まる' },
+    sleep: { id: 'sleep', name: '眠り', tag: '眠り', rounds: 2, bossRounds: 1, desc: '手番が来ても動けない。攻撃を受けると目を覚ます' },
+    paralysis: { id: 'paralysis', name: '麻痺', tag: '麻痺', rounds: 3, bossRounds: 1, desc: '手番が来ても、半分の確率で体がしびれて動けない' },
+    def_down: { id: 'def_down', name: '守り下げ', tag: '守↓', rounds: 3, bossRounds: 2, desc: '受けるダメージが1.25倍になる' },
+    atk_down: { id: 'atk_down', name: '攻撃下げ', tag: '攻↓', rounds: 3, bossRounds: 2, desc: '与えるダメージが0.75倍になる' }
+  };
+  const STATUS_RULES = {
+    foeHitChance: 0.6,   // 魔物の特別な攻撃で、状態異常にかかる確率
+    bossChanceMult: 0.5, // ボスにかけるときの確率の倍率
+    bossResist: 2,       // ボスは解けたあと、このラウンド数は同じものにかからない
+    poisonAlly: 0.08,
+    poisonFoe: 0.05,
+    paralysisSkip: 0.5,
+    defDownMult: 1.25,
+    atkDownMult: 0.75
   };
 
   // サブクエスト: 町の人（giver）から受けて、達成したらその人に報告すると、ごほうびをもらえる
@@ -3980,6 +4038,8 @@
     CHARACTER_DEFS,
     OLD_CHAR_IDS,
     ENEMIES,
+    STATUSES,
+    STATUS_RULES,
     ENCOUNTER_GROUPS,
     MAPS,
     REGION_BOSSES,

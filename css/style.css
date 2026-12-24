@@ -1647,3 +1647,22 @@ button.area-objective:hover span:last-child, button.area-objective:focus-visible
 @media (max-width: 380px) {
   .pick-face { width: 44px; height: 44px; }
 }
+
+/* 状態異常の札（戦いの中だけ） */
+.member-card, .enemy-card { position: relative; }
+.ail-tags {
+  position: absolute; top: 2px; right: 2px; z-index: 3;
+  display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px;
+  max-width: 90%; pointer-events: none;
+}
+.ail-tag {
+  display: inline-block; padding: 0 4px; border-radius: 4px;
+  font-size: 10px; line-height: 15px; font-weight: 700; white-space: nowrap;
+  color: #10161b; background: #ddd;
+}
+.ail-tag.ail-poison { background: var(--violet); }
+.ail-tag.ail-sleep { background: var(--mp); }
+.ail-tag.ail-paralysis { background: var(--warn); }
+.ail-tag.ail-def_down, .ail-tag.ail-atk_down { background: var(--danger); }
+.svg-icon.item-svg { color: var(--accent); }
+.member-card .ail-tags { top: -7px; right: 4px; }

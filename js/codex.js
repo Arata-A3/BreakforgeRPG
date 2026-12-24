@@ -5,7 +5,7 @@
 
   const {
     RULES, KIND_LABELS, WEAPONS, ITEMS, SKILLS, COMBOS, CHARACTER_DEFS,
-    ENEMIES, ENCOUNTER_GROUPS, MAPS
+    ENEMIES, ENCOUNTER_GROUPS, MAPS, STATUSES, STATUS_RULES
   } = window.GameData;
   const { iconSvg, weaponIcon, itemIcon, enemyArt } = window.Icons;
 
@@ -186,7 +186,7 @@
         <div class="card">
           <div class="card-row"><strong>${itemIcon(it.id)} ${esc(it.name)}</strong><span class="pill">所持 ${game.bag.items[it.id] || 0}</span></div>
           <div class="list-btn-sub">${esc(it.desc)}</div>
-          ${line('使い方', '戦闘中は1ターン使う。探索中はバッグからいつでも使える')}
+          ${line('使い方', it.kind === 'cure' ? '戦闘中だけ使える。1ターン使う' : '戦闘中は1ターン使う。探索中はバッグからいつでも使える')}
           ${line('手に入れ方', list(src.map(esc)))}
         </div>`;
     }).join('');
@@ -217,6 +217,7 @@
               <div class="cx-stats"><span>EXP ${e.exp}</span><span>${e.gold} G</span></div>
             </div>
           </div>
+          ${e.move ? line('特別な攻撃', esc(`${e.move.name}: ${STATUSES[e.move.status].name}にする${e.move.all ? '。全員をねらう' : ''}${e.move.power ? '' : '。ダメージは無い'}`)) : ''}
           ${line('落とす物', list(drops))}
           ${line('出る場所', placeHtml)}
         </div>`;
@@ -251,6 +252,8 @@
       if (sk.critBonus) detail.push(`会心率+${pct(sk.critBonus)}`);
       if (sk.guardMult) detail.push(`受けるダメージ ${pct(sk.guardMult)}`);
       if (sk.type === 'heal' || sk.type === 'heal_all') detail.push(`回復量 魔力×${sk.power}+${sk.flat}`);
+      if (sk.inflict) detail.push(`${STATUSES[sk.inflict.status].name} ${pct(sk.inflict.chance)}`);
+      if (sk.cures) detail.push('状態異常も治す');
       if (sk.ratio) detail.push(`最大HPの${pct(sk.ratio)}で起き上がる`);
       detail.push(sk.usesDurability ? '武器の耐久を1使う。残り1なら砕撃になる' : '武器の耐久は使わない');
       return `
@@ -450,6 +453,12 @@
         '毎ラウンド、素早さの高い順に1人ずつ動く。順番には少しだけ揺らぎがある。',
         'バッグからの武器の持ち替えは、手番を使わない。道具を使うと手番を使う。',
         '「身構える」などの守りは、次の自分の手番まで続く。'
+      ]),
+      sec('状態異常', [
+        ...Object.values(STATUSES).map((st) => `${st.name}: ${st.desc}。${st.rounds}ラウンド続く。`),
+        `魔物の特別な攻撃を受けると、${pct(STATUS_RULES.foeHitChance)}の確率で状態異常にかかる。特別な攻撃は図鑑の魔物のタブで見られる。`,
+        `ボスにも効くが、かかる確率は${mult(STATUS_RULES.bossChanceMult)}で、眠りと麻痺は1ラウンド、守り下げと攻撃下げは2ラウンドで解ける。解けたあと${STATUS_RULES.bossResist}ラウンドは、同じ状態異常にかからない。`,
+        '治し方: 気付け草、または回復の技のうち「状態異常も治す」もの。倒れると治る。戦いが終わると、すべて治る。'
       ]),
       sec('逃げる・強敵・ボス', [
         `ふつうの魔物からは${pct(RULES.fleeRate)}の確率で逃げられる。失敗すると手番を使う。`,

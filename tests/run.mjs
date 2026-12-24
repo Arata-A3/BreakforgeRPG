@@ -525,6 +525,40 @@ async function runE2E() {
     assert.equal(blessTest.mp, 24);
     console.log('[PASS] Blessing buffs the party and is kept in the saved battle');
 
+    // 8a. 状態異常: 札が出て、保存から戻り、気付け草で治り、眠った魔物は動けない
+    await loadSave(cdp, {
+      leaderId: 'serena', pos: VILLAGE_EXIT,
+      party: [{ id: 'serena', lv: 3, exp: 0, hp: 40, mp: 30, weaponUid: null, skills: ['healing_light'] }],
+      bag: { nextUid: 5, weapons: [], items: { clear_herb: 2 } },
+      battle: {
+        sourceMapId: 'world', symbolId: 'm_e1', selectedFoeIdx: 0,
+        foes: [{ uid: 0, defId: 'slime', name: '青スライム', art: 'slime', isBoss: false, hp: 999, maxHp: 999, atk: 1, def: 0, spd: 1, exp: 1, gold: 1, actions: 1, status: { sleep: 2 } }],
+        turnQueue: [{ side: 'ally', id: 'serena', spd: 99 }, { side: 'foe', uid: 0, spd: 1 }],
+        guardState: {}, partyGuardMult: 1, endured: [], logs: [],
+        ailments: { serena: { poison: 2, atk_down: 2, bogus: 3 } }
+      }
+    });
+    const ailTest = await cdp.eval(`
+      const tags = () => [...document.querySelectorAll('#battle-enemies .ail-tag, #battle-party .ail-tag')].map((t) => t.textContent);
+      const before = tags();
+      document.getElementById('cmd-bag').click();
+      document.querySelector('[data-use-item="clear_herb"]').click();
+      document.querySelector('[data-target-ally="serena"]').click();
+      await new Promise(r => setTimeout(r, 1500));
+      const save = JSON.parse(localStorage.getItem('breakforge_rpg_save'));
+      return { before, after: tags(), log: document.getElementById('battle-log').textContent,
+        herbs: save.bag.items.clear_herb, ail: save.battle && save.battle.ailments, foeStatus: save.battle && save.battle.foes[0].status };
+    `);
+    assert.deepEqual([...ailTest.before].sort(), ['毒', '攻↓', '眠り'].sort(), 'Ailment tags: ' + JSON.stringify(ailTest.before));
+    assert.ok(ailTest.log.includes('状態異常が治った'), 'Clear herb log missing');
+    assert.ok(ailTest.log.includes('眠っている'), 'Sleeping foe should skip its turn: ' + ailTest.log);
+    assert.equal(ailTest.herbs, 1);
+    assert.deepEqual(Object.keys((ailTest.ail || {}).serena || {}), [], 'Serena should be cured');
+    assert.ok(!ailTest.after.includes('毒'), 'Poison tag should be gone: ' + JSON.stringify(ailTest));
+    const errsAil = cdp.events.filter((e) => e.method === 'Runtime.exceptionThrown');
+    assert.equal(errsAil.length, 0, 'Runtime exceptions occurred: ' + JSON.stringify(errsAil));
+    console.log('[PASS] Status ailments show, save, cure with the herb, and block a sleeping foe');
+
     // 8b. 魔王城は、四方の主をすべて倒すまで黒い茨で閉ざされている。倒すと入れる
     {
       const near = besideWorld('castle_1');

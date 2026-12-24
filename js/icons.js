@@ -9,6 +9,7 @@
     bag: '<path d="M6 9h12l1 11H5z"/><path d="M9 9V7a3 3 0 0 1 6 0v2"/>',
     book: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M8 4v16"/>',
     sword: '<path d="M19 5l-9 9M14 5h5v5"/><path d="M8 12l4 4M5 19l4-4"/>',
+    leaf: '<path d="M5 19c0-8 5-14 14-14 0 9-6 14-14 14z"/><path d="M5 19l8-8"/>',
     spark: '<path d="M12 3l2.2 6.3L20.5 12l-6.3 2.2L12 20.5l-2.2-6.3L3.5 12l6.3-2.2z"/>',
     wind: '<path d="M3 8h11a2.5 2.5 0 1 0-2.5-2.5"/><path d="M3 12h15a2.5 2.5 0 1 1-2.5 2.5"/><path d="M3 16h8"/>',
     close: '<path d="M6 6l12 12M18 6L6 18"/>',
@@ -110,8 +111,10 @@
     return chipHtml(`w_${w.id}`, 'chip-icon') || iconSvg(w.icon);
   }
 
+  // 絵が無い道具は、データの icon（SVG）で出す
   function itemIcon(id) {
-    return chipHtml(`i_${id}`, 'chip-icon');
+    const it = window.GameData && window.GameData.ITEMS && window.GameData.ITEMS[id];
+    return chipHtml(`i_${id}`, 'chip-icon') || (it && it.icon ? iconSvg(it.icon, 'item-svg') : '');
   }
 
   // 魔物の絵: ドット絵（e_<id>）→ 画像生成AIの絵 → 線画 の順に使う

@@ -1,12 +1,12 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '0.48';
+  const APP_VERSION = '0.49';
   const SAVE_VERSION = 4;
 
   const {
     RULES, OBJECTIVES, QUESTS, KIND_LABELS, WEAPONS, ITEMS, SKILLS, COMBOS, CHARACTER_DEFS,
-    ENEMIES, ENCOUNTER_GROUPS, MAPS, zoneAt, OLD_CHAR_IDS, REGION_BOSSES, STORY
+    ENEMIES, ENCOUNTER_GROUPS, MAPS, zoneAt, OLD_CHAR_IDS, REGION_BOSSES, STORY, STATUSES, STATUS_RULES
   } = window.GameData;
   const { chipBgPos, iconSvg, hydrateIcons, hasChip, chipStyle, chipHtml, weaponIcon, itemIcon, enemyArt } = window.Icons;
 
@@ -113,6 +113,7 @@
       partyGuardMult: battle.partyGuardMult,
       endured: battle.endured,
       bless: battle.bless,
+      ailments: battle.ailments,
       logs: battle.logs.slice(-12)
     };
   }
@@ -1700,6 +1701,7 @@
       partyGuardMult: parts.partyGuardMult || 1.0,
       endured: parts.endured || [],            // 不屈で耐えた者（戦闘ごとに1回）
       bless: parts.bless || null,              // 祝福 { mult, rounds }（rounds は残りのラウンド数）
+      ailments: parts.ailments || {},          // 仲間の状態異常 memberId -> { 状態異常の id: 残りのラウンド数 }（魔物は foe.status）
       subMode: null,       // null | 'skill' | 'skill_ally' | 'bag' | 'item_ally'
       pendingSkill: null,
       pendingItem: null,
@@ -1726,6 +1728,10 @@
         game.battle = null;
         return false;
       }
+      foes.forEach((f) => {
+        f.status = cleanAilmentMap(f.status);
+        f.resist = cleanAilmentMap(f.resist);
+      });
       const queue = Array.isArray(data.turnQueue)
         ? data.turnQueue.filter((t) => t && (t.side === 'ally' || t.side === 'foe'))
         : [];
@@ -1739,6 +1745,7 @@
         partyGuardMult: Number(data.partyGuardMult) || 1.0,
         endured: Array.isArray(data.endured) ? data.endured : [],
         bless: data.bless && Number(data.bless.rounds) > 0 ? { mult: Number(data.bless.mult) || 1, rounds: Number(data.bless.rounds) } : null,
+        ailments: cleanAilmentMap(data.ailments, true),
         logs: [...(Array.isArray(data.logs) ? data.logs : []), { text: '戦いの続きから再開した。', cls: 'muted' }]
       });
       showBattleView();
@@ -1771,6 +1778,122 @@
     return game.party.filter((m) => m.hp > 0);
   }
 
+  // ---------- 状態異常（戦いの中だけ） ----------
+  // 保存から戻した { 状態異常の id: 残りのラウンド数 } を、正しいものだけにする（nested は仲間ごとの入れ子）
+  function cleanAilmentMap(raw, nested = false) {
+    const out = {};
+    if (!raw || typeof raw !== 'object') return out;
+    Object.entries(raw).forEach(([k, v]) => {
+      if (nested) out[k] = cleanAilmentMap(v);
+      else if (STATUSES[k] && Number(v) > 0) out[k] = Math.round(Number(v));
+    });
+    return out;
+  }
+
+  const isFoeUnit = (unit) => !!unit.defId;
+  const unitName = (unit) => (isFoeUnit(unit) ? unit.name : CHARACTER_DEFS[unit.id].name);
+  const unitMaxHp = (unit) => (isFoeUnit(unit) ? unit.maxHp : getMemberStats(unit).maxHp);
+
+  function ailmentsOf(unit) {
+    if (isFoeUnit(unit)) return unit.status || (unit.status = {});
+    return battle.ailments[unit.id] || (battle.ailments[unit.id] = {});
+  }
+
+  function hasAilment(unit, key) {
+    return !!(battle && unit && ailmentsOf(unit)[key] > 0);
+  }
+
+  function ailmentKeys(unit) {
+    if (!battle || !unit) return [];
+    const a = ailmentsOf(unit);
+    return Object.keys(STATUSES).filter((k) => a[k] > 0);
+  }
+
+  // 状態異常の短い印（名前の横に出す）
+  function ailmentTagsHtml(unit) {
+    const keys = ailmentKeys(unit);
+    if (keys.length === 0) return '';
+    return `<span class="ail-tags">${keys.map((k) => `<span class="ail-tag ail-${k}">${esc(STATUSES[k].tag)}</span>`).join('')}</span>`;
+  }
+
+  const AIL_START = { poison: 'は毒におかされた！', sleep: 'は眠ってしまった！', paralysis: 'は体がしびれた！', def_down: 'の守りが下がった！', atk_down: 'の攻撃が下がった！' };
+  const AIL_END = { poison: 'の毒が消えた。', sleep: 'は目を覚ました。', paralysis: 'のしびれが取れた。', def_down: 'の守りが元に戻った。', atk_down: 'の攻撃が元に戻った。' };
+
+  // 状態異常をかける。ボスは確率が下がり、続く長さが短く、解けたあとしばらくは同じものにかからない
+  function tryInflict(unit, key, chance) {
+    if (!battle || !unit || unit.hp <= 0 || !STATUSES[key]) return false;
+    const boss = isFoeUnit(unit) && unit.isBoss;
+    if (boss) {
+      if (unit.resist && unit.resist[key] > 0) {
+        addBattleLog(`${unit.name} には${STATUSES[key].name}が効かない。まだ慣れている。`, 'muted');
+        return false;
+      }
+      chance *= STATUS_RULES.bossChanceMult;
+    }
+    if (Math.random() >= chance) return false;
+    let rounds = boss ? STATUSES[key].bossRounds : STATUSES[key].rounds;
+    // このラウンドの手番がもう済んでいれば、次のラウンドから数える
+    const actsLater = battle.turnQueue.some((t) => (isFoeUnit(unit) ? t.side === 'foe' && t.uid === unit.uid : t.side === 'ally' && t.id === unit.id));
+    if (!actsLater) rounds += 1;
+    const a = ailmentsOf(unit);
+    a[key] = Math.max(a[key] || 0, rounds);
+    addBattleLog(`${unitName(unit)} ${AIL_START[key]}`, isFoeUnit(unit) ? 'accent' : 'danger');
+    return true;
+  }
+
+  function cureAilments(unit) {
+    const a = ailmentsOf(unit);
+    const had = ailmentKeys(unit).length > 0;
+    Object.keys(a).forEach((k) => delete a[k]);
+    return had;
+  }
+
+  // 攻撃を受けると目を覚ます
+  function wakeOnHit(unit) {
+    if (unit.hp > 0 && hasAilment(unit, 'sleep')) {
+      delete ailmentsOf(unit).sleep;
+      addBattleLog(`${unitName(unit)} ${AIL_END.sleep}`, 'muted');
+      if (isFoeUnit(unit) && unit.isBoss) (unit.resist || (unit.resist = {})).sleep = STATUS_RULES.bossResist;
+    }
+  }
+
+  // 眠り・麻痺で動けないときは、その文を返す
+  function blockedText(unit) {
+    if (hasAilment(unit, 'sleep')) return `${unitName(unit)} は眠っている…`;
+    if (hasAilment(unit, 'paralysis') && Math.random() < STATUS_RULES.paralysisSkip) return `${unitName(unit)} は体がしびれて動けない！`;
+    return null;
+  }
+
+  // 攻撃下げ・守り下げによるダメージの倍率
+  function ailmentDamageMult(attacker, defender) {
+    return (hasAilment(attacker, 'atk_down') ? STATUS_RULES.atkDownMult : 1) * (hasAilment(defender, 'def_down') ? STATUS_RULES.defDownMult : 1);
+  }
+
+  // ラウンドの初め: 毒のダメージと、残りのラウンド数を減らす
+  function tickAilments() {
+    battle.foes.forEach((f) => {
+      if (!f.resist) return;
+      Object.keys(f.resist).forEach((k) => { if (--f.resist[k] <= 0) delete f.resist[k]; });
+    });
+    [...aliveMembers(), ...aliveFoes()].forEach((u) => {
+      const a = ailmentsOf(u);
+      if (a.poison > 0 && u.hp > 1) {
+        const rate = isFoeUnit(u) ? STATUS_RULES.poisonFoe : STATUS_RULES.poisonAlly;
+        const dmg = Math.min(u.hp - 1, Math.max(1, Math.round(unitMaxHp(u) * rate)));
+        u.hp -= dmg;
+        addBattleLog(`${unitName(u)} は毒で ${dmg} のダメージ！`, isFoeUnit(u) ? '' : 'danger');
+      }
+      Object.keys(a).forEach((k) => {
+        a[k] -= 1;
+        if (a[k] <= 0) {
+          delete a[k];
+          addBattleLog(`${unitName(u)} ${AIL_END[k]}`, 'muted');
+          if (isFoeUnit(u) && u.isBoss) (u.resist || (u.resist = {}))[k] = STATUS_RULES.bossResist;
+        }
+      });
+    });
+  }
+
   function buildRoundQueue() {
     battle.partyGuardMult = 1.0;
     if (battle.bless) {
@@ -1780,6 +1903,7 @@
         addBattleLog('祝福の光が消えた。', 'muted');
       }
     }
+    tickAilments();
     battle.autoRound = false;
     const actors = [];
     aliveMembers().forEach((m) => {
@@ -1842,6 +1966,17 @@
       }
       // Clear individual guard when their new turn arrives
       delete battle.guardState[m.id];
+      // 眠り・麻痺で動けなければ、少し見せてから次へ
+      const blocked = blockedText(m);
+      if (blocked) {
+        addBattleLog(blocked, 'muted');
+        battle.activeActor = null;
+        battle.current = null;
+        battle.busy = true;
+        renderBattle();
+        setTimeout(() => { if (battle) nextBattleStep(); }, game.settings.battleSpeed === 'fast' ? 200 : 520);
+        return;
+      }
       battle.activeActor = m;
       battle.subMode = null;
       battle.busy = false;
@@ -1872,9 +2007,48 @@
       handleBattleDefeat();
       return;
     }
+    const blocked = blockedText(foe);
+    if (blocked) {
+      addBattleLog(blocked, 'muted');
+      nextBattleStep();
+      return;
+    }
+    // ときどき特別な攻撃（状態異常をかける）を使う
+    const move = ENEMIES[foe.defId] && ENEMIES[foe.defId].move;
+    if (move && Math.random() < move.rate) {
+      executeFoeMove(foe, move, targets);
+      return;
+    }
     const target = targets[Math.floor(Math.random() * targets.length)];
+    hitMember(foe, target, foeDamageTo(foe, target, 1), `${foe.name} の攻撃！ `);
+    nextBattleStep();
+  }
+
+  function executeFoeMove(foe, move, alive) {
+    addBattleLog(`${foe.name} の${move.name}！`, 'danger');
+    let targets = alive;
+    if (!move.all) {
+      // まだその状態異常にかかっていない仲間をねらう
+      const fresh = alive.filter((m) => !hasAilment(m, move.status));
+      const pool = fresh.length ? fresh : alive;
+      targets = [pool[Math.floor(Math.random() * pool.length)]];
+    }
+    targets.forEach((t) => {
+      if (move.power > 0) hitMember(foe, t, foeDamageTo(foe, t, move.power), '');
+      if (t.hp > 0 && !tryInflict(t, move.status, STATUS_RULES.foeHitChance) && !(move.power > 0)) {
+        addBattleLog(`${CHARACTER_DEFS[t.id].name} は平気だった。`, 'muted');
+      }
+    });
+    nextBattleStep();
+  }
+
+  // 魔物の攻撃で仲間が受けるダメージ（power は攻撃の倍率）
+  function foeDamageTo(foe, target, power) {
     const st = getMemberStats(target);
-    let dmg = Math.max(1, foe.atk - Math.floor(st.def * RULES.takenDefFactor) + Math.floor(Math.random() * 3) - 1);
+    let dmg = Math.max(1, Math.round(foe.atk * power) - Math.floor(st.def * RULES.takenDefFactor) + Math.floor(Math.random() * 3) - 1);
+    if (hasAilment(foe, 'atk_down') || hasAilment(target, 'def_down')) {
+      dmg = Math.max(1, Math.round(dmg * ailmentDamageMult(foe, target)));
+    }
 
     // Passive guard trait
     if (hasTrait(target, 'trait_guard_aura')) {
@@ -1887,21 +2061,26 @@
       dmg = Math.max(1, dmg - 4);
     }
     const gMult = battle.guardState[target.id] || 1.0;
-    dmg = Math.max(1, Math.round(dmg * gMult * battle.partyGuardMult));
+    return Math.max(1, Math.round(dmg * gMult * battle.partyGuardMult));
+  }
 
+  // 仲間にダメージを与えて、倒れたか・不屈で耐えたか・目を覚ましたかを書く（label はログの頭）
+  function hitMember(foe, target, dmg, label) {
     target.hp = Math.max(0, target.hp - dmg);
     sfx(target.hp === 0 ? 'down' : 'hurt');
     const cname = CHARACTER_DEFS[target.id].name;
-    addBattleLog(`${foe.name} の攻撃！ ${cname} に ${dmg} のダメージ！`);
+    addBattleLog(`${label}${cname} に ${dmg} のダメージ！`);
     if (target.hp === 0 && hasTrait(target, 'trait_iron_will') && !battle.endured.includes(target.id)) {
       battle.endured.push(target.id);
       target.hp = 1;
       addBattleLog(`${cname} は不屈の心で踏みとどまった！`, 'accent');
     }
     if (target.hp === 0) {
+      cureAilments(target);
       addBattleLog(`${cname} は力尽きた…！`, 'danger');
+    } else {
+      wakeOnHit(target);
     }
-    nextBattleStep();
   }
 
   function calcPhysicalDamage(attacker, foe, mult = 1.0, opts = {}) {
@@ -1919,7 +2098,7 @@
     const isCrit = Math.random() < critChance;
     if (isCrit) raw *= RULES.critMult;
 
-    raw *= lastStandMult(attacker);
+    raw *= lastStandMult(attacker) * ailmentDamageMult(attacker, foe);
 
     if (isShatter) {
       let sMult = wDef.shatterMult || 1.7;
@@ -1965,6 +2144,8 @@
     addBattleLog(`${label}${foe.name} に ${dmg} のダメージ！`, label.includes('砕撃') ? 'accent' : '');
     if (foe.hp === 0) {
       addBattleLog(`${foe.name} を倒した！`, 'heal');
+    } else {
+      wakeOnHit(foe);
     }
   }
 
@@ -2026,12 +2207,16 @@
       const healVal = Math.round(st.matk * sk.power + sk.flat);
       target.hp = Math.min(tSt.maxHp, target.hp + healVal);
       addBattleLog(`${actorName} の ${sk.name}！ ${CHARACTER_DEFS[target.id].name} のHPが ${healVal} 回復！`, 'heal');
+      if (sk.cures && cureAilments(target)) addBattleLog(`${CHARACTER_DEFS[target.id].name} の状態異常が治った。`, 'heal');
     } else if (sk.type === 'heal_all') {
       const healVal = Math.round(st.matk * sk.power + sk.flat);
       addBattleLog(`${actorName} の ${sk.name}！ 立っている仲間のHPが ${healVal} 回復！`, 'heal');
+      let cured = false;
       aliveMembers().forEach((m) => {
         m.hp = Math.min(getMemberStats(m).maxHp, m.hp + healVal);
+        if (sk.cures && cureAilments(m)) cured = true;
       });
+      if (cured) addBattleLog('仲間の状態異常が治った。', 'heal');
     } else if (sk.type === 'revive') {
       const target = allyTarget;
       const tSt = getMemberStats(target);
@@ -2042,9 +2227,10 @@
       addBattleLog(`${actorName} は ${sk.name} を唱えた！`, 'accent');
       targets.forEach((foe) => {
         if (!foe || foe.hp <= 0) return;
-        const mult = (hasTrait(actor, 'trait_starfall') ? 1.15 : 1) * lastStandMult(actor);
+        const mult = (hasTrait(actor, 'trait_starfall') ? 1.15 : 1) * lastStandMult(actor) * ailmentDamageMult(actor, foe);
         const dmg = Math.max(1, Math.round((st.matk * sk.power + (sk.flat || 0) - foe.def * RULES.magicDefFactor + Math.random() * 3) * mult));
         applyDamageToFoe(foe, dmg, '');
+        if (sk.inflict) tryInflict(foe, sk.inflict.status, sk.inflict.chance);
       });
     } else {
       // Physical skills
@@ -2070,6 +2256,7 @@
           const label = (res.isShatter ? '砕撃！ ' : '') + (res.isCrit ? '会心！ ' : '');
           applyDamageToFoe(foe, res.dmg, label);
         }
+        if (sk.inflict) tryInflict(foe, sk.inflict.status, sk.inflict.chance);
       });
       if (sk.type === 'phys_guard') {
         battle.guardState[actor.id] = sk.guardMult;
@@ -2109,6 +2296,15 @@
       target.mp = Math.min(st.maxMp, target.mp + it.power);
       const msg = `${it.name} を使い ${tName} のMPが回復した！`;
       if (battle) addBattleLog(msg, 'heal'); else addExploreLog(msg, 'heal');
+    } else if (it.kind === 'cure') {
+      if (!battle) { showToast('状態異常は戦いが終わると治ります。戦いの中で使ってください'); return false; }
+      if (target.hp <= 0) { showToast('倒れた仲間には効きません'); return false; }
+      if (ailmentKeys(target).length === 0) { showToast(`${tName} は状態異常にかかっていません`); return false; }
+      game.bag.items[itemId] -= 1;
+      cureAilments(target);
+      addBattleLog(`${it.name} を使い ${tName} の状態異常が治った！`, 'heal');
+    } else {
+      return false;
     }
 
     if (game.bag.items[itemId] <= 0) delete game.bag.items[itemId];
@@ -2488,6 +2684,7 @@
       html += `
         <div class="${cls}${face ? ' has-face' : ''}">
           ${face}
+          ${battle && container.id === 'battle-party' ? ailmentTagsHtml(m) : ''}
           <div class="member-top">
             <span class="member-name">${esc(cdef.name)}</span>
             <span class="member-lv">Lv.${m.lv}</span>
@@ -2912,6 +3109,7 @@
       return `
         <button type="button" class="${cls}" data-foe="${f.uid}">
           ${enemyArt(f.defId, f.art)}
+          ${f.hp > 0 ? ailmentTagsHtml(f) : ''}
           <span class="enemy-name">${esc(f.name)}</span>
           <div class="enemy-hp-bar"><div class="enemy-hp-fill" style="width:${pct}%"></div></div>
           <span class="enemy-hp-text">HP ${f.hp}/${f.maxHp}</span>
@@ -2985,7 +3183,7 @@
         const blocked = pendingSk && (pendingSk.type === 'revive' ? m.hp > 0 : m.hp <= 0);
         return `
           <button type="button" class="list-btn" data-target-ally="${m.id}" ${blocked ? 'disabled' : ''}>
-            <span><strong>${esc(CHARACTER_DEFS[m.id].name)}</strong>${m.hp <= 0 ? ' <span class="pill">戦闘不能</span>' : ''}</span>
+            <span><strong>${esc(CHARACTER_DEFS[m.id].name)}</strong>${m.hp <= 0 ? ' <span class="pill">戦闘不能</span>' : ''}${ailmentKeys(m).map((k) => ` <span class="ail-tag ail-${k}">${esc(STATUSES[k].tag)}</span>`).join('')}</span>
             <span class="list-btn-sub">HP ${m.hp}/${st.maxHp} / MP ${m.mp}/${st.maxMp}</span>
           </button>
         `;
