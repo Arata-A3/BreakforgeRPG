@@ -194,6 +194,16 @@
   }
 
   // ---------- 魔物 ----------
+  // ボスの戦い方の説明
+  function tacticsLines(t) {
+    const out = [];
+    if (t.rage) out.push(`HP が${pct(t.rage.at)}を切ると本気になり、攻撃が${mult(t.rage.atkMult)}${t.rage.spdAdd ? '、素早さも上がる' : ''}`);
+    if (t.charge) out.push(`力をためて、次のラウンドに${t.charge.name}を出す。威力${mult(t.charge.power)}${t.charge.all ? '、全員をねらう' : ''}${t.charge.rageOnly ? '。本気のときだけ' : ''}`);
+    if (t.summon) out.push(`手下を呼ぶ。1回に${t.summon.count}体まで、1戦で${t.summon.max}回まで`);
+    if (t.heal) out.push(`HP が${pct(t.heal.at)}を切ると、${t.heal.name}で最大 HP の${pct(t.heal.ratio)}を回復する。1戦で${t.heal.max}回まで`);
+    return out;
+  }
+
   function renderMonsters() {
     const all = Object.values(ENEMIES);
     const cards = all.map((e) => {
@@ -218,6 +228,7 @@
             </div>
           </div>
           ${e.move ? line('特別な攻撃', esc(`${e.move.name}: ${STATUSES[e.move.status].name}にする${e.move.all ? '。全員をねらう' : ''}${e.move.power ? '' : '。ダメージは無い'}`)) : ''}
+          ${e.tactics ? line('戦い方', list(tacticsLines(e.tactics).map(esc))) : ''}
           ${line('落とす物', list(drops))}
           ${line('出る場所', placeHtml)}
         </div>`;
@@ -459,6 +470,12 @@
         `魔物の特別な攻撃を受けると、${pct(STATUS_RULES.foeHitChance)}の確率で状態異常にかかる。特別な攻撃は図鑑の魔物のタブで見られる。`,
         `ボスにも効くが、かかる確率は${mult(STATUS_RULES.bossChanceMult)}で、眠りと麻痺は1ラウンド、守り下げと攻撃下げは2ラウンドで解ける。解けたあと${STATUS_RULES.bossResist}ラウンドは、同じ状態異常にかからない。`,
         '治し方: 気付け草、または回復の技のうち「状態異常も治す」もの。倒れると治る。戦いが終わると、すべて治る。'
+      ]),
+      sec('ボスの戦い方', [
+        'ボスには、本気になる・力をためて大技を出す・手下を呼ぶ・自分を癒す、の動きがある。ボスごとに使う動きが違い、魔物のタブで見られる。',
+        '力をためたボスには「ため」の札が出る。次のラウンドに大技が来るので、身構えたり回復したりして備えよう。',
+        '呼ばれた手下は、倒しても経験値・お金・落とし物が無い。同時に立っていられる魔物は3体まで。',
+        '隠し蔵の番人も、元のボスと同じ戦い方をする。'
       ]),
       sec('逃げる・強敵・ボス', [
         `ふつうの魔物からは${pct(RULES.fleeRate)}の確率で逃げられる。失敗すると手番を使う。`,

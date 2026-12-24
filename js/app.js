@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '0.49';
+  const APP_VERSION = '0.50';
   const SAVE_VERSION = 4;
 
   const {
@@ -1811,9 +1811,12 @@
 
   // 状態異常の短い印（名前の横に出す）
   function ailmentTagsHtml(unit) {
-    const keys = ailmentKeys(unit);
-    if (keys.length === 0) return '';
-    return `<span class="ail-tags">${keys.map((k) => `<span class="ail-tag ail-${k}">${esc(STATUSES[k].tag)}</span>`).join('')}</span>`;
+    const tags = ailmentKeys(unit).map((k) => `<span class="ail-tag ail-${k}">${esc(STATUSES[k].tag)}</span>`);
+    // ボスの本気・ためている印
+    if (isFoeUnit(unit) && unit.rage) tags.unshift('<span class="ail-tag ail-rage">本気</span>');
+    if (isFoeUnit(unit) && unit.charging) tags.unshift('<span class="ail-tag ail-charge">ため</span>');
+    if (tags.length === 0) return '';
+    return `<span class="ail-tags">${tags.join('')}</span>`;
   }
 
   const AIL_START = { poison: 'は毒におかされた！', sleep: 'は眠ってしまった！', paralysis: 'は体がしびれた！', def_down: 'の守りが下がった！', atk_down: 'の攻撃が下がった！' };
@@ -1904,6 +1907,8 @@
       }
     }
     tickAilments();
+    // 前のラウンドに力をためたボスは、このラウンドで大技を出す
+    battle.foes.forEach((f) => { if (f.charging === 'set') f.charging = 'ready'; });
     battle.autoRound = false;
     const actors = [];
     aliveMembers().forEach((m) => {
@@ -1932,8 +1937,13 @@
     battle.turnQueue = actors;
   }
 
+  // 選んでいる魔物（selectedFoeIdx は uid。手下を呼ぶと並びの番号とずれる）
+  function selectedFoe() {
+    return battle.foes.find((f) => f.uid === battle.selectedFoeIdx);
+  }
+
   function ensureValidSelectedFoe() {
-    const current = battle.foes[battle.selectedFoeIdx];
+    const current = selectedFoe();
     if (!current || current.hp <= 0) {
       const firstAlive = battle.foes.find((f) => f.hp > 0);
       battle.selectedFoeIdx = firstAlive ? firstAlive.uid : 0;
@@ -2013,6 +2023,7 @@
       nextBattleStep();
       return;
     }
+    if (runBossTactics(foe, targets)) return;
     // ときどき特別な攻撃（状態異常をかける）を使う
     const move = ENEMIES[foe.defId] && ENEMIES[foe.defId].move;
     if (move && Math.random() < move.rate) {
@@ -2022,6 +2033,81 @@
     const target = targets[Math.floor(Math.random() * targets.length)];
     hitMember(foe, target, foeDamageTo(foe, target, 1), `${foe.name} の攻撃！ `);
     nextBattleStep();
+  }
+
+  // ---------- ボスの戦い方（data.js の ENEMIES の tactics） ----------
+  const BOSS_FOE_CAP = 3; // 呼んだ手下を含めて、同時に立っていられる魔物の数
+
+  // ボスの特別な動き。手番を使ったら true（nextBattleStep まで済ませる）
+  function runBossTactics(foe, alive) {
+    const t = ENEMIES[foe.defId] && ENEMIES[foe.defId].tactics;
+    if (!t) return false;
+    // HP が減ると本気になる（手番は使わない）
+    if (t.rage && !foe.rage && foe.hp <= foe.maxHp * t.rage.at) {
+      foe.rage = true;
+      foe.atk = Math.round(foe.atk * t.rage.atkMult);
+      foe.spd += t.rage.spdAdd || 0;
+      addBattleLog(t.rage.line, 'danger');
+      addBattleLog(`${foe.name} は本気になった！`, 'danger');
+    }
+    // 前のラウンドにためた大技を出す
+    if (foe.charging === 'ready' && t.charge) {
+      foe.charging = null;
+      const c = t.charge;
+      addBattleLog(`${foe.name} の${c.name}！`, 'danger');
+      const targets = c.all ? alive : [alive[Math.floor(Math.random() * alive.length)]];
+      targets.forEach((m) => { if (m.hp > 0) hitMember(foe, m, foeDamageTo(foe, m, c.power), ''); });
+      nextBattleStep();
+      return true;
+    }
+    // ためている間の、同じラウンドのもう一つの手番はふつうに動く
+    if (foe.charging) return false;
+    const h = t.heal;
+    if (h && (foe.heals || 0) < h.max && foe.hp <= foe.maxHp * h.at && Math.random() < h.rate) {
+      foe.heals = (foe.heals || 0) + 1;
+      const v = Math.min(foe.maxHp - foe.hp, Math.round(foe.maxHp * h.ratio));
+      foe.hp += v;
+      addBattleLog(`${foe.name} は${h.name}。HP が ${v} 回復した！`, 'danger');
+      nextBattleStep();
+      return true;
+    }
+    const sm = t.summon;
+    if (sm && (foe.summons || 0) < sm.max && aliveFoes().length < BOSS_FOE_CAP && Math.random() < sm.rate) {
+      foe.summons = (foe.summons || 0) + 1;
+      // 倒れた手下は場から下げる（手下は経験値もお金も持たない）
+      battle.foes = battle.foes.filter((f) => !(f.summoned && f.hp <= 0));
+      addBattleLog(`${foe.name} は手下を呼んだ！`, 'danger');
+      const n = Math.min(sm.count, BOSS_FOE_CAP - aliveFoes().length);
+      for (let i = 0; i < n; i++) {
+        const f = makeSummon(sm.ids[Math.floor(Math.random() * sm.ids.length)]);
+        battle.foes.push(f);
+        addBattleLog(`${f.name} が現れた！`, 'danger');
+      }
+      nextBattleStep();
+      return true;
+    }
+    if (t.charge && (!t.charge.rageOnly || foe.rage) && Math.random() < t.charge.rate) {
+      foe.charging = 'set';
+      addBattleLog(`${foe.name} は${t.charge.name}の構えに入った…！ 次の手番に備えよう。`, 'danger');
+      nextBattleStep();
+      return true;
+    }
+    return false;
+  }
+
+  // ボスが呼んだ手下。隠し蔵では蔵のレベルに合わせる。経験値・お金・落とし物は無い
+  function makeSummon(id) {
+    const edef = ENEMIES[id];
+    const sym = battle.sourceSymbol;
+    const st = sym.level ? window.Deep.foeStats(id, sym.level, sym.theme, false)
+      : { maxHp: edef.maxHp, atk: edef.atk, def: edef.def, spd: edef.spd, actions: edef.actions || 1 };
+    const uid = Math.max(...battle.foes.map((f) => f.uid)) + 1;
+    if (!game.codex.seenEnemies.includes(id)) game.codex.seenEnemies.push(id);
+    return {
+      uid, defId: id, name: edef.name + String.fromCharCode(65 + (uid % 26)), art: edef.art, isBoss: false,
+      hp: st.maxHp, maxHp: st.maxHp, atk: st.atk, def: st.def, spd: st.spd,
+      exp: 0, gold: 0, dropWeapon: null, dropRate: 0, dropItem: null, actions: st.actions, summoned: true
+    };
   }
 
   function executeFoeMove(foe, move, alive) {
@@ -2144,6 +2230,12 @@
     addBattleLog(`${label}${foe.name} に ${dmg} のダメージ！`, label.includes('砕撃') ? 'accent' : '');
     if (foe.hp === 0) {
       addBattleLog(`${foe.name} を倒した！`, 'heal');
+      // ボスが倒れると、呼ばれた手下は逃げていく
+      if (ENEMIES[foe.defId].tactics) {
+        const left = battle.foes.filter((f) => f.summoned && f.hp > 0);
+        left.forEach((f) => { f.hp = 0; });
+        if (left.length) addBattleLog('手下たちは逃げていった。', 'muted');
+      }
     } else {
       wakeOnHit(foe);
     }
@@ -2152,7 +2244,7 @@
   function cmdAttack() {
     if (!battle || battle.busy || !battle.activeActor) return;
     ensureValidSelectedFoe();
-    const foe = battle.foes[battle.selectedFoeIdx];
+    const foe = selectedFoe();
     const actor = battle.activeActor;
     const st = getMemberStats(actor);
     const wLabel = st.wDef ? st.wDef.name : '素手';
@@ -2223,7 +2315,7 @@
       target.hp = Math.max(1, Math.round(tSt.maxHp * sk.ratio));
       addBattleLog(`${actorName} の ${sk.name}！ ${CHARACTER_DEFS[target.id].name} が立ち上がった！`, 'heal');
     } else if (sk.type === 'magic') {
-      const targets = sk.target === 'all_enemies' ? aliveFoes() : [battle.foes[battle.selectedFoeIdx]];
+      const targets = sk.target === 'all_enemies' ? aliveFoes() : [selectedFoe()];
       addBattleLog(`${actorName} は ${sk.name} を唱えた！`, 'accent');
       targets.forEach((foe) => {
         if (!foe || foe.hp <= 0) return;
@@ -2234,7 +2326,7 @@
       });
     } else {
       // Physical skills
-      const targets = sk.target === 'all_enemies' ? aliveFoes() : [battle.foes[battle.selectedFoeIdx]];
+      const targets = sk.target === 'all_enemies' ? aliveFoes() : [selectedFoe()];
       const hits = sk.hits || 1;
       const pierce = sk.type === 'phys_pierce';
       const hybrid = sk.type === 'hybrid';

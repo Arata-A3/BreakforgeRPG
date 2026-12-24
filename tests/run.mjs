@@ -215,13 +215,13 @@ class CDPClient {
 }
 
 // セーブを入れた状態で開き直す（ページのスクリプトより先に入れる）
-async function loadSave(cdp, save) {
+async function loadSave(cdp, save, extraSource = '') {
   // 版の書いていないセーブは前の版として移し替えられるので、ふだんは今の版にしておく
   if (!('saveVersion' in save)) save = { saveVersion: 4, ...save };
   await cdp.send('Page.navigate', { url: 'about:blank' });
   await new Promise((r) => setTimeout(r, 150));
   const { identifier } = await cdp.send('Page.addScriptToEvaluateOnNewDocument', {
-    source: `localStorage.setItem('breakforge_rpg_save', ${JSON.stringify(JSON.stringify(save))});`
+    source: `localStorage.setItem('breakforge_rpg_save', ${JSON.stringify(JSON.stringify(save))});${extraSource}`
   });
   await cdp.send('Page.navigate', { url: cdp.baseUrl });
   await new Promise((r) => setTimeout(r, 600));
@@ -538,6 +538,10 @@ async function runE2E() {
         ailments: { serena: { poison: 2, atk_down: 2, bogus: 3 } }
       }
     });
+    if (SHOT_DIR) {
+      const shotA = await cdp.send('Page.captureScreenshot', { format: 'png' });
+      fs.writeFileSync(path.join(SHOT_DIR, 'shot_ailments.png'), Buffer.from(shotA.data, 'base64'));
+    }
     const ailTest = await cdp.eval(`
       const tags = () => [...document.querySelectorAll('#battle-enemies .ail-tag, #battle-party .ail-tag')].map((t) => t.textContent);
       const before = tags();
@@ -558,6 +562,37 @@ async function runE2E() {
     const errsAil = cdp.events.filter((e) => e.method === 'Runtime.exceptionThrown');
     assert.equal(errsAil.length, 0, 'Runtime exceptions occurred: ' + JSON.stringify(errsAil));
     console.log('[PASS] Status ailments show, save, cure with the herb, and block a sleeping foe');
+
+    // 8a2. ボスの戦い方: ためた大技を出し、手下を呼び、ボスが倒れると手下は逃げる
+    await loadSave(cdp, {
+      pos: { mapId: 'ice_cave_2', x: 1, y: 1 },
+      party: [{ id: 'hero', lv: 20, exp: 0, hp: 200, mp: 40, weaponUid: null }],
+      bag: { nextUid: 5, weapons: [], items: {} },
+      flags: { chests: {}, recruited: { hero: true }, bosses: {} },
+      battle: {
+        sourceMapId: 'ice_cave_2', symbolId: 'ic2_boss', selectedFoeIdx: 0,
+        foes: [{ uid: 0, defId: 'boss_frosbel', name: '氷牙の竜', art: 'dragon', isBoss: true, hp: 5, maxHp: 999, atk: 1, def: 0, spd: 1, exp: 10, gold: 10, actions: 2, charging: 'ready' }],
+        turnQueue: [{ side: 'foe', uid: 0, spd: 9 }, { side: 'foe', uid: 0, spd: 8 }, { side: 'ally', id: 'hero', spd: 1 }],
+        guardState: {}, partyGuardMult: 1, endured: [], logs: []
+      }
+    }, 'Math.random = () => 0.01;');
+    const tacticTest = await cdp.eval(`
+      const q = (s) => document.querySelector(s);
+      for (let i = 0; i < 40 && q('#cmd-attack').disabled; i++) await new Promise(r => setTimeout(r, 50));
+      const cards = document.querySelectorAll('#battle-enemies .enemy-card').length;
+      const logBefore = document.getElementById('battle-log').textContent;
+      const save = JSON.parse(localStorage.getItem('breakforge_rpg_save'));
+      q('#cmd-attack').click();
+      for (let i = 0; i < 40 && !q('#btn-result-ok'); i++) await new Promise(r => setTimeout(r, 50));
+      return { cards, logBefore, savedFoes: save.battle.foes.length, logAfter: document.getElementById('battle-log').textContent, won: !!q('#btn-result-ok') };
+    `);
+    assert.ok(tacticTest.logBefore.includes('凍てつく大嵐！'), 'Charged move should fire: ' + tacticTest.logBefore);
+    assert.ok(tacticTest.logBefore.includes('手下を呼んだ'), 'Boss should summon: ' + tacticTest.logBefore);
+    assert.equal(tacticTest.cards, 3, 'Two summons should appear');
+    assert.equal(tacticTest.savedFoes, 3, 'Summons should be saved with the battle');
+    assert.ok(tacticTest.logAfter.includes('手下たちは逃げていった'), 'Summons should flee: ' + tacticTest.logAfter);
+    assert.ok(tacticTest.won, 'Battle should be won when the boss falls');
+    console.log('[PASS] Boss tactics: charged move, summons, summons flee when the boss falls');
 
     // 8b. 魔王城は、四方の主をすべて倒すまで黒い茨で閉ざされている。倒すと入れる
     {

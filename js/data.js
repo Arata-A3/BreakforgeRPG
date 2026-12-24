@@ -956,7 +956,11 @@
       id: 'boss_grana', name: '錆びた巨像・グラナ', art: 'golem', isBoss: true,
       maxHp: 761, atk: 45, def: 8, spd: 6, exp: 294, gold: 613,
       dropWeapon: 'forge_hammer', dropRate: 1.0, dropItem: 'hi_potion',
-      move: { name: '錆の拳', status: 'def_down', rate: 0.3, power: 1.15 }
+      move: { name: '錆の拳', status: 'def_down', rate: 0.3, power: 1.15 },
+      tactics: {
+        rage: { at: 0.5, atkMult: 1.25, spdAdd: 0, line: '錆びた体の奥で、炉のような火がともった！' },
+        charge: { rate: 0.3, name: '大地砕き', power: 1.6 }
+      }
     },
     cave_bat: {
       id: 'cave_bat', name: '坑道コウモリ', art: 'bat',
@@ -986,7 +990,11 @@
       id: 'boss_volg', name: '黒鉄の大蛇・ヴォルグ', art: 'serpent', isBoss: true, actions: 2,
       maxHp: 1040, atk: 43, def: 12, spd: 11, exp: 630, gold: 900,
       dropWeapon: 'volg_fang', dropRate: 1.0, dropItem: null,
-      move: { name: '猛毒の牙', status: 'poison', rate: 0.3, power: 1.0 }
+      move: { name: '猛毒の牙', status: 'poison', rate: 0.3, power: 1.0 },
+      tactics: {
+        rage: { at: 0.5, atkMult: 1.15, spdAdd: 4, line: 'ヴォルグの鱗が逆立ち、動きが速くなった！' },
+        summon: { rate: 0.3, ids: ['rock_lizard', 'cave_bat'], count: 1, max: 2 }
+      }
     },
     jelly: {
       id: 'jelly', name: '浮かびクラゲ', art: 'jelly',
@@ -1021,7 +1029,11 @@
       id: 'boss_karkinos', name: '大鋏の主・カルキノス', art: 'crab', isBoss: true, actions: 2,
       maxHp: 1850, atk: 55, def: 24, spd: 9, exp: 1405, gold: 1440,
       dropWeapon: 'karkinos_claw', dropRate: 1.0, dropItem: null,
-      move: { name: '甲羅砕きの鋏', status: 'def_down', rate: 0.3, power: 1.15 }
+      move: { name: '甲羅砕きの鋏', status: 'def_down', rate: 0.3, power: 1.15 },
+      tactics: {
+        charge: { rate: 0.25, name: '大鋏の断ち切り', power: 1.8 },
+        heal: { at: 0.5, rate: 0.5, ratio: 0.12, max: 2, name: '甲羅にこもる' }
+      }
     },
     // ---- 白霜の雪原・氷穴（目安 Lv.15〜19） ----
     snow_wolf: {
@@ -1062,7 +1074,11 @@
       id: 'boss_frosbel', name: '氷牙の竜・フロスベル', art: 'dragon', isBoss: true, actions: 2,
       maxHp: 2900, atk: 67, def: 26, spd: 12, exp: 2600, gold: 2400,
       dropWeapon: 'frost_fang', dropRate: 1.0, dropItem: null,
-      move: { name: '氷牙の息', status: 'paralysis', rate: 0.25, power: 0.7, all: true }
+      move: { name: '氷牙の息', status: 'paralysis', rate: 0.25, power: 0.7, all: true },
+      tactics: {
+        summon: { rate: 0.25, ids: ['frost_wisp', 'snow_wolf'], count: 2, max: 2 },
+        charge: { rate: 0.25, name: '凍てつく大嵐', power: 1.3, all: true }
+      }
     },
     // ---- 黄昏の荒野・魔王城（目安 Lv.20〜25） ----
     imp: {
@@ -1105,7 +1121,13 @@
       id: 'boss_noctis', name: '魔王カホウ', art: 'demon', isBoss: true, actions: 2,
       maxHp: 4800, atk: 88, def: 34, spd: 14, exp: 6500, gold: 6000,
       dropWeapon: 'demon_blade', dropRate: 1.0, dropItem: null,
-      move: { name: '黄昏の重圧', status: 'def_down', rate: 0.25, power: 0.6, all: true }
+      move: { name: '黄昏の重圧', status: 'def_down', rate: 0.25, power: 0.6, all: true },
+      tactics: {
+        rage: { at: 0.5, atkMult: 1.2, spdAdd: 3, line: '魔王カホウの影がふくれ上がった！' },
+        charge: { rate: 0.25, name: '黄昏の終焉', power: 1.2, all: true, rageOnly: true },
+        summon: { rate: 0.2, ids: ['imp', 'wraith', 'shade_knight'], count: 1, max: 2 },
+        heal: { at: 0.35, rate: 0.5, ratio: 0.08, max: 1, name: '闇を吸う' }
+      }
     }
   };
 

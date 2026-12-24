@@ -1666,3 +1666,5 @@ button.area-objective:hover span:last-child, button.area-objective:focus-visible
 .ail-tag.ail-def_down, .ail-tag.ail-atk_down { background: var(--danger); }
 .svg-icon.item-svg { color: var(--accent); }
 .member-card .ail-tags { top: -7px; right: 4px; }
+.ail-tag.ail-charge { background: var(--accent); }
+.ail-tag.ail-rage { background: #c23b45; color: #fff; }
