@@ -986,6 +986,18 @@
       dropWeapon: 'mithril_bow', dropRate: 0.08, dropItem: 'hi_potion',
       move: { name: '岩落とし', status: 'def_down', rate: 0.25, power: 1.15 }
     },
+    old_kobold: {
+      id: 'old_kobold', name: '古参コボルド', art: 'kobold',
+      maxHp: 380, atk: 66, def: 11, spd: 10, exp: 105, gold: 115,
+      dropWeapon: 'miner_pick', dropRate: 0.12, dropItem: 'hi_potion',
+      move: { name: 'つるはし振り', status: 'def_down', rate: 0.25, power: 1.1 }
+    },
+    dark_bat: {
+      id: 'dark_bat', name: '闇コウモリ', art: 'bat',
+      maxHp: 260, atk: 58, def: 6, spd: 17, exp: 85, gold: 80,
+      dropWeapon: null, dropRate: 0, dropItem: 'mana_drop',
+      move: { name: '吸血', status: 'poison', rate: 0.25, power: 0.9 }
+    },
     boss_volg: {
       id: 'boss_volg', name: '黒鉄の大蛇・ヴォルグ', art: 'serpent', isBoss: true, actions: 2,
       maxHp: 1404, atk: 49, def: 12, spd: 11, exp: 630, gold: 900,
@@ -1012,6 +1024,18 @@
       maxHp: 520, atk: 95, def: 8, spd: 14, exp: 150, gold: 128,
       dropWeapon: 'cutlass', dropRate: 0.1, dropItem: 'potion',
       move: { name: '船乗りの子守歌', status: 'sleep', rate: 0.25, power: 0 }
+    },
+    abyss_fishman: {
+      id: 'abyss_fishman', name: '深海の半魚人', art: 'fishman',
+      maxHp: 760, atk: 108, def: 18, spd: 12, exp: 200, gold: 160,
+      dropWeapon: 'coral_spear', dropRate: 0.1, dropItem: 'hi_potion',
+      move: { name: '深海の槍', status: 'def_down', rate: 0.25, power: 1.1 }
+    },
+    drowned_captain: {
+      id: 'drowned_captain', name: '沈んだ船長', art: 'wisp',
+      maxHp: 700, atk: 112, def: 12, spd: 15, exp: 210, gold: 190,
+      dropWeapon: 'cutlass', dropRate: 0.12, dropItem: 'hi_potion',
+      move: { name: '呪いの号令', status: 'atk_down', rate: 0.25, power: 0.8 }
     },
     shell_knight: {
       id: 'shell_knight', name: '貝殻の騎士', art: 'crab',
@@ -1113,7 +1137,7 @@
     },
     bone_dragon: {
       id: 'bone_dragon', name: '屍竜', art: 'dragon',
-      maxHp: 4160, atk: 143, def: 30, spd: 12, exp: 910, gold: 650,
+      maxHp: 4400, atk: 150, def: 30, spd: 12, exp: 910, gold: 650,
       dropWeapon: 'shadow_bow', dropRate: 0.1, dropItem: 'elixir',
       move: { name: '腐毒の息', status: 'poison', rate: 0.25, power: 0.6, all: true }
     },
@@ -1177,6 +1201,20 @@
     castle_guard: ['gargoyle', 'shade_knight'],
     castle_mix: ['gargoyle', 'wraith', 'imp'],
     castle_dragon: ['bone_dragon', 'gargoyle'],
+    mine_deep_mix: ['old_kobold', 'rock_lizard', 'dark_bat'],
+    mine_deep_bats: ['dark_bat', 'dark_bat', 'cave_bat'],
+    mine_deep_golem: ['ore_golem', 'kobold', 'rock_lizard'],
+    deep_mix2: ['abyss_fishman', 'ghost_sailor', 'jelly'],
+    deep_ghost: ['drowned_captain', 'ghost_sailor', 'fishman'],
+    deep_eel2: ['deep_eel', 'fishman', 'jelly'],
+    ice1_wisp: ['frost_wisp', 'snow_wolf', 'snow_wolf'],
+    ice1_yeti: ['yeti', 'frost_wisp', 'snow_wolf'],
+    ice1_sentinel: ['ice_sentinel', 'snow_wolf'],
+    ice2_drakes: ['frost_drake', 'frost_drake', 'frost_wisp'],
+    ice2_mix: ['yeti', 'frost_drake', 'frost_wisp'],
+    ice2_giant: ['frost_giant', 'frost_wisp', 'snow_wolf'],
+    castle2_mix: ['gargoyle', 'wraith', 'shade_knight'],
+    castle2_guard: ['gargoyle', 'shade_knight', 'imp'],
     castle_boss: ['boss_noctis']
   };
 
@@ -2603,23 +2641,23 @@
           "id": "b2_e1",
           "x": 3,
           "y": 7,
-          "group": "mine_mix",
-          "label": "コボルドとトカゲ",
+          "group": "mine_deep_mix",
+          "label": "古参コボルドとトカゲ",
           "roam": true
         },
         {
           "id": "b2_e2",
           "x": 11,
           "y": 7,
-          "group": "mine_bats",
-          "label": "コウモリの群れ",
+          "group": "mine_deep_bats",
+          "label": "闇コウモリの群れ",
           "roam": true
         },
         {
           "id": "b2_e3",
           "x": 7,
           "y": 6,
-          "group": "mine_golem",
+          "group": "mine_deep_golem",
           "label": "鉱石ゴーレム",
           "roam": false,
           "strong": true
@@ -2959,23 +2997,23 @@
           "id": "sc2_e1",
           "x": 2,
           "y": 6,
-          "group": "deep_mix",
-          "label": "半魚人と船乗り",
+          "group": "deep_mix2",
+          "label": "深海の半魚人と船乗り",
           "roam": true
         },
         {
           "id": "sc2_e2",
           "x": 12,
           "y": 6,
-          "group": "sea_ghost",
-          "label": "彷徨う船乗り",
+          "group": "deep_ghost",
+          "label": "沈んだ船長と船乗り",
           "roam": true
         },
         {
           "id": "sc2_e3",
           "x": 7,
           "y": 5,
-          "group": "deep_eel",
+          "group": "deep_eel2",
           "label": "深みの大ウツボ",
           "roam": false,
           "strong": true
@@ -3212,16 +3250,16 @@
           "id": "ic1_e1",
           "x": 10,
           "y": 2,
-          "group": "snow_wisp",
-          "label": "氷の精と白狼",
+          "group": "ice1_wisp",
+          "label": "氷の精と白狼の群れ",
           "roam": true
         },
         {
           "id": "ic1_e2",
           "x": 4,
           "y": 5,
-          "group": "snow_yeti",
-          "label": "雪男と氷の精",
+          "group": "ice1_yeti",
+          "label": "雪男と氷の精と白狼",
           "roam": true
         },
         {
@@ -3236,7 +3274,7 @@
           "id": "ic1_e4",
           "x": 8,
           "y": 7,
-          "group": "snow_sentinel",
+          "group": "ice1_sentinel",
           "label": "氷像の番兵",
           "roam": false,
           "strong": true
@@ -3324,7 +3362,7 @@
           "id": "ic2_e1",
           "x": 14,
           "y": 6,
-          "group": "ice_drakes",
+          "group": "ice2_drakes",
           "label": "若い氷竜の群れ",
           "roam": true
         },
@@ -3332,15 +3370,15 @@
           "id": "ic2_e2",
           "x": 3,
           "y": 7,
-          "group": "ice_mix",
-          "label": "雪男と若い氷竜",
+          "group": "ice2_mix",
+          "label": "雪男と氷竜と氷の精",
           "roam": true
         },
         {
           "id": "ic2_e3",
           "x": 7,
           "y": 7,
-          "group": "ice_giant",
+          "group": "ice2_giant",
           "label": "霜の巨人",
           "roam": false,
           "strong": true
@@ -3567,16 +3605,16 @@
           "id": "cs2_e1",
           "x": 2,
           "y": 6,
-          "group": "castle_mix",
-          "label": "魔像と怨霊と小鬼",
+          "group": "castle2_mix",
+          "label": "魔像と怨霊と影の騎士",
           "roam": true
         },
         {
           "id": "cs2_e2",
           "x": 13,
           "y": 6,
-          "group": "castle_guard",
-          "label": "魔像と影の騎士",
+          "group": "castle2_guard",
+          "label": "魔像と影の騎士と小鬼",
           "roam": true
         },
         {
