@@ -543,7 +543,7 @@ async function runE2E() {
       fs.writeFileSync(path.join(SHOT_DIR, 'shot_ailments.png'), Buffer.from(shotA.data, 'base64'));
     }
     const ailTest = await cdp.eval(`
-      const tags = () => [...document.querySelectorAll('#battle-enemies .ail-tag, #battle-party .ail-tag')].map((t) => t.textContent);
+      const tags = () => [...document.querySelectorAll('#battle-enemies .ail-badge .sr-only, #battle-party .ail-badge .sr-only')].map((t) => t.textContent);
       const before = tags();
       document.getElementById('cmd-bag').click();
       document.querySelector('[data-use-item="clear_herb"]').click();
@@ -553,7 +553,7 @@ async function runE2E() {
       return { before, after: tags(), log: document.getElementById('battle-log').textContent,
         herbs: save.bag.items.clear_herb, ail: save.battle && save.battle.ailments, foeStatus: save.battle && save.battle.foes[0].status };
     `);
-    assert.deepEqual([...ailTest.before].sort(), ['毒', '攻↓', '眠り'].sort(), 'Ailment tags: ' + JSON.stringify(ailTest.before));
+    assert.deepEqual([...ailTest.before].sort(), ['毒', '攻撃下げ', '眠り'].sort(), 'Ailment tags: ' + JSON.stringify(ailTest.before));
     assert.ok(ailTest.log.includes('状態異常が治った'), 'Clear herb log missing');
     assert.ok(ailTest.log.includes('眠っている'), 'Sleeping foe should skip its turn: ' + ailTest.log);
     assert.equal(ailTest.herbs, 1);

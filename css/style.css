@@ -1657,16 +1657,88 @@ button.area-objective:hover span:last-child, button.area-objective:focus-visible
   display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px;
   max-width: 90%; pointer-events: none;
 }
-.ail-tag {
-  display: inline-block; padding: 0 4px; border-radius: 4px;
-  font-size: 10px; line-height: 15px; font-weight: 700; white-space: nowrap;
-  color: #10161b; background: #ddd;
-}
-.ail-tag.ail-poison { background: var(--violet); }
-.ail-tag.ail-sleep { background: var(--mp); }
-.ail-tag.ail-paralysis { background: var(--warn); }
-.ail-tag.ail-def_down, .ail-tag.ail-atk_down { background: var(--danger); }
 .svg-icon.item-svg { color: var(--accent); }
 .member-card .ail-tags { top: -7px; right: 4px; }
-.ail-tag.ail-charge { background: var(--accent); }
-.ail-tag.ail-rage { background: #c23b45; color: #fff; }
+.face-wrap .ail-tags { top: auto; right: auto; bottom: -7px; left: -7px; max-width: none; flex-wrap: nowrap; justify-content: flex-start; gap: 1px; }
+.face-wrap .ail-badge { width: 19px; height: 19px; }
+.face-wrap .ail-badge svg { width: 12px; height: 12px; }
+
+/* 戦闘の演出（数字・斬撃・魔法の光など。js の flushFx が置いて、終わったら消す） */
+.ail-slot { display: contents; }
+#fx-layer { position: fixed; inset: 0; pointer-events: none; z-index: 60; overflow: hidden; }
+.fx { position: absolute; pointer-events: none; will-change: transform, opacity; }
+.fx-num {
+  font-weight: 900; font-size: 26px; line-height: 1; white-space: nowrap; color: #fff;
+  text-shadow: 0 2px 0 #1b1530, 2px 0 0 #1b1530, -2px 0 0 #1b1530, 0 -2px 0 #1b1530, 0 3px 6px rgba(0,0,0,0.5);
+  display: flex; flex-direction: column; align-items: center;
+}
+.fx-num small { font-size: 13px; letter-spacing: 0.1em; margin-bottom: 1px; }
+.fx-num.crit { color: #ffe45c; font-size: 32px; }
+.fx-num.shatter { color: #ffab3d; font-size: 40px; }
+.fx-num.ally { color: #ff6b6b; font-size: 24px; }
+.fx-num.heal { color: #7ff0a6; font-size: 22px; }
+.fx-num.mp { color: #8fb8ff; font-size: 22px; }
+.fx-num.poison { color: #c99bff; font-size: 20px; }
+.fx-slash {
+  height: 7px; border-radius: 50%;
+  background: linear-gradient(90deg, transparent, var(--c) 30%, #fff 55%, var(--c) 80%, transparent);
+  box-shadow: 0 0 10px var(--c), 0 0 22px var(--c);
+}
+.fx-slash.wide { height: 13px; }
+.fx-slash.thin { height: 4px; }
+.fx-ring { border-radius: 50%; border: 3px solid var(--c); box-shadow: 0 0 14px var(--c), inset 0 0 14px var(--c); }
+.fx-ring.thick { border-width: 6px; }
+.fx-star {
+  background: radial-gradient(circle, #fff 0 12%, var(--c) 22%, transparent 60%);
+  clip-path: polygon(50% 0, 60% 38%, 100% 50%, 60% 62%, 50% 100%, 40% 62%, 0 50%, 40% 38%);
+}
+.fx-spark { width: 9px; height: 9px; border-radius: 50%; background: #fff; box-shadow: 0 0 6px 3px var(--c), 0 0 14px var(--c); }
+.fx-spark.heal { width: 7px; height: 7px; }
+.fx-shard {
+  width: 10px; height: 14px; background: linear-gradient(135deg, #f4f7ff, #9aa6bf 60%, #5d6680);
+  clip-path: polygon(50% 0, 100% 70%, 30% 100%, 0 40%); filter: drop-shadow(0 0 3px #ffd27a);
+}
+.fx-flash { background: radial-gradient(circle, #fff 0%, rgba(255, 236, 190, 0.85) 45%, rgba(255, 200, 120, 0.3) 100%); border-radius: 12px; }
+.fx-hurt { border-radius: 10px; background: rgba(255, 60, 60, 0.42); box-shadow: inset 0 0 0 2px #ff5c5c; }
+.fx-hurt.heavy { background: rgba(255, 40, 40, 0.6); }
+.fx-aura { border-radius: 10px; }
+.fx-aura.guard { box-shadow: 0 0 0 2px #8fd0ff, 0 0 16px 4px rgba(120, 190, 255, 0.8); background: rgba(140, 200, 255, 0.18); }
+.fx-aura.buff { box-shadow: 0 0 0 2px #ffcf5a, 0 0 16px 4px rgba(255, 200, 80, 0.8); background: rgba(255, 210, 100, 0.18); }
+.fx-stword { font-size: 24px; letter-spacing: 0.08em; }
+.fx-mark { --c: #fff; }
+.fx-poison { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--c); background: radial-gradient(circle at 35% 35%, #fff8 0 20%, color-mix(in srgb, var(--c) 55%, transparent) 40%); box-shadow: 0 0 6px var(--c); }
+.fx-sleep { font-weight: 900; font-size: 20px; color: var(--c); text-shadow: 0 2px 0 #1b1530, 1px 0 0 #1b1530, -1px 0 0 #1b1530; }
+.fx-paralysis { width: 16px; height: 22px; background: var(--c); clip-path: polygon(55% 0, 15% 55%, 45% 55%, 30% 100%, 85% 40%, 55% 40%, 75% 0); filter: drop-shadow(0 0 4px var(--c)); }
+.fx-down { width: 16px; height: 20px; background: var(--c); clip-path: polygon(30% 0, 70% 0, 70% 50%, 100% 50%, 50% 100%, 0 50%, 30% 50%); filter: drop-shadow(0 0 4px var(--c)); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.ail-badge { position: relative; width: 22px; height: 22px; border-radius: 50%; background: var(--c); color: #fff; border: 2px solid #1b1530; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5); display: inline-flex; align-items: center; justify-content: center; }
+.ail-badge svg { width: 14px; height: 14px; }
+.ail-badge b { position: absolute; right: -5px; bottom: -5px; font-size: 9px; line-height: 12px; min-width: 12px; padding: 0 2px; border-radius: 6px; background: #1b1530; color: #fff; text-align: center; }
+.ail-arrow { position: absolute; left: -4px; bottom: -3px; width: 9px; height: 11px; background: #fff; clip-path: polygon(30% 0, 70% 0, 70% 50%, 100% 50%, 50% 100%, 0 50%, 30% 50%); filter: drop-shadow(0 0 1px #1b1530); }
+/* 体のまわりで動き続けるしるし */
+.art-wrap { position: relative; display: block; line-height: 0; }
+.face-wrap { position: relative; display: block; }
+.face-wrap > .member-face { width: 100%; height: 100%; }
+.member-card.dead .face-wrap { filter: none; }
+.aura-slot { display: contents; }
+.ail-aura { position: absolute; inset: -6px; pointer-events: none; z-index: 2; }
+.ail-aura i { position: absolute; display: block; font-style: normal; }
+.ail-aura-poison i { width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--c); box-shadow: 0 0 5px var(--c); animation: ailBubble 1.8s ease-out infinite; }
+.ail-aura-poison i:nth-child(1) { left: 18%; bottom: 12%; animation-delay: -0.6s; }
+.ail-aura-poison i:nth-child(2) { left: 55%; bottom: 22%; animation-delay: -1.2s; }
+.ail-aura-poison i:nth-child(3) { left: 76%; bottom: 8%; animation-delay: -0.1s; }
+@keyframes ailBubble { 0% { transform: translateY(0) scale(0.4); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(-30px) scale(1.2); opacity: 0; } }
+.ail-aura-sleep i { right: 6%; top: 18%; color: var(--c); font-weight: 900; animation: ailZ 2.2s ease-out infinite; }
+.ail-aura-sleep i::before { content: 'Z'; text-shadow: 0 1.5px 0 #1b1530, 1px 0 0 #1b1530, -1px 0 0 #1b1530; }
+.ail-aura-sleep i:nth-child(1) { animation-delay: -1.6s; font-size: 12px; }
+.ail-aura-sleep i:nth-child(2) { animation-delay: -0.9s; font-size: 15px; }
+.ail-aura-sleep i:nth-child(3) { animation-delay: -0.2s; font-size: 18px; }
+@keyframes ailZ { 0% { transform: translate(0, 0); opacity: 0; } 30% { opacity: 1; } 100% { transform: translate(14px, -24px); opacity: 0; } }
+.ail-aura-paralysis i { width: 12px; height: 17px; background: var(--c); clip-path: polygon(55% 0, 15% 55%, 45% 55%, 30% 100%, 85% 40%, 55% 40%, 75% 0); filter: drop-shadow(0 0 3px var(--c)); animation: ailZap 1.4s steps(1) infinite; }
+.ail-aura-paralysis i:nth-child(1) { left: 6%; top: 25%; }
+.ail-aura-paralysis i:nth-child(2) { right: 6%; top: 48%; animation-delay: -0.5s; }
+.ail-aura-paralysis i:nth-child(3) { left: 42%; top: 2%; animation-delay: -0.9s; }
+@keyframes ailZap { 0% { opacity: 1; } 15% { opacity: 0; } 25% { opacity: 1; } 35% { opacity: 0; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .ail-aura i { animation: none; opacity: 0.8; }
+}

@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '0.53';
+  const APP_VERSION = '0.54';
   const SAVE_VERSION = 4;
 
   const {
@@ -1834,15 +1834,37 @@
     return Object.keys(STATUSES).filter((k) => a[k] > 0);
   }
 
-  // 状態異常の短い印（名前の横に出す）
+  // 状態異常の印: 色の丸に絵と残りの回数
+  const AIL_ICON = {
+    poison: '<path d="M12 3C12 3 5.5 10.5 5.5 14.5a6.5 6.5 0 0 0 13 0C18.5 10.5 12 3 12 3z" fill="currentColor" stroke="none"/>',
+    sleep: '<path d="M6 6h7l-7 8h7M15 12h4l-4 5h4"/>',
+    paralysis: '<path d="M13 2L5 14h6l-2 8 10-13h-6l2-7z" fill="currentColor" stroke="none"/>',
+    atk_down: '<path d="M5 19L15 9M12 6l6 6M14 4l6 6"/>',
+    def_down: '<path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/>',
+    charge: '<path d="M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z" fill="currentColor" stroke="none"/>',
+    rage: '<path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-4-1-6 1-9z" fill="currentColor" stroke="none"/>'
+  };
+  const AIL_COLOR = { poison: '#9b5cf0', sleep: '#5b86e0', paralysis: '#e8b81c', atk_down: '#e0553f', def_down: '#e0553f', charge: '#f0a030', rage: '#c23b45' };
+  const AIL_NAME = { charge: 'ため', rage: '本気' };
+  function ailBadge(k, n) {
+    const name = AIL_NAME[k] || STATUSES[k].name;
+    return `<span class="ail-badge" style="--c:${AIL_COLOR[k]}" title="${esc(name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${AIL_ICON[k]}</svg>${k.endsWith('_down') ? '<i class="ail-arrow"></i>' : ''}${n ? `<b>${n}</b>` : ''}<span class="sr-only">${esc(name)}</span></span>`;
+  }
   function ailmentTagsHtml(unit) {
-    const tags = ailmentKeys(unit).map((k) => `<span class="ail-tag ail-${k}">${esc(STATUSES[k].tag)}</span>`);
+    const a = ailmentsOf(unit);
+    const tags = ailmentKeys(unit).map((k) => ailBadge(k, a[k]));
     // ボスの本気・ためている印
-    if (isFoeUnit(unit) && unit.rage) tags.unshift('<span class="ail-tag ail-rage">本気</span>');
-    if (isFoeUnit(unit) && unit.charging) tags.unshift('<span class="ail-tag ail-charge">ため</span>');
+    if (isFoeUnit(unit) && unit.rage) tags.unshift(ailBadge('rage'));
+    if (isFoeUnit(unit) && unit.charging) tags.unshift(ailBadge('charge'));
     if (tags.length === 0) return '';
     return `<span class="ail-tags">${tags.join('')}</span>`;
   }
+  // かかっている間、体のまわりで動き続けるしるし（毒の泡・眠りの Z・麻痺のいなずま）
+  function ailmentAuraHtml(unit) {
+    return ailmentKeys(unit).filter((k) => STATUS_FX[k] && !k.endsWith('_down'))
+      .map((k) => `<span class="ail-aura ail-aura-${k}" style="--c:${STATUS_FX[k][1]}"><i></i><i></i><i></i></span>`).join('');
+  }
+
 
   const AIL_START = { poison: 'は毒におかされた！', sleep: 'は眠ってしまった！', paralysis: 'は体がしびれた！', def_down: 'の守りが下がった！', atk_down: 'の攻撃が下がった！' };
   const AIL_END = { poison: 'の毒が消えた。', sleep: 'は目を覚ました。', paralysis: 'のしびれが取れた。', def_down: 'の守りが元に戻った。', atk_down: 'の攻撃が元に戻った。' };
@@ -1865,6 +1887,7 @@
     if (!actsLater) rounds += 1;
     const a = ailmentsOf(unit);
     a[key] = Math.max(a[key] || 0, rounds);
+    fx(isFoeUnit(unit) ? { t: 'status', uid: unit.uid, key } : { t: 'status', id: unit.id, key });
     addBattleLog(`${unitName(unit)} ${AIL_START[key]}`, isFoeUnit(unit) ? 'accent' : 'danger');
     return true;
   }
@@ -1909,6 +1932,7 @@
         const rate = isFoeUnit(u) ? STATUS_RULES.poisonFoe : STATUS_RULES.poisonAlly;
         const dmg = Math.min(u.hp - 1, Math.max(1, Math.round(unitMaxHp(u) * rate)));
         u.hp -= dmg;
+        fx(isFoeUnit(u) ? { t: 'num', uid: u.uid, text: dmg, cls: 'poison' } : { t: 'num', id: u.id, text: dmg, cls: 'poison' });
         addBattleLog(`${unitName(u)} は毒で ${dmg} のダメージ！`, isFoeUnit(u) ? '' : 'danger');
       }
       Object.keys(a).forEach((k) => {
@@ -2092,6 +2116,7 @@
       foe.heals = (foe.heals || 0) + 1;
       const v = Math.min(foe.maxHp - foe.hp, Math.round(foe.maxHp * h.ratio));
       foe.hp += v;
+      fx({ t: 'heal', uid: foe.uid, val: v });
       addBattleLog(`${foe.name} は${h.name}。HP が ${v} 回復した！`, 'danger');
       nextBattleStep();
       return true;
@@ -2179,6 +2204,7 @@
   function hitMember(foe, target, dmg, label) {
     target.hp = Math.max(0, target.hp - dmg);
     sfx(target.hp === 0 ? 'down' : 'hurt');
+    fx({ t: 'ally', id: target.id, dmg, heavy: !label });
     const cname = CHARACTER_DEFS[target.id].name;
     addBattleLog(`${label}${cname} に ${dmg} のダメージ！`);
     if (target.hp === 0 && hasTrait(target, 'trait_iron_will') && !battle.endured.includes(target.id)) {
@@ -2231,26 +2257,19 @@
     return hasTrait(member, 'trait_last_stand') && member.hp <= getMemberStats(member).maxHp * 0.3 ? 1.3 : 1;
   }
 
-  function triggerShatterVisual() {
-    const stage = document.querySelector('.battle-stage');
-    if (!stage) return;
-    stage.classList.remove('shatter-fx');
-    void stage.offsetWidth;
-    stage.classList.add('shatter-fx');
-  }
-
   function consumeWeaponDurability(attacker) {
     const wInst = getEquippedWeapon(attacker);
     if (!wInst) return;
     wInst.dur -= 1;
     if (wInst.dur <= 0) {
-      triggerShatterVisual();
       breakEquippedWeapon(attacker, battle.logs);
     }
   }
 
-  function applyDamageToFoe(foe, dmg, label) {
+  // look: 演出の形（{ magic: 技の id }。無ければ手番の仲間の武器の種類）
+  function applyDamageToFoe(foe, dmg, label, look = null) {
     foe.hp = Math.max(0, foe.hp - dmg);
+    fx({ t: 'foe', uid: foe.uid, dmg, crit: label.includes('会心'), shatter: label.includes('砕撃'), down: foe.hp === 0, ...(look || weaponLook()) });
     sfx(label.includes('砕撃') ? 'shatter' : label.includes('会心') ? 'crit' : 'hit');
     addBattleLog(`${label}${foe.name} に ${dmg} のダメージ！`, label.includes('砕撃') ? 'accent' : '');
     if (foe.hp === 0) {
@@ -2311,18 +2330,22 @@
 
     if (sk.type === 'guard') {
       battle.guardState[actor.id] = sk.guardMult;
+      fx({ t: 'aura', ids: [actor.id], cls: 'guard' });
       addBattleLog(`${actorName} は ${sk.name} を発動し身を固めた！`, 'accent');
     } else if (sk.type === 'party_guard') {
       battle.partyGuardMult = Math.min(battle.partyGuardMult, sk.guardMult);
+      fx({ t: 'aura', ids: aliveMembers().map((m) => m.id), cls: 'guard' });
       addBattleLog(`${actorName} は ${sk.name} で仲間全体を護った！`, 'accent');
     } else if (sk.type === 'buff') {
       battle.bless = { mult: sk.buffMult, rounds: sk.rounds };
+      fx({ t: 'aura', ids: aliveMembers().map((m) => m.id), cls: 'buff' });
       addBattleLog(`${actorName} の ${sk.name}！ 仲間全員の力と魔力が上がった！`, 'accent');
     } else if (sk.type === 'heal') {
       const target = allyTarget;
       const tSt = getMemberStats(target);
       const healVal = Math.round(st.matk * sk.power + sk.flat);
       target.hp = Math.min(tSt.maxHp, target.hp + healVal);
+      fx({ t: 'heal', id: target.id, val: healVal });
       addBattleLog(`${actorName} の ${sk.name}！ ${CHARACTER_DEFS[target.id].name} のHPが ${healVal} 回復！`, 'heal');
       if (sk.cures && cureAilments(target)) addBattleLog(`${CHARACTER_DEFS[target.id].name} の状態異常が治った。`, 'heal');
     } else if (sk.type === 'heal_all') {
@@ -2331,6 +2354,7 @@
       let cured = false;
       aliveMembers().forEach((m) => {
         m.hp = Math.min(getMemberStats(m).maxHp, m.hp + healVal);
+        fx({ t: 'heal', id: m.id, val: healVal });
         if (sk.cures && cureAilments(m)) cured = true;
       });
       if (cured) addBattleLog('仲間の状態異常が治った。', 'heal');
@@ -2338,6 +2362,7 @@
       const target = allyTarget;
       const tSt = getMemberStats(target);
       target.hp = Math.max(1, Math.round(tSt.maxHp * sk.ratio));
+      fx({ t: 'heal', id: target.id, val: target.hp });
       addBattleLog(`${actorName} の ${sk.name}！ ${CHARACTER_DEFS[target.id].name} が立ち上がった！`, 'heal');
     } else if (sk.type === 'magic') {
       const targets = sk.target === 'all_enemies' ? aliveFoes() : [selectedFoe()];
@@ -2346,7 +2371,7 @@
         if (!foe || foe.hp <= 0) return;
         const mult = (hasTrait(actor, 'trait_starfall') ? 1.15 : 1) * lastStandMult(actor) * ailmentDamageMult(actor, foe);
         const dmg = Math.max(1, Math.round((st.matk * sk.power + (sk.flat || 0) - foe.def * RULES.magicDefFactor + Math.random() * 3) * mult));
-        applyDamageToFoe(foe, dmg, '');
+        applyDamageToFoe(foe, dmg, '', { magic: sk.id });
         if (sk.inflict) tryInflict(foe, sk.inflict.status, sk.inflict.chance);
       });
     } else {
@@ -2397,12 +2422,14 @@
       if (target.hp > 0) { showToast('戦闘不能の仲間にのみ使えます'); return false; }
       game.bag.items[itemId] -= 1;
       target.hp = Math.min(st.maxHp, it.power);
+      fx({ t: 'heal', id: target.id, val: target.hp });
       const msg = `${it.name} で ${tName} が蘇生した！`;
       if (battle) addBattleLog(msg, 'heal'); else addExploreLog(msg, 'heal');
     } else if (it.kind === 'heal_hp') {
       if (target.hp <= 0) { showToast('倒れた仲間には効きません'); return false; }
       if (target.hp >= st.maxHp) { showToast('HPはすでに満タンです'); return false; }
       game.bag.items[itemId] -= 1;
+      fx({ t: 'heal', id: target.id, val: Math.min(st.maxHp - target.hp, it.power) });
       target.hp = Math.min(st.maxHp, target.hp + it.power);
       const msg = `${it.name} を使い ${tName} のHPが回復した！`;
       if (battle) addBattleLog(msg, 'heal'); else addExploreLog(msg, 'heal');
@@ -2410,6 +2437,7 @@
       if (target.hp <= 0) { showToast('倒れた仲間には効きません'); return false; }
       if (target.mp >= st.maxMp) { showToast('MPはすでに満タンです'); return false; }
       game.bag.items[itemId] -= 1;
+      fx({ t: 'heal', id: target.id, val: Math.min(st.maxMp - target.mp, it.power), mp: true });
       target.mp = Math.min(st.maxMp, target.mp + it.power);
       const msg = `${it.name} を使い ${tName} のMPが回復した！`;
       if (battle) addBattleLog(msg, 'heal'); else addExploreLog(msg, 'heal');
@@ -2800,9 +2828,9 @@
 
       const face = withFace ? faceHtml(m.id, 'face member-face') : '';
       html += `
-        <div class="${cls}${face ? ' has-face' : ''}">
-          ${face}
-          ${battle && container.id === 'battle-party' ? ailmentTagsHtml(m) : ''}
+        <div class="${cls}${face ? ' has-face' : ''}" data-member="${m.id}">
+          ${battle && container.id === 'battle-party' && face ? `<span class="member-face face-wrap">${face}${ailmentAuraHtml(m)}${ailmentTagsHtml(m)}</span>` : face}
+          ${battle && container.id === 'battle-party' && !face ? ailmentTagsHtml(m) : ''}
           <div class="member-top">
             <span class="member-name">${esc(cdef.name)}</span>
             <span class="member-lv">Lv.${m.lv}</span>
@@ -3196,6 +3224,296 @@
   }
 
   // 戦闘の背景: 戦っている場所の地形に合わせた空と地面
+  // ---------- 戦闘の演出 ----------
+  // 戦いの処理の中で fx() に積み、renderBattle で画面を描き直したあとに流す
+  const fxQueue = [];
+  function fx(ev) {
+    if (battle) fxQueue.push(ev);
+  }
+
+  // 手番の仲間の武器から、当たったときの形を決める
+  function weaponLook() {
+    const actor = battle && battle.activeActor;
+    const wDef = actor ? getMemberStats(actor).wDef : null;
+    const kind = wDef ? wDef.kind : 'fist';
+    return { look: { sword: 'slash', dagger: 'slash', axe: 'cleave', spear: 'thrust', bow: 'thrust', staff: 'blunt' }[kind] || 'blunt' };
+  }
+
+  // 魔法の光の色（技の id）
+  const MAGIC_FX_COLOR = {
+    fire_bolt: '#ff9a3c', crimson_flare: '#ff5a36', thunder_chain: '#ffe45c', spark_storm: '#ffd84a',
+    tidal_wave: '#4fb4ff', arcane_tide: '#7fa8ff', blizzard: '#bfeaff', frost_flare: '#8ee8ff', meteor: '#c890ff'
+  };
+  const STATUS_FX = { poison: ['毒', '#b67cff'], sleep: ['眠り', '#8fb4ff'], paralysis: ['麻痺', '#ffe066'], def_down: ['守り↓', '#ff9a6a'], atk_down: ['攻撃↓', '#ff9a6a'] };
+
+  function fxLayer() {
+    let el = document.getElementById('fx-layer');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'fx-layer';
+      el.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(el);
+    }
+    return el;
+  }
+
+  // 演出の速さ（戦闘の速さの設定に合わせる）
+  const fxTime = (ms) => Math.round(ms * (game.settings.battleSpeed === 'fast' ? 0.65 : 1));
+
+  function fxSpawn(cls, x, y, html = '') {
+    const el = document.createElement('div');
+    el.className = 'fx ' + cls;
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+    el.innerHTML = html;
+    fxLayer().appendChild(el);
+    return el;
+  }
+
+  function fxPlay(el, frames, ms, delay = 0, keep = false) {
+    const a = el.animate(frames, { duration: fxTime(ms), delay: fxTime(delay), easing: 'ease-out', fill: 'both' });
+    if (!keep) a.onfinish = () => el.remove();
+    return a;
+  }
+
+  // 数字が跳ねて消える
+  function fxNumber(rect, text, cls, delay, small = '') {
+    const x = rect.left + rect.width / 2 + (Math.random() * 16 - 8);
+    const y = rect.top + rect.height * 0.38;
+    const el = fxSpawn('fx-num ' + cls, x, y, (small ? `<small>${small}</small>` : '') + esc(String(text)));
+    fxPlay(el, [
+      { transform: 'translate(-50%, -50%) scale(0.4)', opacity: 0 },
+      { transform: 'translate(-50%, -90%) scale(1.25)', opacity: 1, offset: 0.18 },
+      { transform: 'translate(-50%, -100%) scale(1)', opacity: 1, offset: 0.65 },
+      { transform: 'translate(-50%, -150%) scale(1)', opacity: 0 }
+    ], 900, delay);
+  }
+
+  // 当たったところの光（look: slash / cleave / thrust / blunt / magic）
+  function fxStrike(rect, ev, delay) {
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height * 0.4;
+    const size = Math.min(rect.width, rect.height) * (ev.shatter ? 1.3 : 0.95);
+    const color = ev.magic ? (MAGIC_FX_COLOR[ev.magic] || '#c9a8ff') : ev.shatter ? '#ffb84a' : ev.crit ? '#fff1a8' : '#ffffff';
+    if (ev.magic) {
+      const ring = fxSpawn('fx-ring', cx, cy);
+      ring.style.setProperty('--c', color);
+      ring.style.width = ring.style.height = size + 'px';
+      fxPlay(ring, [{ transform: 'translate(-50%, -50%) scale(0.2)', opacity: 1 }, { transform: 'translate(-50%, -50%) scale(1.1)', opacity: 0 }], 520, delay);
+      for (let i = 0; i < 9; i++) {
+        const ang = (Math.PI * 2 * i) / 9 + Math.random() * 0.4;
+        const d = size * (0.4 + Math.random() * 0.25);
+        const p = fxSpawn('fx-spark', cx, cy);
+        p.style.setProperty('--c', color);
+        fxPlay(p, [
+          { transform: 'translate(-50%, -50%) scale(1)', opacity: 1 },
+          { transform: `translate(calc(-50% + ${Math.cos(ang) * d}px), calc(-50% + ${Math.sin(ang) * d}px)) scale(0.3)`, opacity: 0 }
+        ], 560, delay);
+      }
+      return;
+    }
+    const look = ev.look || 'blunt';
+    if (look === 'blunt') {
+      const ring = fxSpawn('fx-ring thick', cx, cy);
+      ring.style.setProperty('--c', color);
+      ring.style.width = ring.style.height = size * 0.8 + 'px';
+      fxPlay(ring, [{ transform: 'translate(-50%, -50%) scale(0.3)', opacity: 1 }, { transform: 'translate(-50%, -50%) scale(1)', opacity: 0 }], 360, delay);
+      const star = fxSpawn('fx-star', cx, cy);
+      star.style.setProperty('--c', color);
+      star.style.width = star.style.height = size * 0.7 + 'px';
+      fxPlay(star, [{ transform: 'translate(-50%, -50%) scale(0.4) rotate(0deg)', opacity: 1 }, { transform: 'translate(-50%, -50%) scale(1.1) rotate(25deg)', opacity: 0 }], 300, delay);
+      return;
+    }
+    // 斬る・突く: 細長い光の筋が走る
+    const lines = look === 'thrust' ? [[0, 0]] : look === 'cleave' ? [[-38, 0]] : [[-35, 0]];
+    if (ev.crit || ev.shatter) lines.push(look === 'thrust' ? [0, -0.18] : [35, 0]);
+    lines.forEach(([deg, off], i) => {
+      const el = fxSpawn('fx-slash' + (look === 'cleave' ? ' wide' : look === 'thrust' ? ' thin' : ''), cx, cy + off * size);
+      el.style.setProperty('--c', color);
+      el.style.width = size * 1.3 + 'px';
+      const rot = look === 'thrust' ? -8 + i * 16 : deg;
+      fxPlay(el, [
+        { transform: `translate(-50%, -50%) rotate(${rot}deg) scaleX(0)`, transformOrigin: '0% 50%', opacity: 1 },
+        { transform: `translate(-50%, -50%) rotate(${rot}deg) scaleX(1)`, transformOrigin: '0% 50%', opacity: 1, offset: 0.45 },
+        { transform: `translate(-50%, -50%) rotate(${rot}deg) scaleX(1)`, transformOrigin: '100% 50%', opacity: 0 }
+      ], 320, delay + i * 70);
+    });
+  }
+
+  // 武器が砕けた: 画面が白く光り、かけらが飛ぶ
+  function fxShatter(rect, delay) {
+    const stage = document.querySelector('.battle-stage');
+    if (stage) {
+      const s = stage.getBoundingClientRect();
+      const flash = fxSpawn('fx-flash', s.left, s.top);
+      flash.style.width = s.width + 'px';
+      flash.style.height = s.height + 'px';
+      fxPlay(flash, [{ opacity: 0.85 }, { opacity: 0 }], 380, delay);
+    }
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height * 0.4;
+    for (let i = 0; i < 12; i++) {
+      const ang = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.6;
+      const d = 50 + Math.random() * 60;
+      const p = fxSpawn('fx-shard', cx, cy);
+      const rot = Math.random() * 540 - 270;
+      fxPlay(p, [
+        { transform: 'translate(-50%, -50%) rotate(0deg)', opacity: 1 },
+        { transform: `translate(calc(-50% + ${Math.cos(ang) * d}px), calc(-50% + ${Math.sin(ang) * d}px)) rotate(${rot * 0.6}deg)`, opacity: 1, offset: 0.6 },
+        { transform: `translate(calc(-50% + ${Math.cos(ang) * d * 1.2}px), calc(-50% + ${Math.sin(ang) * d + 40}px)) rotate(${rot}deg)`, opacity: 0 }
+      ], 750, delay);
+    }
+  }
+
+  function fxShake(el, px, ms, delay = 0) {
+    if (!el) return;
+    el.animate([
+      { transform: 'translateX(0)' }, { transform: `translateX(${-px}px)` }, { transform: `translateX(${px}px)` },
+      { transform: `translateX(${-px * 0.6}px)` }, { transform: `translateX(${px * 0.4}px)` }, { transform: 'translateX(0)' }
+    ], { duration: fxTime(ms), delay: fxTime(delay) });
+  }
+
+  // 状態異常にかかった: 色つきの縁取り文字と、状態ごとのしるしの動き
+  function fxStatus(r, key, delay, calm) {
+    const [label, color] = STATUS_FX[key] || [key, '#fff'];
+    const cx = r.left + r.width / 2;
+    const word = fxSpawn('fx-num fx-stword', cx, r.top + r.height * 0.2, esc(label));
+    word.style.color = color;
+    fxPlay(word, [
+      { transform: 'translate(-50%, -50%) scale(1.8)', opacity: 0, letterSpacing: '0.5em' },
+      { transform: 'translate(-50%, -50%) scale(1)', opacity: 1, letterSpacing: '0.08em', offset: 0.18 },
+      { transform: 'translate(-50%, -60%) scale(1)', opacity: 1, letterSpacing: '0.08em', offset: 0.75 },
+      { transform: 'translate(-50%, -80%) scale(1)', opacity: 0, letterSpacing: '0.08em' }
+    ], 1100, delay);
+    if (calm) return;
+    // 状態ごとのしるし
+    const n = key === 'sleep' ? 3 : key.endsWith('_down') ? 3 : 6;
+    for (let i = 0; i < n; i++) {
+      const p = fxSpawn('fx-mark fx-' + (key.endsWith('_down') ? 'down' : key), 0, 0, key === 'sleep' ? 'Z' : '');
+      p.style.setProperty('--c', color);
+      let x0, y0, frames, ms = 900;
+      if (key === 'poison') {
+        x0 = r.left + r.width * (0.2 + Math.random() * 0.6); y0 = r.top + r.height * (0.55 + Math.random() * 0.3);
+        const s = 0.6 + Math.random() * 0.7;
+        frames = [{ transform: `translate(-50%, 0) scale(${s * 0.3})`, opacity: 0 }, { transform: `translate(-50%, -20px) scale(${s})`, opacity: 1, offset: 0.4 }, { transform: `translate(-50%, -44px) scale(${s * 1.4})`, opacity: 0 }];
+      } else if (key === 'sleep') {
+        x0 = r.left + r.width * 0.62; y0 = r.top + r.height * 0.3;
+        frames = [{ transform: 'translate(0, 0) scale(0.5)', opacity: 0 }, { transform: `translate(${10 + i * 6}px, ${-14 - i * 10}px) scale(${0.8 + i * 0.25})`, opacity: 1, offset: 0.4 }, { transform: `translate(${18 + i * 10}px, ${-30 - i * 14}px) scale(${1 + i * 0.3})`, opacity: 0 }];
+        ms = 1100;
+      } else if (key === 'paralysis') {
+        x0 = r.left + r.width * (0.15 + Math.random() * 0.7); y0 = r.top + r.height * (0.15 + Math.random() * 0.6);
+        const rot = Math.random() * 60 - 30;
+        frames = [{ transform: `translate(-50%, -50%) rotate(${rot}deg)`, opacity: 0 }, { opacity: 1, offset: 0.1 }, { opacity: 0.2, offset: 0.25 }, { opacity: 1, offset: 0.4 }, { opacity: 0.1, offset: 0.6 }, { transform: `translate(-50%, -50%) rotate(${rot}deg)`, opacity: 0 }];
+        ms = 700;
+      } else {
+        x0 = r.left + r.width * (0.3 + i * 0.2); y0 = r.top + r.height * 0.25;
+        frames = [{ transform: 'translate(-50%, -10px)', opacity: 0 }, { opacity: 1, offset: 0.3 }, { transform: 'translate(-50%, 26px)', opacity: 0 }];
+      }
+      p.style.left = x0 + 'px';
+      p.style.top = y0 + 'px';
+      fxPlay(p, frames, ms, delay + i * (key === 'sleep' ? 180 : 70));
+    }
+  }
+
+  // 積んである演出を流す（同じ相手への続けての当たりは少しずつずらす）
+  function flushFx() {
+    if (!fxQueue.length) return;
+    const evs = fxQueue.splice(0);
+    if (document.getElementById('battle-view').hidden) return;
+    const calm = reduceMotion();
+    const seen = {};
+    evs.forEach((ev) => {
+      const key = ev.uid != null ? 'f' + ev.uid : ev.id ? 'm' + ev.id : 'x';
+      const delay = (seen[key] = (seen[key] ?? -1) + 1) * 170;
+      const card = ev.uid != null ? document.querySelector(`#battle-enemies [data-foe="${ev.uid}"]`)
+        : ev.id ? document.querySelector(`#battle-party [data-member="${ev.id}"]`) : null;
+      if (ev.t === 'aura') {
+        ev.ids.forEach((id, i) => {
+          const c = document.querySelector(`#battle-party [data-member="${id}"]`);
+          if (!c) return;
+          const r = c.getBoundingClientRect();
+          const el = fxSpawn('fx-aura ' + ev.cls, r.left, r.top);
+          el.style.width = r.width + 'px';
+          el.style.height = r.height + 'px';
+          fxPlay(el, [{ opacity: 0 }, { opacity: 1, offset: 0.3 }, { opacity: 0 }], 700, i * 60);
+        });
+        return;
+      }
+      if (!card) return;
+      const art = card.querySelector('.enemy-art') || card;
+      const r = (ev.uid != null ? art : card).getBoundingClientRect();
+      if (ev.t === 'foe') {
+        if (!calm) fxStrike(r, ev, delay);
+        if (ev.shatter && !calm) fxShatter(r, delay);
+        fxNumber(r, ev.dmg, ev.shatter ? 'shatter' : ev.crit ? 'crit' : '', delay + 60, ev.shatter ? '砕撃' : ev.crit ? '会心' : '');
+        if (!calm) {
+          art.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(3) saturate(0)' }, { filter: 'brightness(1)' }], { duration: fxTime(220), delay: fxTime(delay) });
+          fxShake(art, ev.shatter ? 10 : 5, 280, delay);
+          if (ev.shatter) fxShake(document.querySelector('.battle-stage'), 8, 360, delay);
+        }
+        if (ev.down) {
+          art.animate([
+            { filter: 'brightness(1)', transform: 'scale(1)', opacity: 1 },
+            { filter: 'brightness(4) saturate(0)', transform: 'scale(1.06)', opacity: 1, offset: 0.25 },
+            { filter: 'brightness(4) saturate(0)', transform: 'scaleY(0.1) scaleX(1.2)', opacity: 0 }
+          ], { duration: fxTime(calm ? 1 : 520), delay: fxTime(delay + 200), fill: 'forwards' });
+        }
+      } else if (ev.t === 'ally') {
+        const el = fxSpawn('fx-hurt' + (ev.heavy ? ' heavy' : ''), r.left, r.top);
+        el.style.width = r.width + 'px';
+        el.style.height = r.height + 'px';
+        fxPlay(el, [{ opacity: 0.9 }, { opacity: 0 }], 420, delay);
+        if (!calm) {
+          fxShake(el, 6, 300, delay);
+          if (ev.heavy) fxShake(document.getElementById('battle-party'), 5, 320, delay);
+        }
+        fxNumber(r, ev.dmg, 'ally', delay + 40);
+      } else if (ev.t === 'heal') {
+        if (ev.val > 0) fxNumber(r, '+' + ev.val, ev.mp ? 'mp' : 'heal', delay);
+        if (!calm) {
+          for (let i = 0; i < 6; i++) {
+            const p = fxSpawn('fx-spark heal', r.left + r.width * (0.15 + Math.random() * 0.7), r.top + r.height * (0.5 + Math.random() * 0.4));
+            p.style.setProperty('--c', ev.mp ? '#8fb8ff' : '#7ff0a6');
+            fxPlay(p, [{ transform: 'translate(-50%, 0) scale(1)', opacity: 0 }, { opacity: 1, offset: 0.3 }, { transform: 'translate(-50%, -36px) scale(0.4)', opacity: 0 }], 700, delay + i * 50);
+          }
+        }
+      } else if (ev.t === 'status') {
+        fxStatus(r, ev.key, delay + 260, calm);
+      } else if (ev.t === 'num') {
+        fxNumber(r, ev.text, ev.cls, delay);
+      }
+    });
+  }
+
+  // 魔物の札: 顔ぶれが同じなら作り直さずに中身だけ書き換える（演出を途中で消さないため）
+  function renderEnemyCards() {
+    const box = $('battle-enemies');
+    const key = battle.foes.map((f) => f.uid).join(',');
+    const cardCls = (f) => ['enemy-card', f.uid === battle.selectedFoeIdx && f.hp > 0 ? 'selected' : '', f.hp <= 0 ? 'defeated' : ''].filter(Boolean).join(' ');
+    if (box.dataset.key !== key || box.children.length !== battle.foes.length) {
+      box.dataset.key = key;
+      box.innerHTML = battle.foes.map((f) => `
+        <button type="button" class="${cardCls(f)}" data-foe="${f.uid}">
+          <span class="art-wrap">${enemyArt(f.defId, f.art)}<span class="aura-slot"></span></span>
+          <span class="ail-slot"></span>
+          <span class="enemy-name">${esc(f.name)}</span>
+          <div class="enemy-hp-bar"><div class="enemy-hp-fill"></div></div>
+          <span class="enemy-hp-text"></span>
+        </button>
+      `).join('');
+    }
+    battle.foes.forEach((f) => {
+      const card = box.querySelector(`[data-foe="${f.uid}"]`);
+      card.className = cardCls(f);
+      // 中身が変わったときだけ書き換える（動き続けるしるしを途中から始め直さないため）
+      const setHtml = (el, html) => { if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; } };
+      setHtml(card.querySelector('.ail-slot'), f.hp > 0 ? ailmentTagsHtml(f) : '');
+      setHtml(card.querySelector('.aura-slot'), f.hp > 0 ? ailmentAuraHtml(f) : '');
+      card.querySelector('.enemy-hp-fill').style.width = Math.max(0, Math.round((f.hp / f.maxHp) * 100)) + '%';
+      card.querySelector('.enemy-hp-text').textContent = `HP ${f.hp}/${f.maxHp}`;
+    });
+  }
+
   function battleBackdrop() {
     const map = MAPS[battle.sourceMapId] || MAPS.world;
     const set = MAP_TILESET[map.id];
@@ -3210,6 +3528,7 @@
     renderHeader();
     const stage = document.querySelector('.battle-stage');
     stage.className = 'battle-stage bg-' + battleBackdrop();
+    stage.style.position = 'relative';
 
     if (battle.activeActor) {
       const m = battle.activeActor;
@@ -3220,20 +3539,7 @@
       $('battle-turn-banner').textContent = '魔物が動いている…';
     }
 
-    $('battle-enemies').innerHTML = battle.foes.map((f) => {
-      const pct = Math.max(0, Math.round((f.hp / f.maxHp) * 100));
-      const sel = f.uid === battle.selectedFoeIdx && f.hp > 0;
-      const cls = ['enemy-card', sel ? 'selected' : '', f.hp <= 0 ? 'defeated' : ''].filter(Boolean).join(' ');
-      return `
-        <button type="button" class="${cls}" data-foe="${f.uid}">
-          ${enemyArt(f.defId, f.art)}
-          ${f.hp > 0 ? ailmentTagsHtml(f) : ''}
-          <span class="enemy-name">${esc(f.name)}</span>
-          <div class="enemy-hp-bar"><div class="enemy-hp-fill" style="width:${pct}%"></div></div>
-          <span class="enemy-hp-text">HP ${f.hp}/${f.maxHp}</span>
-        </button>
-      `;
-    }).join('');
+    renderEnemyCards();
 
     renderPartyStrip($('battle-party'), battle.activeActor ? battle.activeActor.id : null, true);
 
@@ -3265,6 +3571,7 @@
       subPanel.hidden = false;
       renderBattleSubPanel();
     }
+    flushFx();
   }
 
   function renderBattleSubPanel() {
@@ -3301,7 +3608,7 @@
         const blocked = pendingSk && (pendingSk.type === 'revive' ? m.hp > 0 : m.hp <= 0);
         return `
           <button type="button" class="list-btn" data-target-ally="${m.id}" ${blocked ? 'disabled' : ''}>
-            <span><strong>${esc(CHARACTER_DEFS[m.id].name)}</strong>${m.hp <= 0 ? ' <span class="pill">戦闘不能</span>' : ''}${ailmentKeys(m).map((k) => ` <span class="ail-tag ail-${k}">${esc(STATUSES[k].tag)}</span>`).join('')}</span>
+            <span><strong>${esc(CHARACTER_DEFS[m.id].name)}</strong>${m.hp <= 0 ? ' <span class="pill">戦闘不能</span>' : ''}${ailmentKeys(m).map((k) => ' ' + ailBadge(k, ailmentsOf(m)[k])).join('')}</span>
             <span class="list-btn-sub">HP ${m.hp}/${st.maxHp} / MP ${m.mp}/${st.maxMp}</span>
           </button>
         `;
